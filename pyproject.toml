@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "koei"
+dynamic = ["version"]
+description = "Desktop player for Apple Music subscribers on Linux"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Ignacio Serantes" }]
+# Use the PySide6 of the distribution: the QtWebEngine of the PyPI wheels
+# has no AAC support. See README.md.
+dependencies = ["PySide6>=6.8"]
+keywords = ["apple music", "music", "player", "mpris", "pyside6"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: X11 Applications :: Qt",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Sound/Audio :: Players",
+]
+
+[project.optional-dependencies]
+mpris = ["dbus-python"]
+test = ["pytest", "pytest-qt"]
+
+[project.urls]
+Homepage = "https://github.com/serantes/koei"
+Issues = "https://github.com/serantes/koei/issues"
+
+[project.gui-scripts]
+koei = "koei.app:main"
+
+[tool.setuptools]
+include-package-data = false  # Only what package-data lists.
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+koei = ["images/*", "js/*.js", "locale/*/LC_MESSAGES/*.mo"]
+
+[tool.setuptools.dynamic]
+version = { attr = "koei.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+qt_api = "pyside6"
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 79
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "D"]
+ignore = ["D107"]  # Constructors need no docstring of their own.
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"

@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Koei
+GenericName=Music Player
+GenericName[es]=Reproductor de música
+Comment=Listen to your Apple Music subscription
+Comment[es]=Escucha tu suscripción a Apple Music
+Exec=koei
+Icon=koei
+Terminal=false
+Categories=AudioVideo;Audio;Player;Qt;
+Keywords=music;player;streaming;
+Keywords[es]=música;reproductor;streaming;
+StartupNotify=true
+StartupWMClass=koei

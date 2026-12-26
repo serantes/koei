@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<title>Fake player</title>
+<script>
+  // Stands in for the web player: the small part of MusicKit that Koei uses.
+  const music = {
+    isAuthorized: true, playbackState: 0, currentPlaybackTime: 0,
+    currentPlaybackDuration: 0, volume: 1, shuffleMode: 0, repeatMode: 0,
+    nowPlayingItem: null, queue: {position: -1, items: []},
+    storefrontId: 'es', isPlaying: false,
+    addEventListener() {},
+    async play() { this.playbackState = 2; this.isPlaying = true; },
+    async pause() { this.playbackState = 3; this.isPlaying = false; },
+    async setQueue({songs, startWith}) {
+      if (songs[0].startsWith('i.')) { throw new Error('Unknown song'); }
+      const items = songs.map(id => ({
+        id, type: 'songs', attributes: {name: 'Song ' + id}}));
+      this.queue = {position: startWith, items};
+      this.nowPlayingItem = items[startWith];
+    },
+    api: {
+      async music(path, params) {
+        if (path === '/fail') { throw new Error('Not found'); }
+        return {data: {results: {songs: {
+          data: [{id: path, type: 'songs', attributes: {name: params.term}}],
+          next: '/next?offset=25'}}}};
+      }
+    }
+  };
+  window.MusicKit = {getInstance: () => music};
+</script>

@@ -1,0 +1,128 @@
+"""Tests of the window, the list and the playback controls."""
+
+import pytest
+from conftest import make_item
+
+from koei.main_window import QUEUE_SECTION, MainWindow
+
+
+@pytest.fixture
+def window(qtbot, backend):
+    """Return a window whose user has signed in."""
+    window = MainWindow(backend)
+    qtbot.addWidget(window)
+    backend.ready.emit(True)
+    backend.set_state()
+    return window
+
+
+def test_signed_out(qtbot, backend):
+    """The library is not requested without a session."""
+    window = MainWindow(backend)
+    qtbot.addWidget(window)
+    backend.ready.emit(False)
+    backend.set_state(authorized=False)
+    assert not window.notice.isHidden()
+    assert not backend.requests
+    assert window.message.text() == "Sign in to see your library."
+
+
+def test_library_pages(window, backend):
+    """The next page keeps the parameters and is added to the list."""
+    assert backend.requests[-1][0] == "/v1/me/library/recently-added"
+    backend.reply([make_item(1)], "/v1/me/library/recently-added?offset=25")
+    assert window.model.canFetchMore()
+    window.model.fetchMore()
+    path, params, _callback = backend.requests[-1]
+    assert path == "/v1/me/library/recently-added"
+    assert params == {"limit": 25, "offset": "25"}
+    backend.reply([make_item(2)])
+    assert [item["id"] for item in window.model.items] == ["i.1", "i.2"]
+    assert not window.model.canFetchMore()
+
+
+def test_old_reply_is_ignored(window, backend):
+    """A reply that arrives after changing the section is not shown."""
+    old = backend.requests[-1][2]
+    window._open_section("songs")
+    old({"items": [make_item(1)], "next": ""})
+    assert window.model.rowCount() == 0
+
+
+def test_play_skips_unavailable_songs(window, backend):
+    """The queue holds the playable songs around the chosen one."""
+    backend.reply([
+        make_item(1), make_item(2, playable=False), make_item(3),
+        make_item(4, catalogId="")])
+    window._activate(window.model.index(2))
+    assert backend.commands[-1] == (
+        "playSongs", ["i.1", "i.3", "i.4"], ["1", "3", "i.4"], 1)
+    count = len(backend.commands)
+    window._activate(window.model.index(1))
+    assert len(backend.commands) == count
+
+
+def test_open_album_and_go_back(window, backend):
+    """An album shows its songs, and Back returns to the list."""
+    backend.reply([make_item(
+        1, type="library-albums", href="/v1/me/library/albums/l.1?l=es")])
+    window._activate(window.model.index(0))
+    assert backend.requests[-1][0] == "/v1/me/library/albums/l.1/tracks"
+    assert window.back_button.isEnabled()
+    window._go_back()
+    assert backend.requests[-1][0] == "/v1/me/library/recently-added"
+    assert not window.back_button.isEnabled()
+
+
+def test_search(window, backend):
+    """The search uses the chosen scope and type."""
+    window.search.setText(" term ")
+    window._search()
+    path, params, _callback = backend.requests[-1]
+    assert path == "/v1/catalog/{storefront}/search"
+    assert params["term"] == "term" and params["types"] == "songs"
+    window.search_scope.setCurrentIndex(1)
+    window._search()
+    path, params, _callback = backend.requests[-1]
+    assert path == "/v1/me/library/search"
+    assert params["types"] == "library-songs"
+
+
+def test_queue(window, backend):
+    """The queue follows the player and jumps to a song."""
+    window._open_section(QUEUE_SECTION)
+    backend.queue_changed.emit(
+        {"position": 0, "items": [make_item(1), make_item(2)]})
+    assert window.model.rowCount() == 2
+    window._activate(window.model.index(1))
+    assert backend.commands[-1] == ("jump", 1)
+
+
+def test_player_bar(window, backend):
+    """The controls show the state without sending it back."""
+    backend.commands.clear()
+    backend.set_state(
+        playback=2, item=make_item(1), position=65, duration=200, volume=0.5)
+    bar = window.player
+    assert bar.title.full_text == "Song 1"
+    assert bar.elapsed.text() == "1:05"
+    assert bar.volume.value() == 50
+    assert bar.play_button.toolTip() == "Pause"
+    assert window.windowTitle() == "Song 1 - Artist"
+    assert not backend.commands
+    bar.repeat_button.click()
+    assert backend.commands == [("repeat", 2)]
+
+
+def test_missing_support(window, backend):
+    """What playback needs is shown to the user."""
+    backend.support_checked.emit({"widevine": True, "aac": False})
+    assert "AAC" in window.statusBar().currentMessage()
+    assert "Widevine" not in window.statusBar().currentMessage()
+
+
+def test_paint(window, backend):
+    """The rows are drawn."""
+    backend.reply([make_item(1), make_item(2, playable=False)])
+    window.show()
+    assert not window.grab().isNull()

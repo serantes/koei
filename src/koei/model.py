@@ -1,0 +1,93 @@
+"""List model of songs, albums and playlists."""
+
+from urllib.parse import parse_qsl, urlsplit
+
+from PySide6.QtCore import QAbstractListModel, QModelIndex, Qt, Signal
+
+from .i18n import i18n
+
+
+class ItemModel(QAbstractListModel):
+    """Songs, albums or playlists; asks for more as the list is scrolled."""
+
+    status_changed = Signal(str)
+
+    def __init__(self, backend, parent=None):
+        super().__init__(parent)
+        self.backend = backend
+        self.items = []
+        self.next_request = None
+        self.loading = False
+        self.generation = 0
+
+    def rowCount(self, parent=QModelIndex()):
+        """Return the number of items loaded so far."""
+        return 0 if parent.isValid() else len(self.items)
+
+    def data(self, index, role=Qt.ItemDataRole.DisplayRole):
+        """Return the title, or the whole item for the delegate."""
+        if not index.isValid():
+            return None
+        item = self.items[index.row()]
+        if role == Qt.ItemDataRole.DisplayRole:
+            return item["title"]
+        if role == Qt.ItemDataRole.UserRole:
+            return item
+        return None
+
+    def set_items(self, items):
+        """Show a fixed list of items."""
+        self._reset(items, None)
+        self.status_changed.emit("" if items else i18n("The queue is empty."))
+
+    def load(self, path, params):
+        """Show the items returned by an API request."""
+        self._reset([], (path, params))
+        self.fetchMore()
+
+    def canFetchMore(self, _parent=QModelIndex()):
+        """Return whether there are items still to be requested."""
+        return self.next_request is not None and not self.loading
+
+    def fetchMore(self, _parent=QModelIndex()):
+        """Request the next group of items."""
+        if not self.canFetchMore():
+            return
+        self.loading = True
+        if not self.items:
+            self.status_changed.emit(i18n("Loading…"))
+        path, params = self.next_request
+        generation = self.generation
+        self.backend.request(
+            path, params,
+            lambda reply: self._on_reply(generation, params, reply))
+
+    def _reset(self, items, next_request):
+        self.beginResetModel()
+        self.generation += 1
+        self.items = items
+        self.next_request = next_request
+        self.loading = False
+        self.endResetModel()
+
+    def _on_reply(self, generation, params, reply):
+        if generation != self.generation:
+            return
+        self.loading = False
+        self.next_request = None
+        if "error" in reply:
+            self.status_changed.emit(
+                i18n("Could not load: %1", reply["error"]))
+            return
+        items = reply["items"]
+        if items:
+            first = len(self.items)
+            self.beginInsertRows(
+                QModelIndex(), first, first + len(items) - 1)
+            self.items.extend(items)
+            self.endInsertRows()
+        if reply["next"]:
+            parts = urlsplit(reply["next"])
+            self.next_request = (
+                parts.path, {**params, **dict(parse_qsl(parts.query))})
+        self.status_changed.emit("" if self.items else i18n("No results."))

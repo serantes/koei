@@ -1,0 +1,41 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    env:
+      QT_QPA_PLATFORM: offscreen
+      # Ubuntu does not let Chromium create its sandbox here.
+      QTWEBENGINE_DISABLE_SANDBOX: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install the system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            dbus desktop-file-utils gettext libdbus-1-dev libglib2.0-dev \
+            libasound2t64 libegl1 libgl1 libnss3 libxcomposite1 \
+            libxdamage1 libxkbcommon-x11-0 libxkbfile1 libxrandr2 libxtst6
+      - name: Install Koei
+        run: pip install -e '.[mpris,test]' ruff
+      - name: Check the style
+        run: ruff check
+      - name: Check the desktop file
+        run: desktop-file-validate data/koei.desktop
+      - name: Run the tests
+        run: pytest

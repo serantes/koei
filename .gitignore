@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Compiled from po/ by tools/update-translations.sh and setup.py.
+/src/koei/locale/
+
+# Editor and desktop files.
+.directory
+.vscode/
+.idea/

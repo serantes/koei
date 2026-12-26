@@ -1,0 +1,13 @@
+"""Names of the program and values that MusicKit uses."""
+
+APP_NAME = "koei"
+APP_TITLE = "Koei"
+
+# Playback states.
+STATES_PLAYING = (1, 2, 6, 8, 9)
+STATE_PAUSED = 3
+
+# Repeat modes.
+REPEAT_NONE, REPEAT_ONE, REPEAT_ALL = range(3)
+
+SONG_TYPES = ("songs", "library-songs")

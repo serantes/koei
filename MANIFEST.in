@@ -1,0 +1,6 @@
+include CHANGELOG.md install.sh
+recursive-include data *.desktop *.png
+include data/icons/hicolor/scalable/apps/koei.svg
+recursive-include po *.po *.pot
+recursive-include tests *.py *.html
+recursive-include tools *.sh
