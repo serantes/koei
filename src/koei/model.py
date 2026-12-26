@@ -6,6 +6,9 @@ from PySide6.QtCore import QAbstractListModel, QModelIndex, Qt, Signal
 
 from .i18n import i18n
 
+# Pages without any accepted item after which the search ends.
+MAX_EMPTY_PAGES = 8
+
 
 class ItemModel(QAbstractListModel):
     """Songs, albums or playlists; asks for more as the list is scrolled."""
@@ -17,6 +20,8 @@ class ItemModel(QAbstractListModel):
         self.backend = backend
         self.items = []
         self.next_request = None
+        self.accept = None
+        self.empty_pages = 0
         self.loading = False
         self.generation = 0
 
@@ -35,14 +40,22 @@ class ItemModel(QAbstractListModel):
             return item
         return None
 
-    def set_items(self, items):
-        """Show a fixed list of items."""
+    def set_items(self, items, empty_text=""):
+        """Show a fixed list of items, or a text if there are none."""
         self._reset(items, None)
-        self.status_changed.emit("" if items else i18n("The queue is empty."))
+        self.status_changed.emit("" if items else empty_text)
 
-    def load(self, path, params):
-        """Show the items returned by an API request."""
+    def load(self, path, params, accept=None):
+        """Show the items returned by an API request.
+
+        Args:
+            path: Path of the request.
+            params: Parameters of the request.
+            accept: Function that tells whether to show an item, or None to
+                show all of them.
+        """
         self._reset([], (path, params))
+        self.accept = accept
         self.fetchMore()
 
     def canFetchMore(self, _parent=QModelIndex()):
@@ -67,6 +80,8 @@ class ItemModel(QAbstractListModel):
         self.generation += 1
         self.items = items
         self.next_request = next_request
+        self.accept = None
+        self.empty_pages = 0
         self.loading = False
         self.endResetModel()
 
@@ -80,6 +95,8 @@ class ItemModel(QAbstractListModel):
                 i18n("Could not load: %1", reply["error"]))
             return
         items = reply["items"]
+        if self.accept:
+            items = [item for item in items if self.accept(item)]
         if items:
             first = len(self.items)
             self.beginInsertRows(
@@ -90,4 +107,11 @@ class ItemModel(QAbstractListModel):
             parts = urlsplit(reply["next"])
             self.next_request = (
                 parts.path, {**params, **dict(parse_qsl(parts.query))})
+        self.empty_pages = 0 if items else self.empty_pages + 1
+        if self.next_request and not items:
+            # The view only asks for more when it receives something.
+            if self.empty_pages < MAX_EMPTY_PAGES:
+                self.fetchMore()
+                return
+            self.next_request = None
         self.status_changed.emit("" if self.items else i18n("No results."))

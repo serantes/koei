@@ -69,7 +69,7 @@ def test_open_album_and_go_back(window, backend):
     window._activate(window.model.index(0))
     assert backend.requests[-1][0] == "/v1/me/library/albums/l.1/tracks"
     assert window.back_button.isEnabled()
-    window._go_back()
+    window.go_back()
     assert backend.requests[-1][0] == "/v1/me/library/recently-added"
     assert not window.back_button.isEnabled()
 
@@ -126,3 +126,92 @@ def test_paint(window, backend):
     backend.reply([make_item(1), make_item(2, playable=False)])
     window.show()
     assert not window.grab().isNull()
+
+
+def test_artists(window, backend):
+    """An artist opens its albums, and an album its songs."""
+    window.go_to_section("artists")
+    assert backend.requests[-1][0] == "/v1/me/library/artists"
+    backend.reply([make_item(
+        1, type="library-artists", href="/v1/me/library/artists/r.1")])
+    window._activate(window.model.index(0))
+    assert backend.requests[-1][0] == "/v1/me/library/artists/r.1/albums"
+    backend.reply([make_item(
+        2, type="library-albums", href="/v1/me/library/albums/l.2")])
+    window._activate(window.model.index(0))
+    assert backend.requests[-1][0] == "/v1/me/library/albums/l.2/tracks"
+    window.go_back()
+    window.go_back()
+    assert backend.requests[-1][0] == "/v1/me/library/artists"
+
+
+def choose_type(window, kind):
+    """Choose what to search for."""
+    window.search_type.setCurrentIndex(window.search_type.findData(kind))
+
+
+def test_search_types(window, backend):
+    """Each type of search asks for its own kind of items."""
+    window.search.setText("term")
+    for kind, expected in (
+            ("songs", "songs"), ("albums", "albums"), ("artists", "artists"),
+            ("albumartist", "albums"), ("playlists", "playlists")):
+        choose_type(window, kind)
+        window._search()
+        assert backend.requests[-1][1]["types"] == expected
+
+
+def test_search_album_artist(window, backend):
+    """Only the albums of the artist are shown, also after going back."""
+    choose_type(window, "albumartist")
+    window.search.setText("rosalia")
+    window._search()
+    wrong = make_item(1, type="albums", title="Rosalía", artist="Other")
+    right = make_item(
+        2, type="albums", artist="ROSALÍA & Other", href="/v1/x/albums/2")
+    count = len(backend.requests)
+    backend.reply([wrong], "/v1/catalog/es/search?offset=25")
+    assert len(backend.requests) == count + 1
+    backend.reply([wrong, right])
+    assert window.model.items == [right]
+    window._activate(window.model.index(0))
+    window.go_back()
+    backend.reply([wrong, right])
+    assert window.model.items == [right]
+
+
+def test_search_without_matches_ends(window, backend):
+    """A search that never matches stops asking for more pages."""
+    choose_type(window, "albumartist")
+    window.search.setText("nobody")
+    window._search()
+    count = len(backend.requests)
+    for _page in range(8):
+        backend.reply([make_item(1)], "/v1/catalog/es/search?offset=25")
+    assert len(backend.requests) == count + 7
+    assert not window.model.canFetchMore()
+    assert window.message.text() == "No results."
+
+
+@pytest.mark.parametrize("scope", [0, 1])
+@pytest.mark.parametrize("kind", ["songs", "albums"])
+def test_search_by_title(window, backend, kind, scope):
+    """Songs and albums are found by their title, not by their artist."""
+    window.search_scope.setCurrentIndex(scope)
+    choose_type(window, kind)
+    window.search.setText("luna cancion")
+    window._search()
+    right = make_item(1, title="Canción de la Luna")
+    backend.reply([
+        make_item(2, title="Other", artist="Luna", album="Canción"),
+        make_item(3, title="Luna"), right])
+    assert window.model.items == [right]
+
+
+def test_search_artists_is_not_filtered(window, backend):
+    """The artists are those that Apple finds, as with other spellings."""
+    choose_type(window, "artists")
+    window.search.setText("chaikovski")
+    window._search()
+    backend.reply([make_item(1, type="artists", title="Tchaikovsky")])
+    assert window.model.rowCount() == 1

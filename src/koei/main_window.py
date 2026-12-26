@@ -3,13 +3,12 @@
 from urllib.parse import urlsplit
 
 from PySide6.QtCore import QSettings, Qt
-from PySide6.QtGui import QIcon, QKeySequence, QShortcut
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QListView,
     QListWidget,
     QListWidgetItem,
@@ -23,11 +22,21 @@ from PySide6.QtWidgets import (
 )
 
 from .artwork import ArtworkLoader
-from .constants import APP_NAME, APP_TITLE, SONG_TYPES
+from .constants import (
+    APP_NAME,
+    APP_TITLE,
+    ARTIST_TYPES,
+    PLAYING_SONG_TYPE,
+    SONG_TYPES,
+    STATE_PLAYING,
+)
+from .history import History
 from .i18n import i18n
+from .menus import Menus
 from .model import ItemModel
 from .player_bar import PlayerBar
-from .widgets import ItemDelegate
+from .utils import matches
+from .widgets import ItemDelegate, SearchBox
 
 DEFAULT_VOLUME = 80
 PAGE_LIMIT = 100
@@ -38,6 +47,16 @@ QUEUE_AFTER = 150
 
 QUEUE_SECTION = "queue"
 SEARCH_SECTION = "search"
+HISTORY_SECTION = "history"
+ALBUM_ARTIST = "albumartist"
+
+# Field that must have the words of the search. The API looks for them in all
+# the fields, so the other results are discarded.
+SEARCH_FIELDS = {
+    "songs": "title",
+    "albums": "title",
+    ALBUM_ARTIST: "artist",
+}
 
 
 def library_sections():
@@ -48,6 +67,7 @@ def library_sections():
                    {"limit": RECENT_LIMIT}),
         "songs": (i18n("Songs"), "/v1/me/library/songs", page),
         "albums": (i18n("Albums"), "/v1/me/library/albums", page),
+        "artists": (i18n("Artists"), "/v1/me/library/artists", page),
         "playlists": (i18n("Playlists"), "/v1/me/library/playlists", page),
     }
 
@@ -59,11 +79,22 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.backend = backend
         self.settings = QSettings(APP_NAME, APP_NAME)
+        self.played = History(
+            self.settings, "played",
+            lambda song: song["catalogId"] or song["id"], self)
+        self.searches = History(self.settings, "searches", str.casefold, self)
+        self.last_played = ""
         self.artwork = ArtworkLoader(self)
         self.sections = library_sections()
+        self.section_labels = {
+            **{name: label for name, (label, _path, _params)
+               in self.sections.items()},
+            QUEUE_SECTION: i18n("Queue"),
+            HISTORY_SECTION: i18n("History"),
+        }
         self.queue = {"position": -1, "items": []}
         self.section = "recent"
-        self.history = []
+        self.back_stack = []
         self.location = None
         self.is_ready = False
         self.authorized = None
@@ -77,29 +108,34 @@ class MainWindow(QMainWindow):
                 QStyle.StandardPixmap.SP_ArrowBack)))
         self.back_button.setToolTip(i18n("Back"))
         self.back_button.setEnabled(False)
-        self.back_button.clicked.connect(self._go_back)
-        self.search = QLineEdit()
+        self.back_button.clicked.connect(self.go_back)
+        self.search_box = SearchBox()
+        self.search = self.search_box.lineEdit()
         self.search.setPlaceholderText(i18n("Search"))
         self.search.setClearButtonEnabled(True)
-        self.search.returnPressed.connect(self._search)
+        self.search.submitted.connect(self._search)
+        self.search_box.activated.connect(self._search)
+        self.clear_searches_button = self._clear_button(
+            i18n("Clear the search history"), self.searches)
         self.search_scope = QComboBox()
         self.search_scope.addItem("Apple Music", "catalog")
         self.search_scope.addItem(i18n("My library"), "library")
         self.search_type = QComboBox()
         self.search_type.addItem(i18n("Songs"), "songs")
         self.search_type.addItem(i18n("Albums"), "albums")
+        self.search_type.addItem(i18n("Artists"), "artists")
+        self.search_type.addItem(i18n("Album artist"), ALBUM_ARTIST)
         self.search_type.addItem(i18n("Playlists"), "playlists")
         for combo in (self.search_scope, self.search_type):
             combo.activated.connect(self._search)
         web_button = QPushButton(i18n("Apple website"))
         web_button.setToolTip(
             i18n("Show the web player, for example to sign out"))
-        web_button.clicked.connect(self._show_web)
+        web_button.clicked.connect(self.show_web)
 
         self.sidebar = QListWidget()
-        for name, (label, _path, _params) in self.sections.items():
+        for name, label in self.section_labels.items():
             self._add_section(name, label)
-        self._add_section(QUEUE_SECTION, i18n("Queue"))
         self.sidebar.setCurrentRow(0)
         self.sidebar.itemClicked.connect(
             lambda item: self._open_section(
@@ -111,6 +147,9 @@ class MainWindow(QMainWindow):
         font.setBold(True)
         self.heading.setFont(font)
         self.heading.setTextFormat(Qt.TextFormat.PlainText)
+        self.clear_played_button = self._clear_button(
+            i18n("Clear the history of played songs"), self.played)
+        self.clear_played_button.hide()
         self.message = QLabel(i18n("Connecting to Apple Music…"))
         self.message.setTextFormat(Qt.TextFormat.PlainText)
         self.message.setWordWrap(True)
@@ -137,13 +176,17 @@ class MainWindow(QMainWindow):
 
         top = QHBoxLayout()
         top.addWidget(self.back_button)
-        top.addWidget(self.search, 1)
+        top.addWidget(self.search_box, 1)
+        top.addWidget(self.clear_searches_button)
         top.addWidget(self.search_scope)
         top.addWidget(self.search_type)
         top.addWidget(web_button)
         content = QWidget()
         content_layout = QVBoxLayout(content)
-        content_layout.addWidget(self.heading)
+        heading_layout = QHBoxLayout()
+        heading_layout.addWidget(self.heading, 1)
+        heading_layout.addWidget(self.clear_played_button)
+        content_layout.addLayout(heading_layout)
         content_layout.addWidget(self.message)
         content_layout.addWidget(self.list, 1)
         splitter = QSplitter()
@@ -163,14 +206,11 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.player)
         self.setCentralWidget(central)
 
-        for keys, action in (
-                ("Ctrl+F", self.search.setFocus),
-                ("Ctrl+Space", backend.toggle),
-                ("Ctrl+Right", lambda: backend.command("next")),
-                ("Ctrl+Left", lambda: backend.command("previous")),
-                ("Alt+Left", self._go_back),
-                ("Ctrl+Q", self.close)):
-            QShortcut(QKeySequence(keys), self, activated=action)
+        self.menus = Menus(self)
+        self.search_box.set_terms(self.searches.items)
+        self.searches.changed.connect(
+            lambda: self.search_box.set_terms(self.searches.items))
+        self.played.changed.connect(self._on_played_changed)
 
         backend.ready.connect(self._on_ready)
         backend.state_changed.connect(self._on_state)
@@ -191,6 +231,46 @@ class MainWindow(QMainWindow):
         super().closeEvent(event)
         QApplication.quit()
 
+    def show_web(self):
+        """Show the window of the web player."""
+        self.backend.view.show()
+        self.backend.view.raise_()
+        self.backend.view.activateWindow()
+
+    def focus_search(self):
+        """Move to the search field, ready to write another term."""
+        self.search_box.setFocus()
+        self.search.selectAll()
+
+    def go_to_section(self, name):
+        """Open a section and select it in the sidebar."""
+        self.sidebar.setCurrentRow(list(self.section_labels).index(name))
+        self._open_section(name)
+
+    def go_back(self):
+        """Return to the list from which the current one was opened."""
+        if self.back_stack:
+            self._open(*self.back_stack.pop())
+        self._update_back()
+
+    def _update_back(self):
+        self.back_button.setEnabled(bool(self.back_stack))
+        self.menus.back.setEnabled(bool(self.back_stack))
+
+    def _clear_button(self, tooltip, history):
+        button = QToolButton()
+        icon = QIcon.fromTheme("edit-clear-history")
+        if icon.isNull():
+            icon = self.style().standardIcon(
+                QStyle.StandardPixmap.SP_TrashIcon)
+        button.setIcon(icon)
+        button.setToolTip(tooltip)
+        button.setEnabled(bool(history.items))
+        button.clicked.connect(history.clear)
+        history.changed.connect(
+            lambda: button.setEnabled(bool(history.items)))
+        return button
+
     def _add_section(self, name, label):
         item = QListWidgetItem(label)
         item.setData(Qt.ItemDataRole.UserRole, name)
@@ -200,14 +280,9 @@ class MainWindow(QMainWindow):
         self.message.setText(text)
         self.message.setVisible(bool(text))
 
-    def _show_web(self):
-        self.backend.view.show()
-        self.backend.view.raise_()
-        self.backend.view.activateWindow()
-
     def _sign_in(self):
         self.signing_in = True
-        self._show_web()
+        self.show_web()
 
     def _on_ready(self, _authorized):
         self.is_ready = True
@@ -221,10 +296,16 @@ class MainWindow(QMainWindow):
             if self.authorized and self.signing_in:
                 self.signing_in = False
                 self.backend.view.hide()
-            if self.section not in (QUEUE_SECTION, SEARCH_SECTION):
+            if self.section in self.sections:
                 self._open_section(self.section)
         item = state["item"]
         current_id = item["id"] if item else ""
+        if current_id != self.last_played and (
+                not item or state["playback"] == STATE_PLAYING):
+            self.last_played = current_id
+            if item and item["type"] in (PLAYING_SONG_TYPE, *SONG_TYPES):
+                # With the type of the lists, so it can be played from them.
+                self.played.add({**item, "type": SONG_TYPES[0]})
         if current_id != self.delegate.current_id:
             self.delegate.current_id = current_id
             self.list.viewport().update()
@@ -235,6 +316,12 @@ class MainWindow(QMainWindow):
         self.queue = queue
         if self.section == QUEUE_SECTION:
             self._show_queue()
+
+    def _on_played_changed(self):
+        if self.section == HISTORY_SECTION:
+            position = self.list.verticalScrollBar().value()
+            self._show_history()
+            self.list.verticalScrollBar().setValue(position)
 
     def _on_support(self, support):
         labels = {
@@ -249,8 +336,12 @@ class MainWindow(QMainWindow):
 
     def _open_section(self, name):
         self.section = name
-        self.history.clear()
-        self.back_button.setEnabled(False)
+        self.clear_played_button.setVisible(name == HISTORY_SECTION)
+        self.back_stack.clear()
+        self._update_back()
+        if name == HISTORY_SECTION:
+            self._show_history()
+            return
         if name == QUEUE_SECTION:
             self._show_queue()
             self.list.scrollTo(self.model.index(self.queue["position"]))
@@ -268,34 +359,43 @@ class MainWindow(QMainWindow):
 
     def _show_queue(self):
         self.location = None
-        self.heading.setText(i18n("Queue"))
-        self.model.set_items(self.queue["items"])
+        self.heading.setText(self.section_labels[QUEUE_SECTION])
+        self.model.set_items(
+            self.queue["items"], i18n("The queue is empty."))
 
-    def _open(self, title, path, params):
-        self.location = (title, path, params)
+    def _show_history(self):
+        self.location = None
+        self.heading.setText(self.section_labels[HISTORY_SECTION])
+        self.model.set_items(
+            list(self.played.items), i18n("You have not played any song yet."))
+
+    def _open(self, title, path, params, accept=None):
+        self.location = (title, path, params, accept)
         self.heading.setText(title)
-        self.model.load(path, params)
-
-    def _go_back(self):
-        if self.history:
-            self._open(*self.history.pop())
-        self.back_button.setEnabled(bool(self.history))
+        self.model.load(path, params, accept)
 
     def _search(self):
         term = self.search.text().strip()
         if not term or not self.is_ready:
             return
+        self.searches.add(term)
         kind = self.search_type.currentData()
+        field = SEARCH_FIELDS.get(kind)
+        accept = field and (lambda item: matches(term, item[field]))
+        if kind == ALBUM_ARTIST:
+            kind = "albums"
         if self.search_scope.currentData() == "library":
             path, kind = "/v1/me/library/search", f"library-{kind}"
         else:
             path = "/v1/catalog/{storefront}/search"
         self.section = SEARCH_SECTION
+        self.clear_played_button.hide()
         self.sidebar.clearSelection()
-        self.history.clear()
-        self.back_button.setEnabled(False)
+        self.back_stack.clear()
+        self._update_back()
         self._open(i18n("Results for “%1”", term), path,
-                   {"term": term, "types": kind, "limit": SEARCH_LIMIT})
+                   {"term": term, "types": kind, "limit": SEARCH_LIMIT},
+                   accept)
 
     def _activate(self, index):
         if self.section == QUEUE_SECTION:
@@ -306,10 +406,12 @@ class MainWindow(QMainWindow):
             self._play_from(index.row())
         elif item["href"]:
             if self.location:
-                self.history.append(self.location)
-            self.back_button.setEnabled(bool(self.history))
+                self.back_stack.append(self.location)
+            self._update_back()
             path = urlsplit(item["href"]).path
-            self._open(item["title"], f"{path}/tracks", {"limit": PAGE_LIMIT})
+            content = "albums" if item["type"] in ARTIST_TYPES else "tracks"
+            self._open(
+                item["title"], f"{path}/{content}", {"limit": PAGE_LIMIT})
 
     def _play_from(self, row):
         """Play a song and queue the ones around it in the list."""

@@ -1,6 +1,7 @@
 """Helpers to format the data of the songs."""
 
 import re
+import unicodedata
 
 
 def format_time(seconds):
@@ -22,3 +23,12 @@ def join_details(item):
     """Return the artist and album of an item in one line."""
     return " · ".join(
         text for text in (item["artist"], item["album"]) if text)
+
+
+def matches(term, text):
+    """Return whether a text has every word, ignoring case and accents."""
+    term, text = (
+        "".join(char for char in unicodedata.normalize("NFKD", value)
+                if not unicodedata.combining(char)).casefold()
+        for value in (term, text))
+    return all(word in text for word in term.split())

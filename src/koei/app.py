@@ -5,6 +5,7 @@ import logging
 import sys
 from pathlib import Path
 
+from PySide6.QtCore import QLibraryInfo, QLocale, QTranslator
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
@@ -84,6 +85,12 @@ def main():
     app.setWindowIcon(QIcon.fromTheme(
         APP_NAME, QIcon(str(IMAGES_DIR / "koei.png"))))
     app.setQuitOnLastWindowClosed(False)
+    # Texts of Qt itself, such as the buttons of the dialogs.
+    translator = QTranslator(app)
+    if translator.load(
+            QLocale(), "qtbase", "_",
+            QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
+        app.installTranslator(translator)
 
     splash = SplashScreen(IMAGES_DIR / "splash.jpeg")
     splash.show_now()

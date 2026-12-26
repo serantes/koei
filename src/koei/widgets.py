@@ -1,9 +1,11 @@
 """Delegate and small widgets of the interface."""
 
-from PySide6.QtCore import QRect, QSize, Qt
+from PySide6.QtCore import QRect, QSize, Qt, Signal
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import (
+    QComboBox,
     QLabel,
+    QLineEdit,
     QSizePolicy,
     QSlider,
     QStyle,
@@ -101,6 +103,57 @@ class SeekSlider(QSlider):
                 self.minimum(), self.maximum(),
                 int(event.position().x()), self.width()))
         super().mousePressEvent(event)
+
+
+class SearchField(QLineEdit):
+    """Text field that keeps the Enter key for itself.
+
+    QComboBox reacts to the key too, and would repeat the search.
+
+    Signals:
+        submitted: Enter was pressed.
+    """
+
+    submitted = Signal()
+
+    def keyPressEvent(self, event):
+        """Report the Enter key instead of passing it on."""
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.submitted.emit()
+        else:
+            super().keyPressEvent(event)
+
+
+class SearchBox(QComboBox):
+    """Search field with the previous searches in its drop-down list."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setLineEdit(SearchField())
+        self.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        self.setCompleter(None)
+
+    def set_terms(self, terms):
+        """Replace the list, keeping the text of the field."""
+        text = self.currentText()
+        self.blockSignals(True)
+        self.clear()
+        self.addItems(terms)
+        self.setCurrentIndex(-1)
+        self.setEditText(text)
+        self.blockSignals(False)
+
+    def wheelEvent(self, event):
+        """Ignore the wheel, which would search each term it passes."""
+        event.ignore()
+
+    def keyPressEvent(self, event):
+        """Open the list with the arrows instead of searching each term."""
+        if event.key() in (Qt.Key.Key_Up, Qt.Key.Key_Down):
+            if self.count():
+                self.showPopup()
+            return
+        super().keyPressEvent(event)
 
 
 class ElidedLabel(QLabel):

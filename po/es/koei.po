@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: koei\n"
 "Report-Msgid-Bugs-To: https://github.com/serantes/koei/issues\n"
-"POT-Creation-Date: 2026-12-26 23:33+0100\n"
+"POT-Creation-Date: 2026-12-27 00:15+0100\n"
 "PO-Revision-Date: 2026-12-26 23:33+0100\n"
 "Last-Translator: Ignacio Serantes\n"
 "Language-Team: Spanish\n"
@@ -23,99 +23,235 @@ msgstr "Tiempo de espera agotado"
 msgid "The page was reloaded"
 msgstr "La página se ha vuelto a cargar"
 
-#: src/koei/main_window.py:47
+#: src/koei/main_window.py:58
 msgid "Recently added"
 msgstr "Añadido recientemente"
 
-#: src/koei/main_window.py:49 src/koei/main_window.py:89
+#: src/koei/main_window.py:60 src/koei/main_window.py:116
 msgid "Songs"
 msgstr "Canciones"
 
-#: src/koei/main_window.py:50 src/koei/main_window.py:90
+#: src/koei/main_window.py:61 src/koei/main_window.py:117
 msgid "Albums"
 msgstr "Álbumes"
 
-#: src/koei/main_window.py:51 src/koei/main_window.py:91
+#: src/koei/main_window.py:62 src/koei/main_window.py:118
+msgid "Artists"
+msgstr "Artistas"
+
+#: src/koei/main_window.py:63 src/koei/main_window.py:120
 msgid "Playlists"
 msgstr "Listas"
 
-#: src/koei/main_window.py:78
-msgid "Back"
-msgstr "Volver"
-
-#: src/koei/main_window.py:82
-msgid "Search"
-msgstr "Buscar"
-
-#: src/koei/main_window.py:87
-msgid "My library"
-msgstr "Mi biblioteca"
-
-#: src/koei/main_window.py:94
-msgid "Apple website"
-msgstr "Web de Apple"
-
-#: src/koei/main_window.py:96
-msgid "Show the web player, for example to sign out"
-msgstr "Mostrar el reproductor web, por ejemplo para cerrar la sesión"
-
-#: src/koei/main_window.py:102 src/koei/main_window.py:271
+#: src/koei/main_window.py:84
 msgid "Queue"
 msgstr "Cola"
 
-#: src/koei/main_window.py:114 src/koei/main_window.py:267
+#: src/koei/main_window.py:85
+msgid "History"
+msgstr "Historial"
+
+#: src/koei/main_window.py:101
+msgid "Back"
+msgstr "Volver"
+
+#: src/koei/main_window.py:106
+msgid "Search"
+msgstr "Buscar"
+
+#: src/koei/main_window.py:111
+msgid "Clear the search history"
+msgstr "Borrar el historial de búsquedas"
+
+#: src/koei/main_window.py:114
+msgid "My library"
+msgstr "Mi biblioteca"
+
+#: src/koei/main_window.py:119
+msgid "Album artist"
+msgstr "Artista del álbum"
+
+#: src/koei/main_window.py:123
+msgid "Apple website"
+msgstr "Web de Apple"
+
+#: src/koei/main_window.py:125
+msgid "Show the web player, for example to sign out"
+msgstr "Mostrar el reproductor web, por ejemplo para cerrar la sesión"
+
+#: src/koei/main_window.py:143
+msgid "Clear the history of played songs"
+msgstr "Borrar el historial de canciones tocadas"
+
+#: src/koei/main_window.py:145 src/koei/main_window.py:350
 msgid "Connecting to Apple Music…"
 msgstr "Conectando con Apple Music…"
 
-#: src/koei/main_window.py:132
+#: src/koei/main_window.py:163
 msgid "Not signed in: only previews of the songs are played."
 msgstr "Sin sesión iniciada: solo suenan avances de las canciones."
 
-#: src/koei/main_window.py:133
+#: src/koei/main_window.py:164
 msgid "Sign in"
 msgstr "Iniciar sesión"
 
-#: src/koei/main_window.py:181
+#: src/koei/main_window.py:213
 msgid "Error: %1"
 msgstr "Error: %1"
 
-#: src/koei/main_window.py:241
+#: src/koei/main_window.py:320
 msgid "the Widevine DRM module (see --widevine-path)"
 msgstr "el módulo DRM Widevine (véase --widevine-path)"
 
-#: src/koei/main_window.py:242
+#: src/koei/main_window.py:321
 msgid "the AAC codec in QtWebEngine"
 msgstr "el códec AAC en QtWebEngine"
 
-#: src/koei/main_window.py:248
+#: src/koei/main_window.py:327
 msgid "Playback needs: %1"
 msgstr "Para reproducir falta: %1"
 
-#: src/koei/main_window.py:266
+#: src/koei/main_window.py:349
 msgid "Sign in to see your library."
 msgstr "Inicia sesión para ver tu biblioteca."
 
-#: src/koei/main_window.py:297
-msgid "Results for “%1”"
-msgstr "Resultados de «%1»"
-
-#: src/koei/main_window.py:319
-msgid "This song is not available in Apple Music."
-msgstr "Esta canción no está disponible en Apple Music."
-
-#: src/koei/model.py:41
+#: src/koei/main_window.py:356
 msgid "The queue is empty."
 msgstr "No hay nada en la cola."
 
-#: src/koei/model.py:58
+#: src/koei/main_window.py:362
+msgid "You have not played any song yet."
+msgstr "Todavía no has tocado ninguna canción."
+
+#: src/koei/main_window.py:392
+msgid "Results for “%1”"
+msgstr "Resultados de «%1»"
+
+#: src/koei/main_window.py:417
+msgid "This song is not available in Apple Music."
+msgstr "Esta canción no está disponible en Apple Music."
+
+#: src/koei/menus.py:20
+msgid "&File"
+msgstr "&Archivo"
+
+#: src/koei/menus.py:21
+msgid "Apple &website"
+msgstr "&Web de Apple"
+
+#: src/koei/menus.py:24
+msgid "&Quit"
+msgstr "&Salir"
+
+#: src/koei/menus.py:27
+msgid "&Playback"
+msgstr "&Reproducción"
+
+#: src/koei/menus.py:29 src/koei/menus.py:104
+msgid "&Play"
+msgstr "&Reproducir"
+
+#: src/koei/menus.py:31
+msgid "&Stop"
+msgstr "&Detener"
+
+#: src/koei/menus.py:33
+msgid "P&revious"
+msgstr "&Anterior"
+
+#: src/koei/menus.py:36
+msgid "&Next"
+msgstr "&Siguiente"
+
+#: src/koei/menus.py:40
+msgid "S&huffle"
+msgstr "A&leatorio"
+
+#: src/koei/menus.py:45
+msgid "R&epeat"
+msgstr "R&epetir"
+
+#: src/koei/menus.py:48
+msgid "&Off"
+msgstr "&No"
+
+#: src/koei/menus.py:49
+msgid "&All"
+msgstr "&Todo"
+
+#: src/koei/menus.py:50
+msgid "One &song"
+msgstr "Una &canción"
+
+#: src/koei/menus.py:58
+msgid "&Go"
+msgstr "&Ir"
+
+#: src/koei/menus.py:60
+msgid "&Back"
+msgstr "&Volver"
+
+#: src/koei/menus.py:62
+msgid "&Search"
+msgstr "&Buscar"
+
+#: src/koei/menus.py:69
+msgid "&History"
+msgstr "&Historial"
+
+#: src/koei/menus.py:71
+msgid "Clear &played songs"
+msgstr "Borrar las &canciones tocadas"
+
+#: src/koei/menus.py:74
+msgid "Clear &searches"
+msgstr "Borrar las &búsquedas"
+
+#: src/koei/menus.py:77
+msgid "Se&ttings"
+msgstr "&Preferencias"
+
+#: src/koei/menus.py:78
+msgid "&Configure Koei…"
+msgstr "&Configurar Koei…"
+
+#: src/koei/menus.py:81
+msgid "H&elp"
+msgstr "A&yuda"
+
+#: src/koei/menus.py:82
+msgid "&About Koei"
+msgstr "&Acerca de Koei"
+
+#: src/koei/menus.py:83
+msgid "About &Qt"
+msgstr "Acerca de &Qt"
+
+#: src/koei/menus.py:104
+msgid "&Pause"
+msgstr "&Pausar"
+
+#: src/koei/menus.py:118
+msgid "About Koei"
+msgstr "Acerca de Koei"
+
+#: src/koei/menus.py:120
+msgid "Desktop player for Apple Music subscribers on Linux."
+msgstr "Reproductor de escritorio para suscriptores de Apple Music en Linux."
+
+#: src/koei/menus.py:121
+msgid "Independent project, not affiliated with Apple Inc."
+msgstr "Proyecto independiente, sin relación con Apple Inc."
+
+#: src/koei/model.py:71
 msgid "Loading…"
 msgstr "Cargando…"
 
-#: src/koei/model.py:80
+#: src/koei/model.py:95
 msgid "Could not load: %1"
 msgstr "No se pudo cargar: %1"
 
-#: src/koei/model.py:93
+#: src/koei/model.py:117
 msgid "No results."
 msgstr "No hay resultados."
 
@@ -158,3 +294,19 @@ msgstr "Repetir: una canción"
 #: src/koei/player_bar.py:148
 msgid "Repeat: all"
 msgstr "Repetir: todo"
+
+#: src/koei/settings_dialog.py:20
+msgid "Settings"
+msgstr "Preferencias"
+
+#: src/koei/settings_dialog.py:24
+msgid "Played songs to remember:"
+msgstr "Canciones tocadas que se recuerdan:"
+
+#: src/koei/settings_dialog.py:25
+msgid "Searches to remember:"
+msgstr "Búsquedas que se recuerdan:"
+
+#: src/koei/settings_dialog.py:28
+msgid "None"
+msgstr "Ninguna"

@@ -11,9 +11,9 @@ os.environ["LANGUAGE"] = "en"
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest  # noqa: E402
-from PySide6.QtCore import QObject, Signal  # noqa: E402
+from PySide6.QtCore import QObject, QSettings, Signal  # noqa: E402
 
-from koei.constants import STATES_PLAYING  # noqa: E402
+from koei.constants import APP_NAME, STATES_PLAYING  # noqa: E402
 
 
 def make_item(number, **changes):
@@ -72,6 +72,15 @@ class FakeBackend(QObject):
         """Report a playback state."""
         self.state = make_state(**changes)
         self.state_changed.emit(self.state)
+
+
+@pytest.fixture(autouse=True)
+def settings():
+    """Return the settings, which are empty at the start of each test."""
+    settings = QSettings(APP_NAME, APP_NAME)
+    assert settings.fileName().startswith(_home.name)
+    settings.clear()
+    return settings
 
 
 @pytest.fixture

@@ -14,9 +14,11 @@ sign in on Apple's website, and Koei never sees or stores your password.
 
 ## Features
 
-- Search in the Apple Music catalog and in your library.
-- Recently added music, songs, albums and playlists of your library.
+- Search in the Apple Music catalog and in your library, by song, album,
+  artist, album artist or playlist.
+- Recently added music, songs, albums, artists and playlists of your library.
 - Queue, shuffle, repeat, seek and volume.
+- History of the songs played and of the searches.
 - Media keys, desktop widgets and `playerctl`, through
   [MPRIS](https://specifications.freedesktop.org/mpris-spec/latest/).
 - Interface in English and Spanish.
@@ -56,8 +58,16 @@ sign in on the page that opens; it closes by itself afterwards. Passkeys are
 not supported, so Apple asks for your password. To sign out, press **Apple
 website** and do it there.
 
+Searches for songs and albums look only at the title, and those for album
+artists, only at the artist of the album. All the words must be there, but case
+and accents do not matter.
+
 Double-click a song to play it together with the ones around it in the list, or
-an album or playlist to open it.
+an album, artist or playlist to open it.
+
+The arrow of the search field shows the previous searches, and **History** in
+the sidebar, the songs played. Each has a button that clears it. Both keep 25
+items; to change it, or to record nothing, use **Settings > Configure Koei**.
 
 | Keys | Action |
 |---|---|
@@ -90,7 +100,7 @@ an album or playlist to open it.
 
 - `~/.local/share/koei`: the web session. Treat it as private, since it keeps
   you signed in.
-- `~/.config/koei`: volume and window size.
+- `~/.config/koei`: volume, window size, and history of songs and searches.
 - `~/.cache/koei`: artwork.
 
 Delete these directories to start again from scratch.
