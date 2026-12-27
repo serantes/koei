@@ -33,8 +33,7 @@ def lyrics_found(monkeypatch, settings):
     monkeypatch.setattr(online, "find_lyrics", find_lyrics)
     yield asked
     for folder in (
-            store.LYRICS_DIR, store.CHOICES_DIR, store.FOUND_DIR,
-            store.TRANSLATIONS_DIR):
+            store.LYRICS_DIR, store.CHOICES_DIR, store.TRANSLATIONS_DIR):
         shutil.rmtree(folder, ignore_errors=True)
 
 

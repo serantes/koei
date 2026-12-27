@@ -1,14 +1,15 @@
 """What the user has decided about each song, which is kept in LMDB databases.
 
-There are two databases: the lyrics that the user has written, and the songs of
-the online services that the user has chosen because they have another name
-there. A third one has the translations, so each one is only requested once;
-its keys are digests of the language and the original lines. And a fourth one
-has the lyrics found online for each song, with the ones that they replaced.
+There are two databases: the lyrics, and the songs of the online services that
+the user has chosen because they have another name there. That of the lyrics has
+those that the user has written and those found online for each song, with the
+ones that they replaced. A third one has the translations, so each one is only
+requested once; its keys are digests of the language and the original lines.
 
 Each key of the others is the SHA-256 digest of the title, the artists and the
 album of a song, because LMDB does not accept long keys. Each value is a JSON
-object with those fields and "lyrics", "choice" or "found", encoded in UTF-8.
+object with those fields and "lyrics", "found" or both, or "choice", encoded in
+UTF-8.
 """
 
 import hashlib
@@ -24,7 +25,6 @@ DATA_HOME = (
 DATA_DIR = os.path.join(DATA_HOME, "koei")
 LYRICS_DIR = os.path.join(DATA_DIR, "lyrics")
 CHOICES_DIR = os.path.join(DATA_DIR, "choices")
-FOUND_DIR = os.path.join(DATA_DIR, "found")
 TRANSLATIONS_DIR = os.path.join(DATA_DIR, "translations")
 SONG_FIELDS = ("title", "artists", "album")
 
@@ -46,22 +46,26 @@ def _load(song, field, database_dir):
         database_dir, lmdb_database.READ_ONLY
     ) as database:
         content = database.get(song_key(song))
-    return json.loads(content)[field] if content else None
+    return json.loads(content).get(field) if content else None
 
 
 def _save(song, field, value, database_dir):
-    """Save a value for a song, or remove it if it is None."""
+    """Save a value for a song, or remove it if it is None.
+
+    The other values that the database has for the song are kept.
+    """
     os.makedirs(database_dir, mode=0o700, exist_ok=True)
+    key = song_key(song)
     with lmdb_database.Database(database_dir) as database:
-        if value is None:
-            database.delete(song_key(song))
-        else:
-            content = {name: song.get(name) or "" for name in SONG_FIELDS}
+        content = json.loads(database.get(key) or b"{}")
+        content.pop(field, None)
+        if value is not None:
             content[field] = value
-            database.put(
-                song_key(song),
-                json.dumps(content, ensure_ascii=False).encode(),
-            )
+        if content.keys() <= set(SONG_FIELDS):
+            database.delete(key)
+            return
+        content |= {name: song.get(name) or "" for name in SONG_FIELDS}
+        database.put(key, json.dumps(content, ensure_ascii=False).encode())
 
 
 def load_lyrics(song, database_dir=LYRICS_DIR):
@@ -87,7 +91,7 @@ def save_choice(song, choice, database_dir=CHOICES_DIR):
     _save(song, "choice", choice, database_dir)
 
 
-def load_found(song, database_dir=FOUND_DIR):
+def load_found(song, database_dir=LYRICS_DIR):
     """Lyrics found online for a song, or None.
 
     It is a dictionary with "current" and "previous", which may be None. Each
@@ -96,7 +100,7 @@ def load_found(song, database_dir=FOUND_DIR):
     return _load(song, "found", database_dir)
 
 
-def save_found(song, found, database_dir=FOUND_DIR):
+def save_found(song, found, database_dir=LYRICS_DIR):
     """Save the lyrics found online for a song."""
     _save(song, "found", found, database_dir)
 

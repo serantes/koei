@@ -48,7 +48,7 @@ def asked(monkeypatch):
 
     monkeypatch.setattr(online, "find_lyrics", find_lyrics)
     yield asked
-    for folder in (store.LYRICS_DIR, store.CHOICES_DIR, store.FOUND_DIR):
+    for folder in (store.LYRICS_DIR, store.CHOICES_DIR):
         shutil.rmtree(folder, ignore_errors=True)
 
 

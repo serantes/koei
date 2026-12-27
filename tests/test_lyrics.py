@@ -120,6 +120,20 @@ def test_store(tmp_path):
     assert store.load_lyrics(song, folder) is None
 
 
+def test_written_and_found_lyrics(tmp_path):
+    """Both are in the same folder, and removing one keeps the other."""
+    song = {"title": "T", "artists": "A", "album": "B"}
+    folder = str(tmp_path / "lyrics")
+    found = {"current": {"text": "Found"}, "previous": None}
+    store.save_found(song, found, folder)
+    assert store.load_lyrics(song, folder) is None
+    store.save_lyrics(song, "Mine", folder)
+    assert store.load_found(song, folder) == found
+    store.save_lyrics(song, "", folder)
+    assert store.load_lyrics(song, folder) is None
+    assert store.load_found(song, folder) == found
+
+
 @pytest.fixture
 def services(monkeypatch):
     """Replace the services; the test fills their answers by address."""
