@@ -313,9 +313,7 @@ class MainWindow(QMainWindow):
         backend.state_changed.connect(self._on_state)
         backend.queue_changed.connect(self._on_queue)
         backend.support_checked.connect(self._on_support)
-        backend.failed.connect(
-            lambda text: self.statusBar().showMessage(
-                i18nc("@info:status", "Error: %1", text), 8000))
+        backend.failed.connect(self._on_failed)
 
         sizes = self.settings.value("splitter")
         if sizes:
@@ -324,6 +322,8 @@ class MainWindow(QMainWindow):
         geometry = self.settings.value("geometry")
         if geometry:
             self.restoreGeometry(geometry)
+        if self.session.restoring:
+            self.go_to_section(QUEUE_SECTION)
 
     def closeEvent(self, event):
         """Quit, even if the web window is open, or hide in the tray."""
@@ -510,6 +510,9 @@ class MainWindow(QMainWindow):
                 self.list.verticalScrollBar().setValue(position)
                 self.queue_editor.restore_selection(selected)
             self._mark_current()
+            if previous["position"] < 0 <= queue["position"]:
+                # A restored queue gets its songs before its position.
+                self.queue_editor.restore_selection()
             if follow:
                 self.list.show_row(queue["position"])
 
@@ -525,6 +528,13 @@ class MainWindow(QMainWindow):
         return current(previous) != current(queue) or (
             previous["items"] == queue["items"]
             and previous["position"] != queue["position"])
+
+    def _on_failed(self, error):
+        self.statusBar().showMessage(
+            i18nc("@info:status", "Error: %1", error), 8000)
+        if self.section == QUEUE_SECTION and not self.queue["items"]:
+            # Perhaps the queue could not be restored.
+            self._show_queue()
 
     def _mark_current(self):
         """Highlight the song that is being played."""
@@ -622,7 +632,8 @@ class MainWindow(QMainWindow):
         self.heading.setText(self.section_labels[QUEUE_SECTION])
         self.model.set_items(
             self.queue["items"],
-            i18nc("@info", "The queue is empty."),
+            i18nc("@info", "Loading the queue…") if self.session.restoring
+            else i18nc("@info", "The queue is empty."),
             movable=True,
         )
 

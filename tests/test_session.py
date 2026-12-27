@@ -62,6 +62,40 @@ def test_close_and_start(backend, start, playback, playing):
     assert ("repeat", 2) in backend.commands
 
 
+def test_opens_the_queue(backend, start):
+    """The program starts in the queue, if there is one to restore."""
+    window = start()
+    assert window.section == "recent"
+    play(backend)
+    window.close()
+    window = start()
+    assert window.section == "queue"
+    assert window.sidebar.currentItem().text() == "Queue"
+    assert window.message.text() == "Loading the queue…"
+    items = [make_item(number) for number in (1, 2, 3)]
+    backend.queue_changed.emit({"position": -1, "items": items})
+    assert window.message.isHidden()
+    backend.queue_changed.emit({"position": 1, "items": items})
+    assert window.list.selected_rows() == [1]
+    # The user can go to another section, and nothing goes back.
+    window.go_to_section("songs")
+    backend.queue_changed.emit({"position": 2, "items": items})
+    assert window.section == "songs"
+    window.session.set_options(False, True)
+    window.close()
+    assert start().section == "recent"
+
+
+def test_queue_that_cannot_be_restored(backend, start):
+    """The queue does not seem to be loading forever."""
+    window = start()
+    play(backend)
+    window.close()
+    window = start()
+    backend.failed.emit("NOT_FOUND")
+    assert window.message.text() == "The queue is empty."
+
+
 def test_without_resuming(backend, start):
     """The queue comes back at the same point, but does not play."""
     window = start()

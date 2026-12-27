@@ -99,8 +99,8 @@ These actions are in the buttons and in the right-click menu:
 
 ### The next time
 
-When Koei is closed it saves the queue, and the next time it goes on from the
-same point. If the music was paused, it waits for you to press play. This can be
+When Koei is closed it saves the queue, and the next time it opens **Queue** and
+goes on from the same point. If the music was paused, it waits for you to press play. This can be
 changed in the settings.
 
 ## Song panel
@@ -121,6 +121,9 @@ Koei searches for the lyrics in [LRCLIB](https://lrclib.net) and
 of the songs that you play while the panel is visible. To avoid it, turn off
 **Search for lyrics on the Internet** in the settings.
 
+The lyrics that are found are kept in a cache, so they are not searched for again
+and do not need the Internet. Next to their source it says when they come from it.
+
 Lyrics with times follow the song. Click on a line to go to that moment. If you
 scroll them, they stop following the song for 5 seconds.
 
@@ -133,6 +136,9 @@ scroll them, they stop following the song for 5 seconds.
   characters have several readings, so there may be mistakes.
 - **Search…** finds a song that has another name in those services. The one that
   you choose is kept for that song, until you press **Forget choice**.
+  Its lyrics are downloaded and replace the ones that the song had, after asking you.
+- **Restore previous lyrics**, in the list of that button, goes back to the ones
+  that were replaced. Choosing it again returns to the new ones.
 - **Edit**, in the list of that button, changes the lyrics and saves them for that
   title, artist and album. Lines can start with their time, such as `[01:23.45]`.
   Delete all the text to go back to the lyrics of the services. Without the search

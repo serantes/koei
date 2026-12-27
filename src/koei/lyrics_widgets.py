@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QLineEdit,
+    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QTextEdit,
@@ -442,6 +443,18 @@ class SongPicker(QWidget):
         self._save(self.songs[self.list.indexOfTopLevelItem(row)])
 
     def _save(self, choice):
+        # With lyrics written by the user, the note already explains it.
+        if self.note.isHidden() and self.lyrics.has_found(self.song):
+            answer = QMessageBox.question(
+                self, i18nc("@title:window", "Replace Lyrics"),
+                i18nc(
+                    "@info",
+                    "The lyrics will be downloaded again and will replace the "
+                    "ones that “%1” has now. You can go back to these with "
+                    "Restore previous lyrics. Do you want to continue?",
+                    self.song["title"]))
+            if answer != QMessageBox.StandardButton.Yes:
+                return
         error = self.lyrics.save_choice(self.song, choice)
         if error:
             show_error(

@@ -3,11 +3,12 @@
 There are two databases: the lyrics that the user has written, and the songs of
 the online services that the user has chosen because they have another name
 there. A third one has the translations, so each one is only requested once;
-its keys are digests of the language and the original lines.
+its keys are digests of the language and the original lines. And a fourth one
+has the lyrics found online for each song, with the ones that they replaced.
 
 Each key of the others is the SHA-256 digest of the title, the artists and the
 album of a song, because LMDB does not accept long keys. Each value is a JSON
-object with those fields and "lyrics" or "choice", encoded in UTF-8.
+object with those fields and "lyrics", "choice" or "found", encoded in UTF-8.
 """
 
 import hashlib
@@ -23,6 +24,7 @@ DATA_HOME = (
 DATA_DIR = os.path.join(DATA_HOME, "koei")
 LYRICS_DIR = os.path.join(DATA_DIR, "lyrics")
 CHOICES_DIR = os.path.join(DATA_DIR, "choices")
+FOUND_DIR = os.path.join(DATA_DIR, "found")
 TRANSLATIONS_DIR = os.path.join(DATA_DIR, "translations")
 SONG_FIELDS = ("title", "artists", "album")
 
@@ -83,6 +85,20 @@ def load_choice(song, database_dir=CHOICES_DIR):
 def save_choice(song, choice, database_dir=CHOICES_DIR):
     """Save the song chosen for another one, or remove it if it is None."""
     _save(song, "choice", choice, database_dir)
+
+
+def load_found(song, database_dir=FOUND_DIR):
+    """Lyrics found online for a song, or None.
+
+    It is a dictionary with "current" and "previous", which may be None. Each
+    one has "text", "source" and "choice", as in save_choice().
+    """
+    return _load(song, "found", database_dir)
+
+
+def save_found(song, found, database_dir=FOUND_DIR):
+    """Save the lyrics found online for a song."""
+    _save(song, "found", found, database_dir)
 
 
 def _translation_key(lines, language):

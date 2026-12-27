@@ -54,6 +54,7 @@ class Session(QObject):
         keep_queue: Whether the queue is saved for the next time.
         resume: Whether the music goes on when the program starts, if it was
             playing. Otherwise, the restored queue waits for the user.
+        restoring: Whether the queue of the previous run has still to appear.
     """
 
     def __init__(self, backend, settings, parent=None):
@@ -67,9 +68,11 @@ class Session(QObject):
         self.waiting = None
         # The queue is empty until it is restored, and that must not be saved.
         self.has_queue = False
+        self.restoring = self.keep_queue and load_session() is not None
         backend.ready.connect(self._on_ready)
         backend.state_changed.connect(self._on_state)
         backend.queue_changed.connect(self._on_queue)
+        backend.failed.connect(self._on_failed)
         timer = QTimer(self, interval=SAVE_INTERVAL_MS)
         timer.timeout.connect(self.save)
         timer.start()
@@ -149,3 +152,9 @@ class Session(QObject):
         self.queue = queue
         if queue["items"]:
             self.has_queue = True
+            self.restoring = False
+
+    def _on_failed(self, _error):
+        # While it waits for the account, the error is about something else.
+        if not self.waiting:
+            self.restoring = False

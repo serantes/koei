@@ -37,6 +37,11 @@ def _romanize(texts):
         return romanizer.romanize(texts)
 
 
+def choice_id(choice):
+    """Return what identifies a chosen song, or None without a choice."""
+    return (choice["source"], choice["id"]) if choice else None
+
+
 def _translate(lines, target):
     """Return the saved translation, or ask for it and save it."""
     try:
@@ -60,6 +65,8 @@ class SongLyrics(QObject):
 
     Those that the user has saved come first, and then those of the online
     services, by the name of the song that the user has chosen if there is one.
+    The latter are cached, so they are only searched for again if the user
+    chooses a song, and then the ones that they replace can be restored.
 
     Signals:
         song_changed: Another song is playing, or none.
@@ -88,11 +95,20 @@ class SongLyrics(QObject):
         self.store_error = ""
         self.search_error = ""
         self.mode_error = ""
+        self.notice = ""
         self.text = ""
         self.source = ""
         self.original = self.lyrics = Lyrics([], [])
         self.line = -1
-        self.answers = {}
+        # Whether the lyrics come from the cache, and there are previous ones.
+        self.cached = False
+        self.can_restore = False
+        self.just_found = False
+        # Lyrics found for each song, or None, and searches without any.
+        self.found = {}
+        self.missing = set()
+        # Songs whose lyrics have to be downloaded even if they are cached.
+        self.refresh = set()
         self.pending = set()
         # The lines of the lyrics that have been translated or romanized.
         self.adapted = {}
@@ -128,7 +144,7 @@ class SongLyrics(QObject):
     def searching(self):
         """Whether the lyrics are still being searched for."""
         key = self._request_key()
-        return bool(key) and key not in self.answers and not self.search_error
+        return bool(key) and key not in self.missing and not self.search_error
 
     def set_active(self, active):
         """Tell whether the lyrics are visible; otherwise nothing is done."""
@@ -164,8 +180,37 @@ class SongLyrics(QObject):
         return self._store(store.save_lyrics, song, text)
 
     def save_choice(self, song, choice):
-        """Save the online song for another one; return an error or ''."""
-        return self._store(store.save_choice, song, choice)
+        """Save the online song for another one; return an error or ''.
+
+        Its lyrics are downloaded, even if they are cached.
+        """
+        key = self._song_key(song)
+        was_refreshing = key in self.refresh
+        self.refresh.add(key)
+        self.missing.discard((key, choice_id(choice)))
+        error = self._store(store.save_choice, song, choice)
+        if error and not was_refreshing:
+            self.refresh.discard(key)
+        return error
+
+    def has_found(self, song):
+        """Return whether there are lyrics that a search would replace."""
+        return bool(self._found_for(song))
+
+    def restore(self):
+        """Exchange the lyrics of the song and the ones that they replaced."""
+        if not self.can_restore:
+            return
+        found = self._found_for(self.song)
+        found = {"current": found["previous"], "previous": found["current"]}
+        self.refresh.discard(self._song_key(self.song))
+        self._save_found(self.song, found)
+        error = self._store(
+            store.save_choice, self.song, found["current"]["choice"])
+        if error:
+            self.store_error = i18nc(
+                "@info", "The choice could not be saved: %1", error)
+            self.changed.emit()
 
     def search_songs(self, words, callback):
         """Search online; callback receives songs and errors, and an error."""
@@ -183,7 +228,7 @@ class SongLyrics(QObject):
 
     def _load(self):
         self.saved_text, self.choice, self.store_error = "", None, ""
-        self.search_error = ""
+        self.search_error = self.notice = ""
         if not self.song:
             return
         try:
@@ -209,33 +254,74 @@ class SongLyrics(QObject):
         self.item = item
         if is_new:
             self.song = song
+            self.just_found = False
             self._load()
             self.song_changed.emit()
         if is_new or is_different:
             self._update()
         self._update_line()
 
+    def _song_key(self, song):
+        return tuple(song[field] for field in store.SONG_FIELDS)
+
+    def _found_for(self, song):
+        """Return the lyrics found before for a song, or None."""
+        key = self._song_key(song)
+        if key not in self.found:
+            try:
+                found = store.load_found(song)
+            except STORE_ERRORS:
+                logger.warning("The cached lyrics could not be read",
+                               exc_info=True)
+                found = None
+            self._remember(key, found)
+        return self.found[key]
+
+    def _remember(self, key, found):
+        self.found[key] = found
+        if len(self.found) > MAX_ANSWERS:
+            del self.found[next(iter(self.found))]
+
+    def _save_found(self, song, found):
+        self._remember(self._song_key(song), found)
+        try:
+            store.save_found(song, found)
+        except STORE_ERRORS:
+            # They are still kept until the program ends.
+            logger.warning("The lyrics could not be cached", exc_info=True)
+
     def _request_key(self):
         """Return what identifies the online search, or None without one."""
         if (not self.online or not self.active or not self.song
                 or self.saved_text):
             return None
-        if self.choice:
-            return self.choice["source"], self.choice["id"]
-        if not self.song["artists"] or not self.item["duration"]:
+        if not self.choice and (
+                not self.song["artists"] or not self.item["duration"]):
             return None
-        return (self.song["title"], self.song["artists"],
-                round(self.item["duration"]))
+        song = self._song_key(self.song)
+        found = self._found_for(self.song)
+        if (found and song not in self.refresh
+                and choice_id(found["current"]["choice"])
+                == choice_id(self.choice)):
+            return None
+        return song, choice_id(self.choice)
 
     def _update(self):
-        """Choose the lyrics and, if there are none, search for them."""
-        key = self._request_key()
+        """Choose the lyrics and, if they are not known, search for them."""
         self.text, self.source = self.saved_text, ""
+        self.cached = self.can_restore = False
+        if self.song and not self.saved_text:
+            found = self._found_for(self.song)
+            if found:
+                self.text = found["current"]["text"]
+                self.source = found["current"]["source"]
+                self.cached = not self.just_found
+                self.can_restore = bool(found["previous"])
+        key = self._request_key()
         self.search_timer.stop()
-        if key in self.answers:
-            self.text, self.source = self.answers[key]
-        elif key:
-            self.search_timer.start(SEARCH_DELAY_MS if not self.choice else 0)
+        if key and key not in self.missing:
+            is_urgent = self.choice or key[0] in self.refresh
+            self.search_timer.start(0 if is_urgent else SEARCH_DELAY_MS)
         self._show()
 
     def _search(self):
@@ -243,30 +329,67 @@ class SongLyrics(QObject):
         if not key or key in self.pending:
             return
         self.pending.add(key)
-        choice = self.choice
-        song = {
-            "title": choice["title"] if choice else self.song["title"],
-            "artists": choice["artist"] if choice else self.song["artists"],
-            "album": self.song["album"],
+        song, choice = self.song, self.choice
+        refreshing = key[0] in self.refresh
+        words = {
+            "title": choice["title"] if choice else song["title"],
+            "artists": choice["artist"] if choice else song["artists"],
+            "album": song["album"],
             "length": self.item["duration"]}
 
         def on_lyrics(result, error):
             self.pending.discard(key)
-            if not error:
-                self.answers[key] = (result[0] or "", result[1] or "")
-                if len(self.answers) > MAX_ANSWERS:
-                    del self.answers[next(iter(self.answers))]
-            if key != self._request_key():
-                return
-            self.search_error = error
+            if refreshing and key[0] not in self.refresh:
+                return  # The user has restored the previous ones.
+            is_current = self.song and self._song_key(self.song) == key[0]
+            if is_current and choice_id(self.choice) != key[1]:
+                return  # The user has chosen another song.
             if error:
-                self.search_timer.start(RETRY_DELAY_MS)
-                self.changed.emit()
-            else:
+                if key == self._request_key():
+                    self.search_error = error
+                    self.search_timer.start(RETRY_DELAY_MS)
+                    self.changed.emit()
+                return
+            kept = self._keep(song, choice, *result)
+            if is_current:
+                self._load()
+                self.just_found = not kept
+                if kept:
+                    self.notice = i18nc(
+                        "@info",
+                        "The chosen song has no lyrics, so the ones that you "
+                        "had are kept.")
                 self._update()
 
         self.tasks.run(
-            lambda: online.find_lyrics(song, choice=choice), on_lyrics)
+            lambda: online.find_lyrics(words, choice=choice), on_lyrics)
+
+    def _keep(self, song, choice, text, source):
+        """Keep the result of a search.
+
+        Returns:
+            Whether nothing was found and there were other lyrics, which stay.
+        """
+        key = self._song_key(song)
+        self.refresh.discard(key)
+        found = self._found_for(song)
+        if text:
+            previous = found and found["previous"]
+            if found and found["current"]["text"] != text:
+                previous = found["current"]
+            self._save_found(song, {
+                "current": {
+                    "text": text, "source": source or "", "choice": choice},
+                "previous": previous})
+            return False
+        if not found:
+            self.missing.add((key, choice_id(choice)))
+            return False
+        try:
+            store.save_choice(song, found["current"]["choice"])
+        except STORE_ERRORS:
+            logger.warning("The choice could not be undone", exc_info=True)
+        return True
 
     def _show(self):
         """Parse the lyrics, and adapt them if the user wants it."""

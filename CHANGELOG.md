@@ -13,8 +13,8 @@ First version.
 - Queues can be saved, in a tree of folders, to play them again.
 - Shuffle, repeat, seek and volume.
 - Panel with the cover, the controls, the details and the lyrics of the song.
-- Lyrics that follow the song and can be edited, translated to the language that
-  you choose, or romanized if they are in Japanese or Korean.
+- Lyrics that are cached, follow the song and can be edited, translated to the
+  language that you choose, or romanized if they are in Japanese or Korean.
 - History of the songs played and of the searches, with a configurable size.
 - Desktop controls through MPRIS.
 - Icon in the system tray, where the window can be hidden.

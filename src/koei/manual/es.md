@@ -103,7 +103,8 @@ sus canciones. Estas acciones están en los botones y en el menú del clic derec
 
 ### La próxima vez
 
-Al cerrarse, Koei guarda la cola, y la próxima vez sigue desde el mismo punto. Si
+Al cerrarse, Koei guarda la cola, y la próxima vez abre **Cola** y sigue desde el
+mismo punto. Si
 la música estaba en pausa, espera a que pulses reproducir. Puedes cambiarlo en
 las preferencias.
 
@@ -126,6 +127,9 @@ Koei busca las letras en [LRCLIB](https://lrclib.net) y
 de las canciones que tocas mientras el panel está visible. Para evitarlo,
 desactiva **Buscar letras en Internet** en las preferencias.
 
+Las letras encontradas se guardan en una caché, así que no se buscan otra vez ni
+necesitan Internet. Junto a su origen se indica cuándo vienen de ella.
+
 Las letras con tiempos siguen la canción. Pulsa en una línea para ir a ese
 momento. Si las desplazas, dejan de seguir la canción durante 5 segundos.
 
@@ -138,6 +142,9 @@ momento. Si las desplazas, dejan de seguir la canción durante 5 segundos.
   caracteres japoneses tienen varias lecturas, así que puede haber errores.
 - **Buscar…** encuentra una canción que tiene otro nombre en esos servicios. La
   que elijas se recuerda para esa canción hasta que pulses **Olvidar elección**.
+  Su letra se descarga y reemplaza a la que tenía la canción, después de preguntarte.
+- **Restaurar la letra anterior**, en la lista de ese botón, vuelve a la que se
+  reemplazó. Si la eliges otra vez, vuelve la nueva.
 - **Editar**, en la lista de ese botón, cambia la letra y la guarda para ese
   título, artista y álbum. Las líneas pueden empezar con su tiempo, como
   `[01:23.45]`. Borra todo el texto para volver a la letra de los servicios. Sin

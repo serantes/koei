@@ -178,8 +178,16 @@ class SongPanel(QWidget):
             QIcon.fromTheme("document-edit"),
             i18nc("@action:button", "Edit"), self)
         self.search_menu = QMenu(self)
-        self.search_menu.addActions([self.search_action, self.edit_action])
+        self.restore_action = QAction(
+            QIcon.fromTheme("edit-undo"),
+            i18nc("@action:inmenu", "Restore previous lyrics"), self)
+        self.restore_action.triggered.connect(lambda: lyrics.restore())
+        self.search_menu.addActions([
+            self.search_action, self.edit_action, self.restore_action])
         self.search_button = self._button("", "")
+        self.search_button.setMenu(self.search_menu)
+        self.search_button.setPopupMode(
+            QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         self.source = ElidedLabel()
         self.source.setAlignment(
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
@@ -307,16 +315,28 @@ class SongPanel(QWidget):
         )
         self._show_mode()
         self.search_action.setEnabled(has_song)
+        self.restore_action.setEnabled(state.can_restore)
         self._set_search(state.online)
         if state.translating:
             source = i18nc("@info:status", "Translating…")
+        elif state.searching and state.text:
+            source = i18nc("@info:status", "Searching…")
+        elif state.source and state.cached:
+            source = i18nc(
+                "@info %1 is a service; the lyrics were already downloaded",
+                "From %1 (cached)", state.source)
         elif state.source:
             source = i18nc("@info", "From %1", state.source)
         else:
             source = ""
         self.source.set_full_text(source)
-        show_error(self.error, "\n".join(
-            filter(None, (state.store_error, state.mode_error))))
+        failed = (
+            i18nc("@info", "The search failed: %1", state.search_error)
+            if state.search_error else "")
+        # Without lyrics, the message in their place tells it.
+        show_error(self.error, "\n".join(filter(None, (
+            state.store_error, state.mode_error, state.notice,
+            failed if state.lyrics.lines else ""))))
         self.view.set_lyrics(state.lyrics.lines, bool(state.lyrics.times))
         self.view.set_line(state.line)
         self.view.setVisible(bool(state.lyrics.lines))
@@ -324,7 +344,7 @@ class SongPanel(QWidget):
         if not has_song:
             text = i18nc("@info", "Nothing is playing.")
         elif state.search_error:
-            text = i18nc("@info", "The search failed: %1", state.search_error)
+            text = failed
         elif state.searching:
             text = i18nc("@info", "Searching for the lyrics…")
         else:
@@ -333,13 +353,10 @@ class SongPanel(QWidget):
         self._update_copy()
 
     def _set_search(self, online):
-        """Offer to search and edit, or only to edit without Internet."""
+        """Offer to search, unless the online services are not used."""
+        self.search_action.setVisible(online)
         self.search_button.setDefaultAction(
             self.search_action if online else self.edit_action)
-        self.search_button.setMenu(self.search_menu if online else None)
-        self.search_button.setPopupMode(
-            QToolButton.ToolButtonPopupMode.MenuButtonPopup if online
-            else QToolButton.ToolButtonPopupMode.DelayedPopup)
 
     def _show_mode(self):
         """Show whether the lyrics are translated or romanized."""

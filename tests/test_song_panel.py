@@ -7,6 +7,7 @@ from conftest import make_item
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QMessageBox
 
 from koei import song_lyrics
 from koei.lyrics import online, store, translator
@@ -32,7 +33,8 @@ def lyrics_found(monkeypatch, settings):
     monkeypatch.setattr(online, "find_lyrics", find_lyrics)
     yield asked
     for folder in (
-            store.LYRICS_DIR, store.CHOICES_DIR, store.TRANSLATIONS_DIR):
+            store.LYRICS_DIR, store.CHOICES_DIR, store.FOUND_DIR,
+            store.TRANSLATIONS_DIR):
         shutil.rmtree(folder, ignore_errors=True)
 
 
@@ -225,28 +227,128 @@ def test_edit(qtbot, window, backend, lyrics_found):
 
 
 def test_search_button(window):
-    """It searches or edits, and only edits without the online services."""
+    """It searches, but without the online services it edits."""
     panel = window.panel
     button = panel.search_button
     assert [action.text() for action in button.menu().actions()] == [
-        "Search…", "Edit"]
+        "Search…", "Edit", "Restore previous lyrics"]
+    assert not panel.restore_action.isEnabled()
     button.click()
     assert panel.pages.currentWidget() is panel.picker
     panel.picker.closed.emit()
     window.lyrics.set_online(False)
-    assert button.text() == "Create" and not button.menu()
+    # The cached lyrics do not need the services.
+    assert button.text() == "Edit" and panel.view.lines[-1] == "End"
+    assert not panel.search_action.isVisible()
     button.click()
     assert panel.pages.currentWidget() is panel.editor
     panel.editor.closed.emit()
     window.lyrics.set_online(True)
-    assert button.text() == "Search…" and button.menu()
+    assert button.text() == "Search…"
 
 
-def test_search(qtbot, window, monkeypatch, lyrics_found):
+FOUND = {"source": "netease", "source_name": "NetEase", "id": 9,
+         "title": "Other name", "artist": "Someone", "album": "",
+         "length": 200, "synced": None}
+
+
+@pytest.fixture
+def confirm(monkeypatch):
+    """Return the answer to the question about the lyrics, and its uses."""
+    confirm = {"answer": QMessageBox.StandardButton.Yes, "asked": 0}
+
+    def question(*_args):
+        confirm["asked"] += 1
+        return confirm["answer"]
+
+    monkeypatch.setattr(QMessageBox, "question", question)
+    return confirm
+
+
+def choose(window, song=FOUND):
+    """Choose a song in the search."""
+    window.panel.search_action.trigger()
+    window.panel.picker._save(song)
+
+
+def test_cached_lyrics(qtbot, window, backend, lyrics_found):
+    """Lyrics are only searched for once, also in the next run."""
+    assert len(lyrics_found) == 1
+    play(backend, 2)
+    qtbot.waitUntil(lambda: len(lyrics_found) == 2)
+    play(backend, 1)
+    assert window.panel.view.lines[-1] == "End"
+    assert window.panel.source.full_text == "From LRCLIB (cached)"
+    other = MainWindow(backend)
+    qtbot.addWidget(other)
+    other.panel.tabs.setCurrentIndex(LYRICS_TAB)
+    play(backend, 1)
+    assert other.panel.view.lines[-1] == "End"
+    assert other.panel.source.full_text == "From LRCLIB (cached)"
+    qtbot.wait(50)
+    assert len(lyrics_found) == 2
+
+
+def test_replace_and_restore(
+        qtbot, window, backend, monkeypatch, confirm):
+    """Other lyrics replace the cached ones, which can be restored."""
+    panel, asked = window.panel, []
+
+    def find_lyrics(_song, choice=None):
+        asked.append(choice)
+        return f"New {len(asked)}", "NetEase"
+
+    monkeypatch.setattr(online, "find_lyrics", find_lyrics)
+    confirm["answer"] = QMessageBox.StandardButton.No
+    choose(window)
+    assert confirm["asked"] == 1 and window.lyrics.choice is None
+    assert panel.pages.currentWidget() is panel.picker
+    confirm["answer"] = QMessageBox.StandardButton.Yes
+    choose(window)
+    # The old ones are there until the others arrive.
+    assert panel.view.lines[-1] == "End"
+    assert panel.source.full_text == "Searching…"
+    qtbot.waitUntil(lambda: panel.view.lines == ["New 1"])
+    assert panel.source.full_text == "From NetEase"
+    panel.restore_action.trigger()
+    assert panel.view.lines[-1] == "End"
+    assert store.load_choice(window.lyrics.song) is None
+    panel.restore_action.trigger()
+    assert panel.view.lines == ["New 1"]
+    # The same song is downloaded again, and the previous text is not lost.
+    choose(window)
+    qtbot.waitUntil(lambda: panel.view.lines == ["New 2"])
+    play(backend, 2)
+    play(backend, 1)
+    panel.restore_action.trigger()
+    assert panel.view.lines == ["New 1"]
+    qtbot.wait(50)
+    assert [bool(choice) for choice in asked].count(True) == 2
+
+
+def test_replacement_without_lyrics(qtbot, window, monkeypatch, confirm):
+    """The lyrics stay if the other song has none or the search fails."""
+    panel = window.panel
+    monkeypatch.setattr(
+        online, "find_lyrics", lambda _song, choice=None: (None, None))
+    choose(window)
+    qtbot.waitUntil(lambda: "are kept" in panel.error.text())
+    assert panel.view.lines[-1] == "End"
+    assert window.lyrics.choice is None
+    assert not panel.restore_action.isEnabled()
+
+    def fail(_song, choice=None):
+        raise online.SearchError("NetEase: offline")
+
+    monkeypatch.setattr(online, "find_lyrics", fail)
+    choose(window)
+    qtbot.waitUntil(lambda: "offline" in panel.error.text())
+    assert panel.view.lines[-1] == "End"
+
+
+def test_search(qtbot, window, monkeypatch, lyrics_found, confirm):
     """The chosen song is kept, and its title and artist are used."""
-    found = {"source": "netease", "source_name": "NetEase", "id": 9,
-             "title": "Other name", "artist": "Someone", "album": "",
-             "length": 200, "synced": None}
+    found = FOUND
     words = []
     monkeypatch.setattr(online, "search_songs", lambda text: (
         words.append(text) or ([found], ["LRCLIB: offline"])))
