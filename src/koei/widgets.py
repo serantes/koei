@@ -31,6 +31,8 @@ class ItemDelegate(QStyledItemDelegate):
         self.artwork = artwork
         self.current_id = ""
         self.current_row = None
+        # Only the queue shows the years of the albums.
+        self.album_years = None
 
     def is_current(self, index):
         """Return whether a row is the song being played.
@@ -111,10 +113,14 @@ class ItemDelegate(QStyledItemDelegate):
         second = QRect(left, rect.top() + half, width, half)
         details = join_details(item)
         if item["type"] in (PLAYING_SONG_TYPE, *SONG_TYPES):
-            # The numbers are always seen, even if the names do not fit.
+            # The year and the numbers are always seen, even if the names do
+            # not fit.
             numbers = song_numbers(item)
             if details and numbers:
                 numbers = f" · {numbers}"
+            year = self.album_years and self.album_years.year(item)
+            if year:
+                numbers = f" ({year}){numbers}"
             metrics = painter.fontMetrics()
             space = max(width - metrics.horizontalAdvance(numbers), 0)
             details = metrics.elidedText(

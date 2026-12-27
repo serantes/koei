@@ -31,6 +31,10 @@
     };
   };
 
+  // Only the requests that ask for the albums of the songs have it.
+  const albumReleased = (item) =>
+    item.relationships?.albums?.data?.[0]?.attributes?.releaseDate || '';
+
   // The current song also has the fields that only its details show.
   const describeSong = (item) => {
     const a = item.attributes || {};
@@ -410,7 +414,9 @@
         // Search replies hold one group for each requested type.
         if (body.results) { body = Object.values(body.results)[0] || {}; }
         send('reply', {
-          id, items: (body.data || []).map(compact), next: body.next || ''});
+          id, next: body.next || '', items: (body.data || []).map(
+            item => ({...compact(item), albumReleased: albumReleased(item)}))
+        });
       } catch (error) {
         send('reply', {id, error: describe(error)});
       }

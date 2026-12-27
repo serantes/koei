@@ -8,6 +8,7 @@ First version.
   artist, album artist or playlist.
 - Browse artists, albums, songs, playlists and recently added music.
 - Queue that can be edited, with songs, albums, playlists or whole artists.
+  It shows the year of each album.
 - The queue and the position are kept when the program is closed.
 - Shuffle, repeat, seek and volume.
 - Panel with the cover, the controls, the details and the lyrics of the song.

@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QMenu
 
 from koei.main_window import QUEUE_SECTION, MainWindow
 from koei.queue_editor import album_rows, moved
+from koei.widgets import ItemDelegate
 
 ALBUMS = "AABBC"
 
@@ -229,3 +230,53 @@ def test_order_of_an_artist(
         reply({"items": [make_item(int(path.split("/")[-2]))], "next": ""})
     assert backend.commands[-1] == (
         "enqueue", expected, [song[2:] for song in expected], following)
+
+
+def drawn_texts(window, monkeypatch):
+    """Return the lines of text of the rows of the list."""
+    drawn = []
+    monkeypatch.setattr(ItemDelegate, "_draw_line", staticmethod(
+        lambda _painter, _rect, text: drawn.append(text)))
+    window.list.viewport().grab()
+    return drawn
+
+
+def test_year_of_the_albums(window, backend, monkeypatch):
+    """The queue shows the year of the album, not that of the song."""
+    backend.requests.clear()
+    songs = [
+        make_item(1, album="Hits", released="1975-10-31"),
+        make_item(2, album="Hits", released="1980-06-30"),
+        make_item(3, album="Long name " * 50),
+        make_item(4, album="Own", catalogId="", released="2001-02-03"),
+        make_item(5, album="Unknown")]
+    backend.queue_changed.emit({"position": 0, "items": songs})
+    path, params, _reply = backend.requests[-1]
+    assert path.endswith("/songs") and params["ids"] == "1,3,5"
+    # The queue changes before the reply arrives.
+    backend.queue_changed.emit({"position": 1, "items": songs})
+    assert len(backend.requests) == 1
+    backend.reply([
+        make_item(1, id="1", albumReleased="1981-10-26"),
+        make_item(3, id="3", albumReleased="1999")])
+    texts = drawn_texts(window, monkeypatch)
+    assert "Artist · Hits (1981) · Track 01" in texts
+    assert "Artist · Hits (1981) · Track 02" in texts
+    assert any(text.endswith("… (1999) · Track 03") for text in texts)
+    assert "Artist · Own (2001) · Track 04" in texts
+    assert "Artist · Unknown · Track 05" in texts
+    backend.queue_changed.emit({"position": 2, "items": songs})
+    assert len(backend.requests) == 1
+    window.go_to_section("songs")
+    backend.reply(songs[:1])
+    assert "Artist · Hits · Track 01" in drawn_texts(window, monkeypatch)
+
+
+def test_year_is_asked_for_again_after_an_error(window, backend):
+    """A failed request is repeated when the queue changes."""
+    backend.requests.clear()
+    queue = {"position": 0, "items": [make_item(1, album="Hits")]}
+    backend.queue_changed.emit(queue)
+    backend.requests[-1][2]({"error": "Timeout"})
+    backend.queue_changed.emit(queue)
+    assert len(backend.requests) == 2

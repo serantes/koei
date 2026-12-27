@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .album_years import AlbumYears
 from .artwork import ArtworkLoader
 from .constants import (
     APP_NAME,
@@ -175,6 +176,9 @@ class MainWindow(QMainWindow):
         self.model = ItemModel(backend, self)
         self.model.status_changed.connect(self._show_message)
         self.delegate = ItemDelegate(self.artwork, self)
+        self.album_years = AlbumYears(backend, self)
+        self.album_years.changed.connect(
+            lambda: self.list.viewport().update())
         self.list = ItemList()
         self.list.setModel(self.model)
         self.list.setItemDelegate(self.delegate)
@@ -420,6 +424,7 @@ class MainWindow(QMainWindow):
     def _on_queue(self, queue):
         self.queue = queue
         learn_discs(queue["items"])
+        self.album_years.find(queue["items"])
         self._show_summary()
         if self.section == QUEUE_SECTION:
             if queue["items"] != self.model.items:
@@ -459,6 +464,7 @@ class MainWindow(QMainWindow):
         self.section = name
         self.clear_played_button.setVisible(name == HISTORY_SECTION)
         in_queue = name == QUEUE_SECTION
+        self.delegate.album_years = self.album_years if in_queue else None
         self.list.setSelectionMode(
             QAbstractItemView.SelectionMode.ExtendedSelection if in_queue
             else QAbstractItemView.SelectionMode.SingleSelection)
