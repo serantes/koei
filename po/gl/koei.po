@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: koei\n"
 "Report-Msgid-Bugs-To: https://github.com/serantes/koei/issues\n"
-"POT-Creation-Date: 2026-12-27 12:06+0100\n"
+"POT-Creation-Date: 2026-12-27 12:22+0100\n"
 "PO-Revision-Date: 2026-12-27 12:00+0100\n"
 "Last-Translator: Ignacio Serantes\n"
 "Language-Team: Galician\n"
@@ -40,17 +40,17 @@ msgctxt "@info:shell"
 msgid "print the messages and requests of the web player"
 msgstr "mostra as mensaxes e as peticións do reprodutor web"
 
-#: src/koei/backend.py:155
+#: src/koei/backend.py:168
 msgctxt "@info"
 msgid "The request timed out"
 msgstr "Esgotouse o tempo de espera"
 
-#: src/koei/backend.py:185
+#: src/koei/backend.py:198
 msgctxt "@info"
 msgid "The page was reloaded"
 msgstr "A páxina cargouse de novo"
 
-#: src/koei/backend.py:194
+#: src/koei/backend.py:207
 msgctxt "@info"
 msgid "The playback cannot continue: %1"
 msgstr "A reprodución non pode continuar: %1"
@@ -281,7 +281,7 @@ msgctxt "@info:tooltip"
 msgid "Clear the history of played songs"
 msgstr "Borrar o historial de cancións tocadas"
 
-#: src/koei/main_window.py:215 src/koei/main_window.py:590
+#: src/koei/main_window.py:215 src/koei/main_window.py:618
 msgctxt "@info"
 msgid "Connecting to Apple Music…"
 msgstr "Conectando con Apple Music…"
@@ -301,81 +301,81 @@ msgctxt "@info:status"
 msgid "Error: %1"
 msgstr "Erro: %1"
 
-#: src/koei/main_window.py:522
+#: src/koei/main_window.py:547
 msgctxt "@item missing component"
 msgid "the Widevine DRM module (see --widevine-path)"
 msgstr "o módulo DRM Widevine (véxase --widevine-path)"
 
-#: src/koei/main_window.py:525
+#: src/koei/main_window.py:550
 msgctxt "@item missing component"
 msgid "the AAC codec in QtWebEngine"
 msgstr "o códec AAC en QtWebEngine"
 
-#: src/koei/main_window.py:532
+#: src/koei/main_window.py:557
 msgctxt "@info:status"
 msgid "Playback needs: %1"
 msgstr "Para reproducir falta: %1"
 
-#: src/koei/main_window.py:557
+#: src/koei/main_window.py:582
 msgctxt "@info"
 msgid "%1 song · Duration: %2"
 msgid_plural "%1 songs · Duration: %2"
 msgstr[0] "%1 canción · Duración: %2"
 msgstr[1] "%1 cancións · Duración: %2"
 
-#: src/koei/main_window.py:589
+#: src/koei/main_window.py:617
 msgctxt "@info"
 msgid "Sign in to see your library."
 msgstr "Inicia sesión para ver a túa biblioteca."
 
-#: src/koei/main_window.py:597
+#: src/koei/main_window.py:625
 msgctxt "@info"
 msgid "The queue is empty."
 msgstr "Non hai nada na cola."
 
-#: src/koei/main_window.py:606
+#: src/koei/main_window.py:634
 msgctxt "@info"
 msgid "You have not played any song yet."
 msgstr "Aínda non tocaches ningunha canción."
 
-#: src/koei/main_window.py:626
+#: src/koei/main_window.py:654
 msgctxt "@info"
 msgid "You have not saved any queue yet."
 msgstr "Aínda non gardaches ningunha cola."
 
-#: src/koei/main_window.py:649
+#: src/koei/main_window.py:677
 msgctxt "@info:status"
 msgid "%1 song added to the queue"
 msgid_plural "%1 songs added to the queue"
 msgstr[0] "%1 canción engadida á cola"
 msgstr[1] "%1 cancións engadidas á cola"
 
-#: src/koei/main_window.py:678
+#: src/koei/main_window.py:706
 msgctxt "@title"
 msgid "Results for “%1”"
 msgstr "Resultados de «%1»"
 
-#: src/koei/main_window.py:731
+#: src/koei/main_window.py:759
 msgctxt "@info:status"
 msgid "This song is not available in Apple Music."
 msgstr "Esta canción non está dispoñible en Apple Music."
 
-#: src/koei/main_window.py:739
+#: src/koei/main_window.py:767
 msgctxt "@info:status"
 msgid "Adding “%1” to the queue…"
 msgstr "Engadindo «%1» á cola…"
 
-#: src/koei/main_window.py:751
+#: src/koei/main_window.py:779
 msgctxt "@info:status"
 msgid "Some songs could not be added: %1"
 msgstr "Non se puideron engadir algunhas cancións: %1"
 
-#: src/koei/main_window.py:756
+#: src/koei/main_window.py:784
 msgctxt "@info:status"
 msgid "“%1” has no songs to play."
 msgstr "«%1» non ten cancións que reproducir."
 
-#: src/koei/main_window.py:760
+#: src/koei/main_window.py:788
 msgctxt "@info:status"
 msgid "Added to the queue: %1"
 msgstr "Engadida á cola: %1"

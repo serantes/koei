@@ -1,7 +1,7 @@
 """Delegate and small widgets of the interface."""
 
 from PySide6.QtCore import QRect, QSize, Qt, Signal
-from PySide6.QtGui import QPalette
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
@@ -21,6 +21,25 @@ ROW_HEIGHT = 56
 THUMBNAIL_SIZE = 44
 CURRENT_BAR_WIDTH = 4
 CURRENT_OPACITY = 0.25
+# Colours of the song that is playing: the green and the orange of Breeze.
+CURRENT_COLOURS = (QColor("#27ae60"), QColor("#f67400"))
+
+
+def current_colour(palette):
+    """Return the colour of the song that is playing.
+
+    The selection has the colour that the user has chosen for the desktop, so
+    this is the one that looks less like it.
+    """
+    hue = palette.color(QPalette.ColorRole.Highlight).hslHue()
+    if hue < 0:
+        return CURRENT_COLOURS[0]  # The selection is grey.
+
+    def distance(colour):
+        gap = abs(colour.hslHue() - hue)
+        return min(gap, 360 - gap)
+
+    return max(CURRENT_COLOURS, key=distance)
 
 
 class ItemDelegate(QStyledItemDelegate):
@@ -59,16 +78,17 @@ class ItemDelegate(QStyledItemDelegate):
             option.widget)
 
         current = self.is_current(index)
+        selected = option.state & QStyle.StateFlag.State_Selected
         if current:
-            colour = option.palette.color(QPalette.ColorRole.Highlight)
-            painter.setOpacity(CURRENT_OPACITY)
-            painter.fillRect(option.rect, colour)
-            painter.setOpacity(1)
+            colour = current_colour(option.palette)
+            if not selected:
+                painter.setOpacity(CURRENT_OPACITY)
+                painter.fillRect(option.rect, colour)
+                painter.setOpacity(1)
             painter.fillRect(
                 QRect(option.rect.topLeft(),
                       QSize(CURRENT_BAR_WIDTH, option.rect.height())), colour)
 
-        selected = option.state & QStyle.StateFlag.State_Selected
         role = (QPalette.ColorRole.HighlightedText if selected
                 else QPalette.ColorRole.Text)
         is_song = item["type"] in SONG_TYPES
@@ -152,6 +172,18 @@ class ItemList(QListView):
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
         self.setDropIndicatorShown(True)
+
+    def is_row_visible(self, row):
+        """Return whether a whole row can be seen without scrolling."""
+        rect = self.visualRect(self.model().index(row))
+        return rect.isValid() and (
+            rect.top() >= 0 and rect.bottom() < self.viewport().height())
+
+    def show_row(self, row):
+        """Scroll to a row, unless it can already be seen."""
+        index = self.model().index(row)
+        if index.isValid() and not self.is_row_visible(row):
+            self.scrollTo(index, self.ScrollHint.PositionAtCenter)
 
     def selected_rows(self):
         """Return the selected rows, in order."""

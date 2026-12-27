@@ -3,12 +3,12 @@
 import pytest
 from conftest import make_item
 from PySide6.QtCore import QEvent, QPointF, Qt
-from PySide6.QtGui import QDropEvent
+from PySide6.QtGui import QColor, QDropEvent, QPalette
 from PySide6.QtWidgets import QMenu
 
 from koei.main_window import QUEUE_SECTION, MainWindow
 from koei.queue_editor import album_rows, moved
-from koei.widgets import ItemDelegate
+from koei.widgets import CURRENT_COLOURS, ItemDelegate, current_colour
 
 ALBUMS = "AABBC"
 
@@ -288,3 +288,48 @@ def test_year_is_asked_for_again_after_an_error(window, backend):
     backend.requests[-1][2]({"error": "Timeout"})
     backend.queue_changed.emit(queue)
     assert len(backend.requests) == 2
+
+
+@pytest.mark.parametrize(("selection", "expected"), [
+    ("#3daee9", 1), ("#f67400", 0), ("#27ae60", 1), ("#808080", 0)])
+def test_colour_of_the_current_song(selection, expected):
+    """It is not like that of the selection, whatever the theme."""
+    palette = QPalette()
+    palette.setColor(QPalette.ColorRole.Highlight, QColor(selection))
+    assert current_colour(palette) == CURRENT_COLOURS[expected]
+
+
+def test_current_song_is_visible(qtbot, window, backend):
+    """The list goes to the current song when it changes, and not before."""
+    songs = [make_item(number, type="song") for number in range(100)]
+    view = window.list
+
+    def play(position, items=songs):
+        backend.queue_changed.emit({"position": position, "items": items})
+
+    window.show()
+    window.go_to_section("songs")
+    play(60)
+    window.go_to_section(QUEUE_SECTION)
+    assert view.is_row_visible(60)
+    # The next song can already be seen, so nothing moves.
+    place = view.verticalScrollBar().value()
+    play(61)
+    assert view.verticalScrollBar().value() == place
+    play(5)
+    assert view.is_row_visible(5)
+    # The user looks at other songs, and some are added at the end.
+    view.scrollToBottom()
+    play(5, [*songs, make_item(100, type="song")])
+    assert not view.is_row_visible(5)
+    play(6, [*songs, make_item(100, type="song")])
+    assert view.is_row_visible(6)
+    # Many songs are added before the current one, which could be seen.
+    play(56, [*songs[50:], *songs])
+    assert view.is_row_visible(56)
+    # It changes while the window is hidden.
+    window.hide()
+    play(90)
+    window.show()
+    qtbot.wait(50)
+    assert view.is_row_visible(90)

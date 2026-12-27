@@ -33,7 +33,8 @@ Para pechar a sesión, preme **Web de Apple** e faino alí.
   para ver as súas cancións. O botón cunha frecha volve atrás.
 - Á dereita está o panel da canción.
 
-A canción que soa aparece resaltada nas listas.
+A canción que soa ten nas listas a marca ▶ e unha cor propia, distinta da da
+selección.
 
 ## Buscar
 
@@ -79,6 +80,8 @@ Abre **Cola** na barra lateral. Fai dobre clic nunha canción para que soe.
 Cada canción mostra o seu artista, o seu álbum co ano, a súa pista e, se o álbum
 ten varios, o seu disco. Enriba da lista están o número de cancións e a súa
 duración total.
+
+Cando comeza outra canción, a lista móvese para mostrala se non está á vista.
 
 ### Gardar colas
 

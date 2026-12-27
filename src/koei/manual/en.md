@@ -31,7 +31,8 @@ To sign out, press **Apple website** and do it there.
   playlist to see its songs. The button with an arrow goes back.
 - On the right is the song panel.
 
-The song that is playing is highlighted in the lists.
+The song that is playing has the mark ▶ and a colour of its own in the lists,
+different from that of the selection.
 
 ## Searching
 
@@ -76,6 +77,8 @@ Open **Queue** in the sidebar. Double-click a song to play it.
 Each song shows its artist, its album with the year, its track and, if the album
 has several, its disc. Above the list are the number of songs and their total
 duration.
+
+When another song starts, the list moves to show it if it is out of sight.
 
 ### Saving queues
 

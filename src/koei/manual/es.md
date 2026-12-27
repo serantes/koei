@@ -33,7 +33,8 @@ Para cerrar la sesión, pulsa **Web de Apple** y hazlo allí.
   álbum o lista para ver sus canciones. El botón con una flecha vuelve atrás.
 - A la derecha está el panel de la canción.
 
-La canción que suena aparece resaltada en las listas.
+La canción que suena tiene en las listas la marca ▶ y un color propio, distinto del
+de la selección.
 
 ## Buscar
 
@@ -79,6 +80,8 @@ Abre **Cola** en la barra lateral. Haz doble clic en una canción para que suene
 Cada canción muestra su artista, su álbum con el año, su pista y, si el álbum
 tiene varios, su disco. Encima de la lista están el número de canciones y su
 duración total.
+
+Cuando empieza otra canción, la lista se mueve para mostrarla si no está a la vista.
 
 ### Guardar colas
 

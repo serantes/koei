@@ -352,6 +352,11 @@ class MainWindow(QMainWindow):
         """Update the menu of the tray."""
         super().showEvent(event)
         self.tray.update_window()
+        if self.section == QUEUE_SECTION:
+            # Once the window has its size.
+            QTimer.singleShot(
+                0, self, lambda: self.section == QUEUE_SECTION
+                and self.list.show_row(self.queue["position"]))
 
     def hideEvent(self, event):
         """Update the menu of the tray."""
@@ -487,12 +492,17 @@ class MainWindow(QMainWindow):
                 f"{item['title']} - {item['artist']}" if item else APP_TITLE)
 
     def _on_queue(self, queue):
-        self.queue = queue
+        previous, self.queue = self.queue, queue
         self.saved_queues.set_queue(queue["items"])
         learn_discs(queue["items"])
         self.album_years.find(queue["items"])
         self._show_summary()
         if self.section == QUEUE_SECTION:
+            # The user may be looking at other songs, or have moved some; then
+            # the list only goes to the current one when it changes.
+            follow = self._is_another_song(previous, queue) or (
+                self.list.is_row_visible(previous["position"])
+                and not self.queue_editor.pending_rows)
             if queue["items"] != self.model.items:
                 position = self.list.verticalScrollBar().value()
                 selected = self.queue_editor.selected_ids()
@@ -500,6 +510,21 @@ class MainWindow(QMainWindow):
                 self.list.verticalScrollBar().setValue(position)
                 self.queue_editor.restore_selection(selected)
             self._mark_current()
+            if follow:
+                self.list.show_row(queue["position"])
+
+    @staticmethod
+    def _is_another_song(previous, queue):
+        """Return whether the current song of two queues is not the same."""
+        def current(queue):
+            position, items = queue["position"], queue["items"]
+            return (items[position]["id"] if 0 <= position < len(items)
+                    else None)
+
+        # The queue may have a song several times.
+        return current(previous) != current(queue) or (
+            previous["items"] == queue["items"]
+            and previous["position"] != queue["position"])
 
     def _mark_current(self):
         """Highlight the song that is being played."""
@@ -573,7 +598,10 @@ class MainWindow(QMainWindow):
         if name == QUEUE_SECTION:
             self._show_queue()
             self.queue_editor.restore_selection()
-            self.list.scrollTo(self.model.index(self.queue["position"]))
+            # In the middle, so the following songs are seen too.
+            self.list.scrollTo(
+                self.model.index(self.queue["position"]),
+                QAbstractItemView.ScrollHint.PositionAtCenter)
             return
         if name == SAVED_SECTION:
             self._show_saved_queues()
