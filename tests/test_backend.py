@@ -183,8 +183,9 @@ def run_until(qtbot, web, songs, script):
 
 def playing(web, song):
     """Return whether a song is sounding."""
-    item = web.state["item"]
-    return web.state["playback"] == 2 and bool(item) and item["id"] == song
+    item = web.state.get("item")
+    return (bool(item) and item["id"] == song
+            and web.state["playback"] == 2)
 
 
 def test_resume_after_the_end(qtbot, web):
@@ -238,3 +239,28 @@ def test_halted_by_the_user(qtbot, web, command):
     web.command(command)
     qtbot.wait(4000)
     assert not web.is_playing()
+
+
+def test_restore_playing(qtbot, web, queue):
+    """The previous session goes on from the same point."""
+    web.command("restore", ["1", "2", "3"], ["1", "2", "3"], 1, 40, True)
+    qtbot.waitUntil(lambda: playing(web, "2"), timeout=TIMEOUT)
+    assert web.state["position"] == 40
+    assert queue == {"position": 1, "ids": ["1", "2", "3"]}
+
+
+def test_restore_paused(qtbot, web, queue):
+    """A paused session waits, showing its song, until the user plays it."""
+    web.command("restore", ["i.1", "2", "3"], ["i.1", "2", "3"], 1, 40, False)
+    # The first song is no longer available.
+    qtbot.waitUntil(lambda: bool(web.state.get("item")), timeout=TIMEOUT)
+    assert queue == {"position": 0, "ids": ["2", "3"]}
+    assert not web.is_playing() and web.state["position"] == 40
+    web.command("seek", 50)
+    qtbot.waitUntil(lambda: web.state["position"] == 50, timeout=TIMEOUT)
+    web.command("enqueue", ["4"], ["4"], False)
+    qtbot.waitUntil(lambda: len(queue["ids"]) == 3, timeout=TIMEOUT)
+    assert not web.is_playing()
+    web.toggle()
+    qtbot.waitUntil(lambda: playing(web, "2"), timeout=TIMEOUT)
+    assert web.state["position"] == 50

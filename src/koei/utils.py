@@ -48,3 +48,19 @@ def matches(term, text):
                 if not unicodedata.combining(char)).casefold()
         for value in (term, text))
     return all(word in text for word in term.split())
+
+
+def matches_title(term, item):
+    """Return whether a search is for this song or album.
+
+    The words are in the title, or shared between the title and the artist.
+    Those that only name the artist do not find all of their songs.
+    """
+    title, artist = item["title"], item["artist"]
+    return matches(term, title) or (
+        matches(term, f"{title} {artist}") and not matches(term, artist))
+
+
+def matches_artist(term, item):
+    """Return whether the artist of an item has every word."""
+    return matches(term, item["artist"])

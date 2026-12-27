@@ -5,6 +5,7 @@ from html import escape
 from PySide6.QtCore import QDate, QLocale, Qt
 from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtWidgets import (
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QStackedWidget,
@@ -28,11 +29,11 @@ from .utils import format_time
 from .widgets import ElidedLabel
 
 MIN_WIDTH = 320
-# Part of the height that the cover may take, to leave space for the lyrics.
-COVER_HEIGHT = 0.34
-# The same while the lyrics are edited or searched for.
-SMALL_COVER_HEIGHT = 0.15
-VOLUME_ICON_SIZE = 16
+# Part of the height that the cover may take, to leave space for the details.
+COVER_HEIGHT = 0.45
+# Parts of the width of the progress bar and the volume.
+PROGRESS_STRETCH, VOLUME_STRETCH = 4, 1
+DETAILS_TAB, LYRICS_TAB = range(2)
 
 
 def format_date(text):
@@ -75,11 +76,12 @@ class SongControls(PlayerControls):
         times.addWidget(self.elapsed)
         times.addStretch()
         times.addWidget(self.total)
-        volume_row = QHBoxLayout()
-        volume_row.addWidget(self._volume_icon("audio-volume-low"))
-        volume_row.addWidget(self.volume, 1)
-        volume_row.addWidget(self._volume_icon("audio-volume-high"))
-        volume_row.addWidget(self.panel_button)
+        sliders = QGridLayout()
+        sliders.addWidget(self.position, 0, 0)
+        sliders.addWidget(self.volume, 0, 1)
+        sliders.addLayout(times, 1, 0)
+        sliders.setColumnStretch(0, PROGRESS_STRETCH)
+        sliders.setColumnStretch(1, VOLUME_STRETCH)
         buttons = QHBoxLayout()
         for button in (self.shuffle_button, self.previous_button,
                        self.play_button, self.next_button,
@@ -93,16 +95,8 @@ class SongControls(PlayerControls):
         layout.addWidget(self.cover)
         layout.addWidget(self.title)
         layout.addWidget(self.subtitle)
-        layout.addWidget(self.position)
-        layout.addLayout(times)
-        layout.addLayout(volume_row)
+        layout.addLayout(sliders)
         layout.addLayout(buttons)
-
-    @staticmethod
-    def _volume_icon(name):
-        label = QLabel()
-        label.setPixmap(QIcon.fromTheme(name).pixmap(VOLUME_ICON_SIZE))
-        return label
 
     def _show_total(self, state):
         """Show the time that is left."""
@@ -111,7 +105,7 @@ class SongControls(PlayerControls):
 
 
 class SongPanel(QWidget):
-    """Panel with the current song, its lyrics and its details."""
+    """Panel with two tabs: the current song with its controls, and lyrics."""
 
     def __init__(self, backend, artwork, volume, lyrics, parent=None):
         super().__init__(parent)
@@ -124,9 +118,9 @@ class SongPanel(QWidget):
         self.tabs = QTabBar()
         self.tabs.setExpanding(True)
         self.tabs.setDrawBase(False)
+        self.tabs.addTab(QIcon.fromTheme("documentinfo"), i18n("Details"))
         self.tabs.addTab(
             QIcon.fromTheme("view-media-lyrics"), i18n("Lyrics"))
-        self.tabs.addTab(QIcon.fromTheme("documentinfo"), i18n("Details"))
         self.copy_button = self._button("edit-copy", i18n("Copy"))
         if not self.copy_button.icon().isNull():
             self.copy_button.setToolButtonStyle(
@@ -157,6 +151,11 @@ class SongPanel(QWidget):
         self.details_view = QTextEdit()
         self.details_view.setReadOnly(True)
         self.details_view.setFrameShape(QTextEdit.Shape.NoFrame)
+        self.details_page = QWidget()
+        details_layout = QVBoxLayout(self.details_page)
+        details_layout.setContentsMargins(0, 0, 0, 0)
+        details_layout.addWidget(self.controls)
+        details_layout.addWidget(self.details_view, 1)
         self.editor = LyricsEditor(lyrics)
         self.picker = SongPicker(lyrics)
         self.edit_button.clicked.connect(
@@ -166,7 +165,7 @@ class SongPanel(QWidget):
         # What the tab of the lyrics shows: they, their editor or the search.
         self.lyrics_tool = self.lyrics_page
         self.pages = QStackedWidget()
-        for page in (self.lyrics_page, self.details_view, self.editor,
+        for page in (self.details_page, self.lyrics_page, self.editor,
                      self.picker):
             self.pages.addWidget(page)
         for tool in (self.editor, self.picker):
@@ -176,8 +175,8 @@ class SongPanel(QWidget):
         tab_row = QHBoxLayout()
         tab_row.addWidget(self.tabs, 1)
         tab_row.addWidget(self.copy_button)
+        tab_row.addWidget(self.controls.panel_button)
         layout = QVBoxLayout(self)
-        layout.addWidget(self.controls)
         layout.addLayout(tab_row)
         layout.addWidget(self.pages, 1)
 
@@ -189,15 +188,14 @@ class SongPanel(QWidget):
     def resizeEvent(self, event):
         """Make the cover as big as possible."""
         super().resizeEvent(event)
-        self._resize_cover()
-
-    def _resize_cover(self):
-        part = (COVER_HEIGHT if self.pages.currentWidget() in (
-            self.lyrics_page, self.details_view) else SMALL_COVER_HEIGHT)
         margins = self.layout().contentsMargins()
         self.controls.cover.setFixedHeight(min(
             self.width() - margins.left() - margins.right(),
-            int(self.height() * part)))
+            int(self.height() * COVER_HEIGHT)))
+
+    def shows_lyrics(self):
+        """Return whether the lyrics are open, and so the controls are not."""
+        return self.tabs.currentIndex() == LYRICS_TAB
 
     def _button(self, icon, text):
         button = QToolButton()
@@ -234,13 +232,11 @@ class SongPanel(QWidget):
 
     def _show_page(self, _index=0):
         self.pages.setCurrentWidget(
-            self.details_view if self.tabs.currentIndex()
-            else self.lyrics_tool)
-        self._resize_cover()
+            self.lyrics_tool if self.shows_lyrics() else self.details_page)
         self._update_copy()
 
     def _text_to_copy(self):
-        if self.tabs.currentIndex():
+        if not self.shows_lyrics():
             return "\n".join(
                 f"{label}: {value}" for label, value in self.details)
         if self.lyrics_tool is self.editor:

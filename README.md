@@ -1,6 +1,6 @@
 # Koei
 
-<img src="data/icons/hicolor/256x256/apps/koei.png" alt="Koei logo" width="160">
+<img src="./data/icons/hicolor/256x256/apps/koei.png" alt="Koei logo" width="160">
 
 A desktop player for Apple Music subscribers on Linux, made with PySide6.
 
@@ -25,6 +25,7 @@ sign in on Apple's website, and Koei never sees or stores your password.
 - History of the songs played and of the searches.
 - Media keys, desktop widgets and `playerctl`, through
   [MPRIS](https://specifications.freedesktop.org/mpris-spec/latest/).
+- Icon in the system tray, to keep the music without the window.
 - Interface in English and Spanish.
 
 ## Requirements
@@ -68,25 +69,42 @@ A search looks for the kind of items of the section that is selected in the
 sidebar: artists in **Artists**, albums in **Albums**, and so on. The list next
 to the search field changes it.
 
-Searches for songs and albums look only at the title, and those for album
-artists, only at the artist of the album. All the words must be there, but case
-and accents do not matter.
+Searches for songs and albums look at the title. You can add the artist, as in
+`radiohead creep`, but the artist alone does not find all their songs. Searches
+for album artists look only at the artist of the album. All the words must be
+there, but case and accents do not matter.
 
 Double-click an artist to see its albums and singles, the newest first; an
 album or playlist, to see its songs; and a song, to add it to the end of the
 queue. If the queue was empty, it starts to play.
 
 Right-click anything to add it to the queue, at the end or right after the
-current song. An artist adds all its albums and singles, from the oldest to the
-newest.
+current song. An artist adds all its albums and singles; choose whether the
+oldest or the newest go first.
 
 In **Queue**, double-click a song to play it. Drag songs to move them, or use
 the right-click menu or the **Queue** menu, which also move or remove whole
-albums. Select several songs with Ctrl or Shift.
+albums. Select several songs with Ctrl or Shift. The **Queue** menu can also add
+the selected item of the other lists, and clear the queue.
 
-The panel on the right has the cover, the controls, the lyrics and the details of
-the current song. Hide it with F9 or with the button next to the volume, and the
-controls move to a bar at the bottom.
+When Koei is closed it saves the queue, and the next time it goes on from the
+same point. If the music was paused, it waits for you to press play.
+
+The panel on the right has two tabs: **Details**, with the cover, the controls and
+the details of the current song, and **Lyrics**. Hide it with F9 or with the
+button next to the tabs. When its controls are not visible, there is a bar with
+them at the bottom.
+
+### System tray
+
+Minimize the window to hide it in the system tray; the music goes on. Click the
+icon to show or hide the window, or right-click it for the controls.
+
+Closing the window quits Koei. To hide it in the tray instead, turn on **Stay in
+the system tray when the window is closed** in **Settings > Configure Koei**;
+then quit from the menu of the icon or with Ctrl+Q. On Wayland, minimizing to
+the tray needs KDE Plasma and dbus-python. Without a system tray, the window is
+minimized and closed as usual.
 
 ### Lyrics
 
@@ -145,8 +163,9 @@ items; to change it, or to record nothing, use **Settings > Configure Koei**.
 
 ## Data
 
-- `~/.local/share/koei`: the web session, in `web`, and the lyrics and songs that
-  you have saved. Treat it as private, since it keeps you signed in.
+- `~/.local/share/koei`: the web session, in `web`, the queue, in `queue.json`,
+  and the lyrics and songs that you have saved. Treat it as private, since it
+  keeps you signed in.
 - `~/.config/koei`: volume, window size, and history of songs and searches.
 - `~/.cache/koei`: artwork.
 

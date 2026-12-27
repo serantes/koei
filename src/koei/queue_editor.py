@@ -1,8 +1,11 @@
 """Changes to the queue: moving and removing songs or whole albums."""
 
+from functools import partial
+
 from PySide6.QtCore import QObject, Qt
 from PySide6.QtGui import QAction, QIcon, QKeySequence
 
+from .constants import ARTIST_TYPES
 from .i18n import i18n
 
 
@@ -24,6 +27,23 @@ def moved(count, rows, target):
     return ([row for row in range(target) if row not in chosen]
             + sorted(chosen)
             + [row for row in range(target, count) if row not in chosen])
+
+
+def enqueue_options(is_artist):
+    """Return the ways of adding an item to the queue.
+
+    Each one has its text, its icon, whether the item is played after the
+    current song, and whether the newest albums of an artist go first.
+    """
+    append, following = "media-playlist-append", "go-next"
+    if not is_artist:
+        return [(i18n("Add to queue"), append, False, False),
+                (i18n("Play next"), following, True, False)]
+    return [
+        (i18n("Add to queue, oldest first"), append, False, False),
+        (i18n("Add to queue, newest first"), append, False, True),
+        (i18n("Play next, oldest first"), following, True, False),
+        (i18n("Play next, newest first"), following, True, True)]
 
 
 class QueueEditor(QObject):
@@ -53,6 +73,14 @@ class QueueEditor(QObject):
             self._action(i18n("Remove album"), self._remove_album,
                          "list-remove", "Shift+Del"),
         ]
+        # Those of the artists are only visible if one is selected.
+        self.add_actions = {
+            is_artist: [
+                self._action(text, partial(self._enqueue, *how), icon)
+                for text, icon, *how in enqueue_options(is_artist)]
+            for is_artist in (False, True)}
+        self.clear_action = self._action(
+            i18n("Clear queue"), self._clear, "edit-clear-all")
         view.rows_dropped.connect(self._move)
         view.selectionModel().selectionChanged.connect(self._update_actions)
         view.model().modelReset.connect(self._update_actions)
@@ -71,13 +99,44 @@ class QueueEditor(QObject):
                 menu.addAction(action)
             else:
                 menu.addSeparator()
+        menu.addSeparator()
+        menu.addAction(self.clear_action)
 
-    def restore_selection(self):
-        """Select the rows that were moved, once the list shows the change."""
-        rows, self.pending_rows = self.pending_rows, None
+    def fill_main_menu(self, menu):
+        """Add also the actions for the items of the other lists."""
+        for actions in self.add_actions.values():
+            menu.addActions(actions)
+        menu.addSeparator()
+        self.fill_menu(menu)
+        menu.aboutToShow.connect(self._update_actions)
+
+    def selected_ids(self):
+        """Return the songs that are selected, before the list changes."""
+        items = self._items()
+        return [items[row]["id"] for row in self.view.selected_rows()]
+
+    def restore_selection(self, previous=()):
+        """Select something after the list has changed.
+
+        They are the rows that the user has moved, the songs that were
+        selected before, or the song that is playing.
+
+        Args:
+            previous: Identifiers of the songs that were selected.
+        """
+        items = self._items()
+        moved_rows, self.pending_rows = self.pending_rows, None
+        rows = [row for row in moved_rows or [] if row < len(items)]
         if rows:
             self.view.select_rows(rows)
             self.view.scrollTo(self.view.model().index(rows[0]))
+            return
+        ids = [item["id"] for item in items]
+        rows = sorted({ids.index(song) for song in previous if song in ids})
+        position = max(self.parent().queue["position"], 0)
+        if not rows and items:
+            rows = [min(position, len(items) - 1)]
+        self.view.select_rows(rows)
 
     def _action(self, text, function, icon, shortcut=""):
         action = QAction(QIcon.fromTheme(icon), text, self)
@@ -94,6 +153,23 @@ class QueueEditor(QObject):
         for action in self.actions:
             if action:
                 action.setEnabled(enabled)
+        # The other lists select an item, or only point to it.
+        can_add = not self.active and self.view.currentIndex().isValid()
+        artist_selected = can_add and self._items()[
+            self.view.currentIndex().row()]["type"] in ARTIST_TYPES
+        for is_artist, actions in self.add_actions.items():
+            for action in actions:
+                action.setVisible(is_artist == artist_selected)
+                action.setEnabled(can_add)
+        self.clear_action.setEnabled(bool(self.parent().queue["items"]))
+
+    def _enqueue(self, following, newest):
+        self.parent().enqueue(
+            self._items()[self.view.currentIndex().row()], following, newest)
+
+    def _clear(self):
+        items = self.parent().queue["items"]
+        self.backend.command("arrange", [item["id"] for item in items], [])
 
     def _items(self):
         return self.view.model().items
@@ -152,5 +228,7 @@ class QueueEditor(QObject):
 
     def _remove(self, rows):
         removed = set(rows)
-        self._arrange([row for row in range(len(self._items()))
-                       if row not in removed])
+        order = [row for row in range(len(self._items()))
+                 if row not in removed]
+        # The song that takes the place of the first one is selected.
+        self._arrange(order, [min(rows[0], max(len(order) - 1, 0))])

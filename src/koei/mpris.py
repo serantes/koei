@@ -165,15 +165,13 @@ class Mpris(dbus.service.Object):
 
     @dbus.service.method(ROOT_INTERFACE)
     def Raise(self):
-        """Show the main self.window."""
-        self.window.show()
-        self.window.raise_()
-        self.window.activateWindow()
+        """Show the main window."""
+        self.window.show_window()
 
     @dbus.service.method(ROOT_INTERFACE)
     def Quit(self):
         """Close the player."""
-        QTimer.singleShot(0, self.window.close)
+        QTimer.singleShot(0, self.window.quit)
 
     @dbus.service.method(PLAYER_INTERFACE)
     def Next(self):

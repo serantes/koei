@@ -16,6 +16,7 @@
         this.items.splice(start, count, ...added);
       }
     },
+    _mediaItemPlayback: {playOptions: new Map()},
     async seekToTime(time) { this.currentPlaybackTime = time; },
     storefrontId: 'es', isPlaying: false,
     addEventListener() {},
@@ -44,6 +45,10 @@
         throw new Error('Cannot play');
       }
       this.nowPlayingItem = this.queue.items[index];
+      const options = this._mediaItemPlayback.playOptions;
+      const start = options.get(this.nowPlayingItem.id);
+      if (start) { this.currentPlaybackTime = start.startTime; }
+      options.clear();
       if (this.nowPlayingItem.id === 'auto') { await this.play(); }
     },
     api: {

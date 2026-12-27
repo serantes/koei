@@ -43,16 +43,26 @@
     };
   };
 
+  // Song of the previous session and its time, until something is played.
+  let prepared = null;
+
+  const preparedItem = () => {
+    const item = music.queue.items[music.queue.position];
+    return prepared && !music.nowPlayingItem && item &&
+      item.id === prepared.id ? item : null;
+  };
+
   const pushState = () => {
     if (!music) { return; }
-    const item = music.nowPlayingItem ? describeSong(music.nowPlayingItem) :
-      null;
+    const waiting = preparedItem();
+    const current = music.nowPlayingItem || waiting;
+    const item = current ? describeSong(current) : null;
     send('state', {
       authorized: !!music.isAuthorized,
       previewOnly: !!music.previewOnly,
       playback: music.playbackState || 0,
-      position: finite(music.currentPlaybackTime),
-      duration: finite(music.currentPlaybackDuration) ||
+      position: waiting ? prepared.time : finite(music.currentPlaybackTime),
+      duration: (!waiting && finite(music.currentPlaybackDuration)) ||
         (item ? item.duration : 0),
       volume: music.volume,
       shuffle: music.shuffleMode === 1,
@@ -95,6 +105,7 @@
   let lastError = '';
 
   const newRequest = () => {
+    prepared = null;
     wantsMusic = true;
     progress.moved = Date.now();
     starting = {halt: ''};
@@ -103,6 +114,7 @@
 
   const halt = (name) => {
     wantsMusic = false;
+    if (name === 'stop') { prepared = null; }
     if (starting) { starting.halt = name; }
     return music[name]();
   };
@@ -120,6 +132,23 @@
         starting = null;
         if (request.halt) { await music[request.halt](); }
       }
+    }
+  };
+
+  // Play a song from a point other than its start.
+  const beginAt = async (index, time) => {
+    const request = newRequest();
+    const item = music.queue.items[index];
+    const options = music._mediaItemPlayback &&
+      music._mediaItemPlayback.playOptions;
+    if (time && item && options && options.set) {
+      // Internal to MusicKit. It avoids hearing the start of the song.
+      options.set(item.id, {startTime: time});
+    }
+    await begin(request, index);
+    if (time && wantsMusic && !request.halt && !starting &&
+        Math.abs(finite(music.currentPlaybackTime) - time) > 3) {
+      await music.seekToTime(time);
     }
   };
 
@@ -154,13 +183,8 @@
     }
     const time = !finished && same && index === music.queue.position ?
       progress.time : 0;
-    const request = newRequest();
-    try {
-      await begin(request, index);
-      if (time && wantsMusic && !request.halt && !starting) {
-        await music.seekToTime(time);
-      }
-    } catch (error) { lastError = describe(error); }
+    try { await beginAt(index, time); }
+    catch (error) { lastError = describe(error); }
   };
 
   // Resume the playback if it stops without the user asking for it.
@@ -262,7 +286,36 @@
     if (errors.length) { throw errors.pop(); }
   };
 
+  // Fill the queue with that of the previous session.
+  const restore = async (ids, catalogIds, position, time, play) => {
+    if (music.queue.length) { return; }
+    const errors = [];
+    await addGroups(
+      'playLater', ids, catalogIds, CHUNK, errors, () => {});
+    // Some songs may be missing now, so the current one is looked for.
+    const items = music.queue.items;
+    const wanted = [ids[position], catalogIds[position]];
+    let index = -1;
+    items.forEach((item, i) => {
+      if (i <= position && wanted.includes(item.id)) { index = i; }
+    });
+    if (index < 0) {
+      index = Math.min(Math.max(position, 0), items.length - 1);
+      time = 0;
+    }
+    if (index >= 0 && !starting && !music.nowPlayingItem) {
+      if (play) {
+        await beginAt(index, time);
+      } else {
+        music.queue.position = index;
+        prepared = {id: items[index].id, time};
+      }
+    }
+    if (errors.length) { throw errors.pop(); }
+  };
+
   const skip = (name) => {
+    prepared = null;
     wantsMusic = true;
     progress.moved = Date.now();
     return music[name]();
@@ -276,6 +329,9 @@
       wantsMusic = true;
       progress.failures = 0;
       progress.moved = Date.now();
+      if (preparedItem()) {
+        return beginAt(music.queue.position, prepared.time);
+      }
       if (starting) { starting.halt = ''; }
       return music.play();
     },
@@ -283,7 +339,19 @@
     stop: () => halt('stop'),
     next: () => skip('skipToNextItem'),
     previous: () => skip('skipToPreviousItem'),
-    seek: (seconds) => music.seekToTime(seconds),
+    seek: (seconds) => {
+      if (preparedItem()) {
+        prepared.time = seconds;
+        return null;
+      }
+      return music.seekToTime(seconds);
+    },
+    restore: (...session) => {
+      adding = adding.then(() => restore(...session));
+      const restored = adding;
+      adding = adding.catch(() => {});
+      return restored;
+    },
     volume: (value) => { music.volume = value; },
     shuffle: (enabled) => { music.shuffleMode = enabled ? 1 : 0; },
     repeat: (mode) => { music.repeatMode = mode; },

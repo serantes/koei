@@ -21,20 +21,22 @@ class Menus:
         self._add(menu, i18n("Apple &website"), window.show_web,
                   icon="internet-services")
         menu.addSeparator()
-        self._add(menu, i18n("&Quit"), window.close, "Ctrl+Q",
-                  "application-exit")
+        self.quit = self._add(
+            menu, i18n("&Quit"), window.quit, "Ctrl+Q", "application-exit")
 
         menu = bar.addMenu(i18n("&Playback"))
         self.play = self._add(
             menu, i18n("&Play"), backend.toggle, "Ctrl+Space",
             "media-playback-start")
-        self._add(menu, i18n("&Stop"), lambda: backend.command("stop"),
-                  icon="media-playback-stop")
-        self._add(menu, i18n("P&revious"),
-                  lambda: backend.command("previous"), "Ctrl+Left",
-                  "media-skip-backward")
-        self._add(menu, i18n("&Next"), lambda: backend.command("next"),
-                  "Ctrl+Right", "media-skip-forward")
+        self.stop = self._add(
+            menu, i18n("&Stop"), lambda: backend.command("stop"),
+            icon="media-playback-stop")
+        self.previous = self._add(
+            menu, i18n("P&revious"), lambda: backend.command("previous"),
+            "Ctrl+Left", "media-skip-backward")
+        self.next = self._add(
+            menu, i18n("&Next"), lambda: backend.command("next"),
+            "Ctrl+Right", "media-skip-forward")
         menu.addSeparator()
         self.shuffle = self._add(
             menu, i18n("S&huffle"),
@@ -55,7 +57,7 @@ class Menus:
             group.addAction(action)
             self.repeat[mode] = action
 
-        window.queue_editor.fill_menu(bar.addMenu(i18n("&Queue")))
+        window.queue_editor.fill_main_menu(bar.addMenu(i18n("&Queue")))
 
         menu = bar.addMenu(i18n("&Go"))
         self.back = self._add(
@@ -119,7 +121,7 @@ class Menus:
     def _configure(self):
         dialog = SettingsDialog(
             self.window.played, self.window.searches, self.window.lyrics,
-            self.window)
+            self.window.tray, self.window)
         dialog.exec()
         dialog.deleteLater()
 

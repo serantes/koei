@@ -136,12 +136,16 @@ def test_settings_dialog(qtbot, window):
     """The limits only change when the dialog is accepted."""
     for accept, expected in ((False, 25), (True, 5)):
         dialog = SettingsDialog(
-            window.played, window.searches, window.lyrics, window)
+            window.played, window.searches, window.lyrics, window.tray,
+            window)
         qtbot.addWidget(dialog)
         dialog.limits[window.searches].setValue(5)
+        assert not dialog.close_to_tray.isChecked()
+        dialog.close_to_tray.setChecked(True)
         if accept:
             dialog.accept()
         else:
             dialog.reject()
         assert window.searches.limit == expected
+        assert window.tray.close_to_tray == accept
     assert window.played.limit == 25

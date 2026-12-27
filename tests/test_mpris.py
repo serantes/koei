@@ -99,4 +99,4 @@ def test_second_instance_shows_the_first(qtbot, mpris, address):
         env={"PYTHONPATH": ":".join(sys.path)})
     qtbot.waitUntil(lambda: client.poll() is not None, timeout=10000)
     assert client.returncode == 0
-    qtbot.waitUntil(lambda: "activateWindow" in mpris.window.calls)
+    qtbot.waitUntil(lambda: "show_window" in mpris.window.calls)

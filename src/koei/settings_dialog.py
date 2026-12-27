@@ -14,9 +14,9 @@ from .i18n import i18n
 
 
 class SettingsDialog(QDialog):
-    """Changes the histories and the search of lyrics."""
+    """Changes the histories, the search of lyrics and the system tray."""
 
-    def __init__(self, played, searches, lyrics, parent=None):
+    def __init__(self, played, searches, lyrics, tray, parent=None):
         super().__init__(parent)
         self.setWindowTitle(i18n("Settings"))
         self.limits = {}
@@ -37,6 +37,14 @@ class SettingsDialog(QDialog):
             "songs that you play, while the song panel is visible."))
         self.online.setChecked(lyrics.online)
         form.addRow(self.online)
+        self.tray = tray
+        self.close_to_tray = QCheckBox(
+            i18n("Stay in the system tray when the window is closed"))
+        self.close_to_tray.setToolTip(i18n(
+            "The music goes on. To quit, use the menu of the icon or "
+            "Ctrl+Q."))
+        self.close_to_tray.setChecked(tray.close_to_tray)
+        form.addRow(self.close_to_tray)
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok
             | QDialogButtonBox.StandardButton.Cancel)
@@ -51,4 +59,5 @@ class SettingsDialog(QDialog):
         for history, spin in self.limits.items():
             history.set_limit(spin.value())
         self.lyrics.set_online(self.online.isChecked())
+        self.tray.set_close_to_tray(self.close_to_tray.isChecked())
         super().accept()

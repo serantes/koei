@@ -13,6 +13,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest  # noqa: E402
 from PySide6.QtCore import QObject, QSettings, Signal  # noqa: E402
 
+from koei import session  # noqa: E402
 from koei.constants import APP_NAME, STATES_PLAYING  # noqa: E402
 
 
@@ -84,6 +85,14 @@ def settings():
     # The tests that need the online services use fake ones.
     settings.setValue("lyrics/online", False)
     return settings
+
+
+@pytest.fixture(autouse=True)
+def session_path(monkeypatch, tmp_path):
+    """Return the file of the session, which does not exist at the start."""
+    path = tmp_path / "queue.json"
+    monkeypatch.setattr(session, "session_path", lambda: path)
+    return path
 
 
 @pytest.fixture

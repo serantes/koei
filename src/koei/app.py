@@ -20,6 +20,7 @@ try:
     import dbus
     from dbus.mainloop.glib import DBusGMainLoop
 
+    from .kwin import KWinWatcher
     from .mpris import Mpris, raise_running_instance
 except ImportError:
     dbus = None
@@ -98,9 +99,13 @@ def main():
     backend = Backend(args.url, args.user_agent, args.debug)
     window = MainWindow(backend)
     mpris = Mpris(bus, backend, window) if bus else None
+    kwin = (KWinWatcher(bus, window)
+            if bus and app.platformName() == "wayland" else None)
     splash.wait_for(backend.ready, window)
     exit_code = app.exec()
 
+    if kwin:
+        kwin.stop()
     if mpris:
         mpris.remove_from_connection()
     backend.blockSignals(True)

@@ -8,11 +8,13 @@ First version.
   artist, album artist or playlist.
 - Browse artists, albums, songs, playlists and recently added music.
 - Queue that can be edited, with songs, albums, playlists or whole artists.
+- The queue and the position are kept when the program is closed.
 - Shuffle, repeat, seek and volume.
 - Panel with the cover, the controls, the details and the lyrics of the song.
 - Lyrics that follow the song, can be edited, and are romanized if they are in
   Japanese or Korean.
 - History of the songs played and of the searches, with a configurable size.
 - Desktop controls through MPRIS.
+- Icon in the system tray, where the window can be hidden.
 - Splash screen while the player loads.
 - Interface in English and Spanish.

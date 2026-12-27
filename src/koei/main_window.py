@@ -1,6 +1,6 @@
 """Main window: search, library, queue and playback controls."""
 
-from PySide6.QtCore import QSettings, Qt
+from PySide6.QtCore import QEvent, QSettings, Qt, QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -24,6 +24,7 @@ from .artwork import ArtworkLoader
 from .constants import (
     APP_NAME,
     APP_TITLE,
+    ARTIST_TYPES,
     PLAYING_SONG_TYPE,
     SONG_TYPES,
     STATE_PLAYING,
@@ -39,10 +40,12 @@ from .i18n import i18n
 from .menus import Menus
 from .model import ItemModel
 from .player_bar import PlayerBar
-from .queue_editor import QueueEditor
+from .queue_editor import QueueEditor, enqueue_options
+from .session import Session
 from .song_lyrics import SongLyrics
 from .song_panel import SongPanel
-from .utils import format_time, matches
+from .tray import TrayIcon
+from .utils import format_time, matches_artist, matches_title
 from .widgets import ItemDelegate, ItemList, SearchBox
 
 DEFAULT_VOLUME = 80
@@ -55,12 +58,12 @@ RECENT_SECTION = "recent"
 HISTORY_SECTION = "history"
 ALBUM_ARTIST = "albumartist"
 
-# Field that must have the words of the search. The API looks for them in all
-# the fields, so the other results are discarded.
-SEARCH_FIELDS = {
-    "songs": "title",
-    "albums": "title",
-    ALBUM_ARTIST: "artist",
+# Whether a result is what the search asks for. The API looks for the words in
+# all the fields, so the other results are discarded.
+SEARCH_FILTERS = {
+    "songs": matches_title,
+    "albums": matches_title,
+    ALBUM_ARTIST: matches_artist,
 }
 
 
@@ -109,6 +112,7 @@ class MainWindow(QMainWindow):
         self.is_ready = False
         self.authorized = None
         self.signing_in = False
+        self.quitting = False
         self.setWindowTitle(APP_TITLE)
         self.resize(1200, 760)
 
@@ -217,6 +221,7 @@ class MainWindow(QMainWindow):
         self.player = PlayerBar(backend, self.artwork, volume)
         for controls in (self.player, self.panel.controls):
             controls.panel_toggled.connect(self.show_panel)
+        self.panel.tabs.currentChanged.connect(self._show_bar)
 
         central = QWidget()
         layout = QVBoxLayout(central)
@@ -227,12 +232,14 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
 
         self.menus = Menus(self)
+        self.tray = TrayIcon(self)
         self.search_box.set_terms(self.searches.items)
         self.searches.changed.connect(
             lambda: self.search_box.set_terms(self.searches.items))
         self.played.changed.connect(self._on_played_changed)
 
         backend.ready.connect(self._on_ready)
+        self.session = Session(backend, self)
         backend.state_changed.connect(self._on_state)
         backend.queue_changed.connect(self._on_queue)
         backend.support_checked.connect(self._on_support)
@@ -249,22 +256,78 @@ class MainWindow(QMainWindow):
             self.restoreGeometry(geometry)
 
     def closeEvent(self, event):
-        """Save the settings and quit, even if the web window is open."""
-        self.settings.setValue("volume", self.player.volume.value())
-        self.settings.setValue("geometry", self.saveGeometry())
-        self.settings.setValue("splitter", self.splitter.saveState())
+        """Quit, even if the web window is open, or hide in the tray."""
+        self._save()
+        # Qt also closes the window when the program has to end.
+        if (self.tray.close_to_tray and self.tray.can_hide()
+                and event.spontaneous() and not self.quitting):
+            event.ignore()
+            self.hide()
+            return
         super().closeEvent(event)
         QApplication.quit()
 
+    def changeEvent(self, event):
+        """Move the window to the tray when it is minimized.
+
+        Wayland does not report it, so there KWinWatcher does it.
+        """
+        super().changeEvent(event)
+        if (event.type() == QEvent.Type.WindowStateChange
+                and self.isMinimized()):
+            # Qt is still changing the state.
+            QTimer.singleShot(0, self, self.hide_in_tray)
+
+    def showEvent(self, event):
+        """Update the menu of the tray."""
+        super().showEvent(event)
+        self.tray.update_window()
+
+    def hideEvent(self, event):
+        """Update the menu of the tray."""
+        super().hideEvent(event)
+        self.tray.update_window()
+
+    def quit(self):
+        """Close the window and the program, whatever the settings say."""
+        self.quitting = True
+        self.close()
+
+    def hide_in_tray(self):
+        """Hide the window, if it can be opened again from the tray."""
+        # A hidden window would leave its open dialog alone.
+        if self.tray.can_hide() and not QApplication.activeModalWidget():
+            self._save()
+            self.hide()
+
+    def show_window(self):
+        """Show the window in front of the others."""
+        self.setWindowState(
+            self.windowState() & ~Qt.WindowState.WindowMinimized)
+        self.show()
+        self.raise_()
+        self.activateWindow()
+
+    def _save(self):
+        self.settings.setValue("volume", self.player.volume.value())
+        self.settings.setValue("geometry", self.saveGeometry())
+        self.settings.setValue("splitter", self.splitter.saveState())
+        self.session.save()
+
     def show_panel(self, visible):
-        """Show the panel of the song, which replaces the bar, or hide it."""
+        """Show or hide the panel of the song."""
         self.settings.setValue("panel", visible)
         self.panel.setVisible(visible)
-        self.player.setVisible(not visible)
+        self._show_bar()
         self.lyrics.set_active(visible)
         self.menus.panel.setChecked(visible)
         for controls in (self.player, self.panel.controls):
             controls.panel_button.setChecked(visible)
+
+    def _show_bar(self, _tab=0):
+        """Show the bar, unless the panel already has the controls."""
+        self.player.setVisible(
+            self.panel.isHidden() or self.panel.shows_lyrics())
 
     def show_web(self):
         """Show the window of the web player."""
@@ -359,9 +422,10 @@ class MainWindow(QMainWindow):
         if self.section == QUEUE_SECTION:
             if queue["items"] != self.model.items:
                 position = self.list.verticalScrollBar().value()
+                selected = self.queue_editor.selected_ids()
                 self._show_queue()
                 self.list.verticalScrollBar().setValue(position)
-                self.queue_editor.restore_selection()
+                self.queue_editor.restore_selection(selected)
             self._mark_current()
 
     def _mark_current(self):
@@ -420,6 +484,7 @@ class MainWindow(QMainWindow):
             return
         if name == QUEUE_SECTION:
             self._show_queue()
+            self.queue_editor.restore_selection()
             self.list.scrollTo(self.model.index(self.queue["position"]))
             return
         label, path, params = self.sections[name]
@@ -456,8 +521,8 @@ class MainWindow(QMainWindow):
             return
         self.searches.add(term)
         kind = self.search_type.currentData()
-        field = SEARCH_FIELDS.get(kind)
-        accept = field and (lambda item: matches(term, item[field]))
+        matches = SEARCH_FILTERS.get(kind)
+        accept = matches and (lambda item: matches(term, item))
         if kind == ALBUM_ARTIST:
             kind = "albums"
         section = kind
@@ -479,7 +544,7 @@ class MainWindow(QMainWindow):
             return
         item = self.model.items[index.row()]
         if item["type"] in SONG_TYPES:
-            self._enqueue(item)
+            self.enqueue(item)
         elif item["href"]:
             if self.location:
                 self.back_stack.append(self.location)
@@ -500,20 +565,22 @@ class MainWindow(QMainWindow):
         menu.popup(self.list.viewport().mapToGlobal(point))
 
     def _fill_item_menu(self, menu, item):
-        menu.addAction(
-            QIcon.fromTheme("media-playlist-append"), i18n("Add to queue"),
-            lambda: self._enqueue(item))
-        menu.addAction(
-            QIcon.fromTheme("go-next"), i18n("Play next"),
-            lambda: self._enqueue(item, True))
+        for text, icon, following, newest in enqueue_options(
+                item["type"] in ARTIST_TYPES):
+            menu.addAction(
+                QIcon.fromTheme(icon), text,
+                lambda following=following, newest=newest:
+                self.enqueue(item, following, newest))
 
-    def _enqueue(self, item, following=False):
+    def enqueue(self, item, following=False, newest=False):
         """Add a song, or all those of another item, to the queue.
 
         Args:
             item: What to add.
             following: Whether to play it after the current song, instead of
                 at the end of the queue.
+            newest: Whether the albums of an artist go from the newest to the
+                oldest, instead of from the oldest to the newest.
         """
         if item["type"] in SONG_TYPES and not item["playable"]:
             self.statusBar().showMessage(
@@ -539,4 +606,4 @@ class MainWindow(QMainWindow):
                 text = i18n("Songs added to the queue: %1", len(songs))
             self.statusBar().showMessage(text, 5000)
 
-        collect_songs(self.backend, item, on_songs)
+        collect_songs(self.backend, item, on_songs, newest)

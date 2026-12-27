@@ -4,6 +4,7 @@ import pytest
 from conftest import make_item
 from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtGui import QDropEvent
+from PySide6.QtWidgets import QMenu
 
 from koei.main_window import QUEUE_SECTION, MainWindow
 from koei.queue_editor import album_rows, moved
@@ -150,3 +151,81 @@ def test_delete_key(qtbot, window):
     window.list.select_rows([1])
     qtbot.keyClick(window.list, Qt.Key.Key_Delete)
     assert window.backend.commands[-1][2] == [0, 2, 3, 4]
+
+
+def queue_menu(window):
+    """Open the Queue menu of the bar and return its enabled actions."""
+    menu = next(action.menu() for action in window.menuBar().actions()
+                if action.text() == "&Queue")
+    menu.aboutToShow.emit()
+    return {action.text(): action for action in menu.actions()
+            if action.isEnabled() and not action.isSeparator()}
+
+
+def test_menu_in_the_queue(window, backend):
+    """The current song is selected at first, so the menu can be used."""
+    assert window.list.selected_rows() == [1]
+    assert {"Move songs up", "Remove songs", "Remove album",
+            "Clear queue"} <= set(queue_menu(window))
+    # Something is still selected after removing or adding songs.
+    window.list.select_rows([4])
+    show_queue(backend, run(window, "Remove songs"))
+    assert window.list.selected_rows() == [3]
+    show_queue(backend, range(5))
+    assert window.list.selected_rows() == [3]
+    assert "Remove songs" in queue_menu(window)
+
+
+def test_menu_in_other_lists(window, backend):
+    """The item of another list can be added, and the queue cleared."""
+    window.go_to_section("songs")
+    backend.reply([make_item(7), make_item(8)])
+    assert set(queue_menu(window)) == {"Clear queue"}
+    window.list.setCurrentIndex(window.model.index(1))
+    actions = queue_menu(window)
+    assert set(actions) == {"Add to queue", "Play next", "Clear queue"}
+    actions["Add to queue"].trigger()
+    assert backend.commands[-1] == ("enqueue", ["i.8"], ["8"], False)
+    actions["Clear queue"].trigger()
+    assert backend.commands[-1] == (
+        "arrange", [f"i.{number}" for number in range(5)], [])
+
+
+def test_menu_without_a_queue(window, backend):
+    """Nothing can be done with an empty queue."""
+    backend.queue_changed.emit({"position": -1, "items": []})
+    assert not queue_menu(window)
+
+
+@pytest.mark.parametrize(("text", "following", "expected"), [
+    ("Add to queue, oldest first", False, ["i.1", "i.2"]),
+    ("Add to queue, newest first", False, ["i.2", "i.1"]),
+    ("Play next, oldest first", True, ["i.1", "i.2"]),
+    ("Play next, newest first", True, ["i.2", "i.1"])])
+@pytest.mark.parametrize("in_bar", [True, False])
+def test_order_of_an_artist(
+        qtbot, window, backend, text, following, expected, in_bar):
+    """Both menus let the user choose which albums of an artist go first."""
+    window.go_to_section("artists")
+    backend.reply([make_item(1, type="artists", href="/v1/x/artists/1")])
+    if in_bar:
+        window.list.setCurrentIndex(window.model.index(0))
+        actions = {name: action for name, action in queue_menu(window).items()
+                   if action.isVisible()}
+        assert "Add to queue" not in actions
+    else:
+        menu = QMenu()
+        qtbot.addWidget(menu)
+        window._fill_item_menu(menu, window.model.items[0])
+        actions = {action.text(): action for action in menu.actions()}
+        assert len(actions) == 4
+    backend.requests.clear()
+    actions[text].trigger()
+    backend.reply([
+        make_item(number, type="albums", released=released,
+                  href=f"/v1/x/albums/{number}")
+        for number, released in ((1, "1993"), (2, "2020"))])
+    for path, _params, reply in backend.requests[1:]:
+        reply({"items": [make_item(int(path.split("/")[-2]))], "next": ""})
+    assert backend.commands[-1] == (
+        "enqueue", expected, [song[2:] for song in expected], following)

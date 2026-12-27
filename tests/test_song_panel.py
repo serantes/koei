@@ -11,6 +11,7 @@ from PySide6.QtTest import QTest
 from koei import song_lyrics
 from koei.lyrics import online, store
 from koei.main_window import MainWindow
+from koei.song_panel import DETAILS_TAB, LYRICS_TAB
 from koei.utils import song_numbers
 from koei.widgets import ItemDelegate
 
@@ -40,6 +41,7 @@ def window(qtbot, backend, lyrics_found):
     window = MainWindow(backend)
     qtbot.addWidget(window)
     window.show()
+    window.panel.tabs.setCurrentIndex(LYRICS_TAB)
     backend.ready.emit(True)
     play(backend)
     qtbot.waitUntil(lambda: bool(window.panel.view.lines))
@@ -72,6 +74,9 @@ def test_controls(window, backend):
     """The panel has the time left and replaces the bar."""
     play(backend, position=65)
     controls = window.panel.controls
+    assert not controls.isVisible() and window.player.isVisible()
+    window.panel.tabs.setCurrentIndex(DETAILS_TAB)
+    assert controls.isVisible() and not window.panel.view.isVisible()
     assert controls.title.full_text == "Song 1"
     assert controls.elapsed.text() == "1:05"
     assert controls.total.text() == "-2:15"
@@ -81,6 +86,17 @@ def test_controls(window, backend):
     window.player.panel_button.click()
     assert not window.panel.isHidden()
     assert window.menus.panel.isChecked()
+
+
+def test_volume_place(qtbot, window):
+    """The volume takes a fifth of the row of the progress bar."""
+    window.panel.tabs.setCurrentIndex(DETAILS_TAB)
+    controls = window.panel.controls
+    qtbot.waitUntil(lambda: controls.volume.x() > controls.position.width())
+    position, volume = controls.position, controls.volume
+    assert volume.y() == position.y()
+    part = volume.width() / (volume.width() + position.width())
+    assert part == pytest.approx(0.2, abs=0.01)
 
 
 def test_hidden_panel_is_kept(qtbot, backend, lyrics_found, settings):
@@ -167,7 +183,7 @@ def test_details_and_copy(window):
     panel = window.panel
     panel.copy_button.click()
     assert QGuiApplication.clipboard().text().endswith("この地球\nEnd")
-    panel.tabs.setCurrentIndex(1)
+    panel.tabs.setCurrentIndex(DETAILS_TAB)
     assert "J-Pop" in panel.details_view.toPlainText()
     panel.copy_button.click()
     assert "Artist: Artist\n" in QGuiApplication.clipboard().text()

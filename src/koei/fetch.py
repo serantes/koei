@@ -71,16 +71,16 @@ def content_order(item):
     return None  # The order of a playlist is its own.
 
 
-def collect_songs(backend, item, callback):
+def collect_songs(backend, item, callback, newest=False):
     """Find the songs of an item, in the order in which they are queued.
-
-    Those of an artist go from the oldest album to the newest one.
 
     Args:
         backend: Where the requests are made.
         item: Song, album, artist or playlist.
         callback: Function that receives the songs that can be played and the
             list of errors.
+        newest: Whether the albums of an artist go from the newest to the
+            oldest, instead of from the oldest to the newest.
     """
     if item["type"] in SONG_TYPES:
         callback([item], [])
@@ -94,7 +94,8 @@ def collect_songs(backend, item, callback):
         if error:
             callback([], [error])
         else:
-            _collect_from(oldest_first(albums), backend, params, callback)
+            arrange = newest_first if newest else oldest_first
+            _collect_from(arrange(albums), backend, params, callback)
 
     fetch_all(backend, content_path(item), params, on_albums)
 
