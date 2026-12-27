@@ -2,6 +2,7 @@
 
 import pytest
 from conftest import make_item
+from PySide6.QtWidgets import QMenu
 
 from koei.main_window import QUEUE_SECTION, MainWindow
 
@@ -49,14 +50,15 @@ def test_old_reply_is_ignored(window, backend):
     assert window.model.rowCount() == 0
 
 
-def test_play_skips_unavailable_songs(window, backend):
-    """The queue holds the playable songs around the chosen one."""
+def test_song_is_added_to_queue(window, backend):
+    """Choosing a song adds it to the queue, if it can be played."""
     backend.reply([
-        make_item(1), make_item(2, playable=False), make_item(3),
-        make_item(4, catalogId="")])
+        make_item(1), make_item(2, playable=False), make_item(3, catalogId="")
+    ])
+    window._activate(window.model.index(0))
+    assert backend.commands[-1] == ("enqueue", ["i.1"], ["1"], False)
     window._activate(window.model.index(2))
-    assert backend.commands[-1] == (
-        "playSongs", ["i.1", "i.3", "i.4"], ["1", "3", "i.4"], 1)
+    assert backend.commands[-1] == ("enqueue", ["i.3"], ["i.3"], False)
     count = len(backend.commands)
     window._activate(window.model.index(1))
     assert len(backend.commands) == count
@@ -140,6 +142,7 @@ def test_artists(window, backend):
         2, type="library-albums", href="/v1/me/library/albums/l.2")])
     window._activate(window.model.index(0))
     assert backend.requests[-1][0] == "/v1/me/library/albums/l.2/tracks"
+    backend.reply([])
     window.go_back()
     window.go_back()
     assert backend.requests[-1][0] == "/v1/me/library/artists"
@@ -215,3 +218,67 @@ def test_search_artists_is_not_filtered(window, backend):
     window._search()
     backend.reply([make_item(1, type="artists", title="Tchaikovsky")])
     assert window.model.rowCount() == 1
+
+
+def test_section_order(window):
+    """The sections are in the order that the user expects."""
+    labels = [window.sidebar.item(row).text()
+              for row in range(window.sidebar.count())]
+    assert labels == ["Artists", "Albums", "Songs", "Playlists", "History",
+                      "Recently added", "Queue"]
+    assert window.sidebar.currentItem().text() == "Recently added"
+
+
+@pytest.mark.parametrize(
+    "section", ["artists", "albums", "songs", "playlists"])
+def test_search_in_section(window, backend, section):
+    """The search looks for the kind of items of the section."""
+    window.go_to_section(section)
+    window.search.setText("term")
+    window._search()
+    assert backend.requests[-1][1]["types"] == section
+    name = window.section_labels[section]
+    assert window.sidebar.currentItem().text() == name
+
+
+def test_artist_albums_order(window, backend):
+    """All the albums of an artist are shown, the newest first."""
+    artist = make_item(1, type="artists", href="/v1/catalog/es/artists/1")
+    window.model.set_items([artist])
+    window._activate(window.model.index(0))
+    backend.reply([
+        make_item(2, type="albums", released="1997-05-21"),
+        make_item(3, type="albums")], "/v1/catalog/es/artists/1/albums?o=1")
+    assert window.model.rowCount() == 0
+    assert window.message.text() == "Loading…"
+    backend.reply([
+        make_item(4, type="albums", released="2016"),
+        make_item(5, type="albums", released="2007-10-10")])
+    assert [item["id"] for item in window.model.items] == [
+        "i.4", "i.5", "i.2", "i.3"]
+    assert window.message.text() == ""
+
+
+def test_album_songs_order(window, backend):
+    """The songs of an album are sorted by disc and track."""
+    window.model.set_items([make_item(1, type="albums", href="/v1/x/1")])
+    window._activate(window.model.index(0))
+    backend.reply([
+        make_item(1, disc=2, track=1), make_item(2, disc=1, track=10),
+        make_item(3, disc=1, track=2)])
+    assert [item["id"] for item in window.model.items] == [
+        "i.3", "i.2", "i.1"]
+
+
+def test_item_menu(qtbot, window, backend):
+    """The menu of an item adds it to the queue in both ways."""
+    backend.reply([make_item(1)])
+    menu = QMenu()
+    qtbot.addWidget(menu)
+    window._fill_item_menu(menu, window.model.items[0])
+    add, following = menu.actions()
+    assert [add.text(), following.text()] == ["Add to queue", "Play next"]
+    add.trigger()
+    assert backend.commands[-1] == ("enqueue", ["i.1"], ["1"], False)
+    following.trigger()
+    assert backend.commands[-1] == ("enqueue", ["i.1"], ["1"], True)

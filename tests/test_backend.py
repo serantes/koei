@@ -25,9 +25,9 @@ def web(qtbot):
 
 def test_playback(qtbot, web):
     """Songs start, with their catalog version if needed, and pause."""
-    web.command("playSongs", ["i.1", "i.2"], ["1", "2"], 1)
+    web.command("enqueue", ["i.1", "i.2"], ["1", "2"], False)
     qtbot.waitUntil(web.is_playing, timeout=TIMEOUT)
-    assert web.state["item"]["title"] == "Song 2"
+    assert web.state["item"]["title"] == "Song 1"
     web.toggle()
     qtbot.waitUntil(lambda: not web.is_playing(), timeout=TIMEOUT)
     web.command("volume", 0.25)
@@ -50,8 +50,8 @@ def test_requests(qtbot, web):
 def test_command_error(qtbot, web):
     """A command that fails is reported."""
     with qtbot.waitSignal(web.failed, timeout=TIMEOUT) as failed:
-        web.command("playSongs", ["i.1"], ["i.1"], 0)
-    assert failed.args == ["Unknown song"]
+        web.command("enqueue", ["i.1"], ["i.1"], False)
+    assert failed.args == ["NOT_FOUND: i.1"]
 
 
 def test_reload_answers_pending_requests(qtbot, web):
@@ -67,19 +67,87 @@ def test_reload_answers_pending_requests(qtbot, web):
 @pytest.mark.parametrize(("command", "playback"), [("stop", 0), ("pause", 3)])
 def test_halt_while_starting(qtbot, web, song, command, playback):
     """Stop and Pause also work while a song is being prepared."""
-    web.command("playSongs", [song], [song], 0)
+    web.command("enqueue", [song], [song], False)
     web.command(command)
     qtbot.wait(1200)
     assert web.state["playback"] == playback
-    web.command("playSongs", ["2"], ["2"], 0)
+    web.command("jump", 0)
     qtbot.waitUntil(web.is_playing, timeout=TIMEOUT)
 
 
-def test_last_song_wins(qtbot, web):
+def test_last_song_wins(qtbot, web, queue):
     """Stopping one song does not affect the one chosen afterwards."""
-    web.command("playSongs", ["1"], ["1"], 0)
+    fill(qtbot, web, queue, ["1", "2"])
+    web.command("jump", 0)
     web.command("stop")
-    web.command("playSongs", ["2"], ["2"], 0)
+    web.command("jump", 1)
     qtbot.wait(1200)
     assert web.is_playing()
     assert web.state["item"]["id"] == "2"
+
+
+@pytest.fixture
+def queue(web):
+    """Return the queue, which follows the one of the page."""
+    queue = {"position": -1, "ids": []}
+    web.queue_changed.connect(lambda data: queue.update(
+        position=data["position"], ids=[item["id"] for item in data["items"]]))
+    return queue
+
+
+def fill(qtbot, web, queue, songs):
+    """Play a queue with some songs."""
+    web.command("enqueue", songs, songs, False)
+    qtbot.waitUntil(
+        lambda: queue["ids"] == songs and web.is_playing(), timeout=TIMEOUT)
+
+
+def test_enqueue(qtbot, web, queue):
+    """Songs go to the end or after the current one, in order."""
+    fill(qtbot, web, queue, ["1", "2"])
+    # Without waiting, as when the user is quick.
+    web.command("enqueue", ["3"], ["3"], False)
+    web.command("enqueue", ["4", "5"], ["4", "5"], True)
+    web.command("enqueue", ["6"], ["6"], False)
+    expected = ["1", "4", "5", "2", "3", "6"]
+    qtbot.waitUntil(lambda: queue["ids"] == expected, timeout=TIMEOUT)
+    assert queue["position"] == 0
+
+
+@pytest.mark.parametrize("following", [False, True])
+def test_enqueue_many(qtbot, web, queue, following):
+    """Long lists keep their order, without the songs that are unknown."""
+    fill(qtbot, web, queue, ["a"])
+    songs = [str(number) for number in range(250)]
+    songs[120] = "i.120"
+    with qtbot.waitSignal(web.failed, timeout=TIMEOUT):
+        web.command("enqueue", songs, songs, following)
+    del songs[120]
+    qtbot.waitUntil(lambda: queue["ids"] == ["a", *songs], timeout=TIMEOUT)
+
+
+def test_arrange(qtbot, web, queue):
+    """The current song goes on while others are moved or removed."""
+    fill(qtbot, web, queue, ["1", "2", "3", "4"])
+    web.command("arrange", ["1", "2", "3", "4"], [3, 0, 2])
+    qtbot.waitUntil(lambda: queue["ids"] == ["4", "1", "3"], timeout=TIMEOUT)
+    assert queue["position"] == 1
+    assert web.is_playing() and web.state["item"]["id"] == "1"
+    # The user was seeing another queue.
+    web.command("arrange", ["1", "2"], [0])
+    qtbot.wait(300)
+    assert queue["ids"] == ["4", "1", "3"]
+
+
+def test_remove_current(qtbot, web, queue):
+    """Without the current song, the next one plays, and then none."""
+    fill(qtbot, web, queue, ["1", "2", "3"])
+    web.command("arrange", ["1", "2", "3"], [1, 2])
+    qtbot.waitUntil(
+        lambda: web.state["item"] and web.state["item"]["id"] == "2",
+        timeout=TIMEOUT)
+    assert queue == {"position": 0, "ids": ["2", "3"]}
+    web.command("arrange", ["2", "3"], [])
+    qtbot.waitUntil(lambda: not queue["ids"], timeout=TIMEOUT)
+    assert not web.is_playing() and queue["position"] == -1
+    fill(qtbot, web, queue, ["4"])

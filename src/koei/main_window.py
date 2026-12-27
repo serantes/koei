@@ -1,18 +1,17 @@
 """Main window: search, library, queue and playback controls."""
 
-from urllib.parse import urlsplit
-
 from PySide6.QtCore import QSettings, Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QApplication,
     QComboBox,
     QHBoxLayout,
     QLabel,
-    QListView,
     QListWidget,
     QListWidgetItem,
     QMainWindow,
+    QMenu,
     QPushButton,
     QSplitter,
     QStyle,
@@ -25,28 +24,32 @@ from .artwork import ArtworkLoader
 from .constants import (
     APP_NAME,
     APP_TITLE,
-    ARTIST_TYPES,
     PLAYING_SONG_TYPE,
     SONG_TYPES,
     STATE_PLAYING,
+)
+from .fetch import (
+    PAGE_LIMIT,
+    collect_songs,
+    content_order,
+    content_path,
 )
 from .history import History
 from .i18n import i18n
 from .menus import Menus
 from .model import ItemModel
 from .player_bar import PlayerBar
+from .queue_editor import QueueEditor
 from .utils import matches
-from .widgets import ItemDelegate, SearchBox
+from .widgets import ItemDelegate, ItemList, SearchBox
 
 DEFAULT_VOLUME = 80
-PAGE_LIMIT = 100
 SEARCH_LIMIT = 25
 RECENT_LIMIT = 25
-QUEUE_BEFORE = 50
-QUEUE_AFTER = 150
 
 QUEUE_SECTION = "queue"
 SEARCH_SECTION = "search"
+RECENT_SECTION = "recent"
 HISTORY_SECTION = "history"
 ALBUM_ARTIST = "albumartist"
 
@@ -63,12 +66,13 @@ def library_sections():
     """Return the label, API path and parameters of each library section."""
     page = {"limit": PAGE_LIMIT}
     return {
-        "recent": (i18n("Recently added"), "/v1/me/library/recently-added",
-                   {"limit": RECENT_LIMIT}),
-        "songs": (i18n("Songs"), "/v1/me/library/songs", page),
-        "albums": (i18n("Albums"), "/v1/me/library/albums", page),
         "artists": (i18n("Artists"), "/v1/me/library/artists", page),
+        "albums": (i18n("Albums"), "/v1/me/library/albums", page),
+        "songs": (i18n("Songs"), "/v1/me/library/songs", page),
         "playlists": (i18n("Playlists"), "/v1/me/library/playlists", page),
+        RECENT_SECTION: (
+            i18n("Recently added"), "/v1/me/library/recently-added",
+            {"limit": RECENT_LIMIT}),
     }
 
 
@@ -86,14 +90,18 @@ class MainWindow(QMainWindow):
         self.last_played = ""
         self.artwork = ArtworkLoader(self)
         self.sections = library_sections()
+        labels = {name: label for name, (label, _path, _params)
+                  in self.sections.items()}
+        recent = labels.pop(RECENT_SECTION)
+        # In the order of the sidebar.
         self.section_labels = {
-            **{name: label for name, (label, _path, _params)
-               in self.sections.items()},
-            QUEUE_SECTION: i18n("Queue"),
+            **labels,
             HISTORY_SECTION: i18n("History"),
+            RECENT_SECTION: recent,
+            QUEUE_SECTION: i18n("Queue"),
         }
         self.queue = {"position": -1, "items": []}
-        self.section = "recent"
+        self.section = RECENT_SECTION
         self.back_stack = []
         self.location = None
         self.is_ready = False
@@ -121,11 +129,12 @@ class MainWindow(QMainWindow):
         self.search_scope.addItem("Apple Music", "catalog")
         self.search_scope.addItem(i18n("My library"), "library")
         self.search_type = QComboBox()
-        self.search_type.addItem(i18n("Songs"), "songs")
-        self.search_type.addItem(i18n("Albums"), "albums")
         self.search_type.addItem(i18n("Artists"), "artists")
         self.search_type.addItem(i18n("Album artist"), ALBUM_ARTIST)
+        self.search_type.addItem(i18n("Albums"), "albums")
+        self.search_type.addItem(i18n("Songs"), "songs")
         self.search_type.addItem(i18n("Playlists"), "playlists")
+        self._choose_search_type("songs")
         for combo in (self.search_scope, self.search_type):
             combo.activated.connect(self._search)
         web_button = QPushButton(i18n("Apple website"))
@@ -136,7 +145,7 @@ class MainWindow(QMainWindow):
         self.sidebar = QListWidget()
         for name, label in self.section_labels.items():
             self._add_section(name, label)
-        self.sidebar.setCurrentRow(0)
+        self._select_section(self.section)
         self.sidebar.itemClicked.connect(
             lambda item: self._open_section(
                 item.data(Qt.ItemDataRole.UserRole)))
@@ -156,12 +165,12 @@ class MainWindow(QMainWindow):
         self.model = ItemModel(backend, self)
         self.model.status_changed.connect(self._show_message)
         self.delegate = ItemDelegate(self.artwork, self)
-        self.list = QListView()
+        self.list = ItemList()
         self.list.setModel(self.model)
         self.list.setItemDelegate(self.delegate)
-        self.list.setUniformItemSizes(True)
-        self.list.setVerticalScrollMode(QListView.ScrollMode.ScrollPerPixel)
         self.list.activated.connect(self._activate)
+        self.list.customContextMenuRequested.connect(self._show_item_menu)
+        self.queue_editor = QueueEditor(backend, self.list, self)
         self.artwork.loaded.connect(
             lambda _url: self.list.viewport().update())
 
@@ -244,7 +253,7 @@ class MainWindow(QMainWindow):
 
     def go_to_section(self, name):
         """Open a section and select it in the sidebar."""
-        self.sidebar.setCurrentRow(list(self.section_labels).index(name))
+        self._select_section(name)
         self._open_section(name)
 
     def go_back(self):
@@ -270,6 +279,12 @@ class MainWindow(QMainWindow):
         history.changed.connect(
             lambda: button.setEnabled(bool(history.items)))
         return button
+
+    def _select_section(self, name):
+        self.sidebar.setCurrentRow(list(self.section_labels).index(name))
+
+    def _choose_search_type(self, kind):
+        self.search_type.setCurrentIndex(self.search_type.findData(kind))
 
     def _add_section(self, name, label):
         item = QListWidgetItem(label)
@@ -308,14 +323,27 @@ class MainWindow(QMainWindow):
                 self.played.add({**item, "type": SONG_TYPES[0]})
         if current_id != self.delegate.current_id:
             self.delegate.current_id = current_id
-            self.list.viewport().update()
+            self._mark_current()
             self.setWindowTitle(
                 f"{item['title']} - {item['artist']}" if item else APP_TITLE)
 
     def _on_queue(self, queue):
         self.queue = queue
         if self.section == QUEUE_SECTION:
-            self._show_queue()
+            if queue["items"] != self.model.items:
+                position = self.list.verticalScrollBar().value()
+                self._show_queue()
+                self.list.verticalScrollBar().setValue(position)
+                self.queue_editor.restore_selection()
+            self._mark_current()
+
+    def _mark_current(self):
+        """Highlight the song that is being played."""
+        self.delegate.current_row = None
+        if self.section == QUEUE_SECTION:
+            self.delegate.current_row = (
+                self.queue["position"] if self.delegate.current_id else -1)
+        self.list.viewport().update()
 
     def _on_played_changed(self):
         if self.section == HISTORY_SECTION:
@@ -334,9 +362,20 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(
                 i18n("Playback needs: %1", ", ".join(missing)))
 
-    def _open_section(self, name):
+    def _set_section(self, name):
         self.section = name
         self.clear_played_button.setVisible(name == HISTORY_SECTION)
+        in_queue = name == QUEUE_SECTION
+        self.list.setSelectionMode(
+            QAbstractItemView.SelectionMode.ExtendedSelection if in_queue
+            else QAbstractItemView.SelectionMode.SingleSelection)
+        self._mark_current()
+        self.queue_editor.set_active(in_queue)
+
+    def _open_section(self, name):
+        self._set_section(name)
+        if self.search_type.findData(name) >= 0:
+            self._choose_search_type(name)
         self.back_stack.clear()
         self._update_back()
         if name == HISTORY_SECTION:
@@ -361,7 +400,7 @@ class MainWindow(QMainWindow):
         self.location = None
         self.heading.setText(self.section_labels[QUEUE_SECTION])
         self.model.set_items(
-            self.queue["items"], i18n("The queue is empty."))
+            self.queue["items"], i18n("The queue is empty."), movable=True)
 
     def _show_history(self):
         self.location = None
@@ -369,10 +408,10 @@ class MainWindow(QMainWindow):
         self.model.set_items(
             list(self.played.items), i18n("You have not played any song yet."))
 
-    def _open(self, title, path, params, accept=None):
-        self.location = (title, path, params, accept)
+    def _open(self, title, path, params, accept=None, arrange=None):
+        self.location = (title, path, params, accept, arrange)
         self.heading.setText(title)
-        self.model.load(path, params, accept)
+        self.model.load(path, params, accept, arrange)
 
     def _search(self):
         term = self.search.text().strip()
@@ -384,13 +423,13 @@ class MainWindow(QMainWindow):
         accept = field and (lambda item: matches(term, item[field]))
         if kind == ALBUM_ARTIST:
             kind = "albums"
+        section = kind
         if self.search_scope.currentData() == "library":
             path, kind = "/v1/me/library/search", f"library-{kind}"
         else:
             path = "/v1/catalog/{storefront}/search"
-        self.section = SEARCH_SECTION
-        self.clear_played_button.hide()
-        self.sidebar.clearSelection()
+        self._set_section(SEARCH_SECTION)
+        self._select_section(section)
         self.back_stack.clear()
         self._update_back()
         self._open(i18n("Results for “%1”", term), path,
@@ -403,29 +442,64 @@ class MainWindow(QMainWindow):
             return
         item = self.model.items[index.row()]
         if item["type"] in SONG_TYPES:
-            self._play_from(index.row())
+            self._enqueue(item)
         elif item["href"]:
             if self.location:
                 self.back_stack.append(self.location)
             self._update_back()
-            path = urlsplit(item["href"]).path
-            content = "albums" if item["type"] in ARTIST_TYPES else "tracks"
-            self._open(
-                item["title"], f"{path}/{content}", {"limit": PAGE_LIMIT})
+            self._open(item["title"], content_path(item),
+                       {"limit": PAGE_LIMIT}, arrange=content_order(item))
 
-    def _play_from(self, row):
-        """Play a song and queue the ones around it in the list."""
-        chosen = self.model.items[row]
-        if not chosen["playable"]:
+    def _show_item_menu(self, point):
+        index = self.list.indexAt(point)
+        if not index.isValid():
+            return
+        menu = QMenu(self)
+        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        if self.section == QUEUE_SECTION:
+            self.queue_editor.fill_menu(menu)
+        else:
+            self._fill_item_menu(menu, self.model.items[index.row()])
+        menu.popup(self.list.viewport().mapToGlobal(point))
+
+    def _fill_item_menu(self, menu, item):
+        menu.addAction(
+            QIcon.fromTheme("media-playlist-append"), i18n("Add to queue"),
+            lambda: self._enqueue(item))
+        menu.addAction(
+            QIcon.fromTheme("go-next"), i18n("Play next"),
+            lambda: self._enqueue(item, True))
+
+    def _enqueue(self, item, following=False):
+        """Add a song, or all those of another item, to the queue.
+
+        Args:
+            item: What to add.
+            following: Whether to play it after the current song, instead of
+                at the end of the queue.
+        """
+        if item["type"] in SONG_TYPES and not item["playable"]:
             self.statusBar().showMessage(
                 i18n("This song is not available in Apple Music."), 5000)
             return
-        before = [item for item in self.model.items[:row]
-                  if item["type"] in SONG_TYPES and item["playable"]]
-        after = [item for item in self.model.items[row:]
-                 if item["type"] in SONG_TYPES and item["playable"]]
-        before = before[-QUEUE_BEFORE:]
-        songs = before + after[:QUEUE_AFTER]
-        self.backend.command(
-            "playSongs", [song["id"] for song in songs],
-            [song["catalogId"] or song["id"] for song in songs], len(before))
+        if item["type"] not in SONG_TYPES:
+            self.statusBar().showMessage(
+                i18n("Adding “%1” to the queue…", item["title"]))
+
+        def on_songs(songs, errors):
+            if songs:
+                self.backend.command(
+                    "enqueue", [song["id"] for song in songs],
+                    [song["catalogId"] or song["id"] for song in songs],
+                    following)
+            if errors:
+                text = i18n("Some songs could not be added: %1", errors[0])
+            elif not songs:
+                text = i18n("“%1” has no songs to play.", item["title"])
+            elif item["type"] in SONG_TYPES:
+                text = i18n("Added to the queue: %1", item["title"])
+            else:
+                text = i18n("Songs added to the queue: %1", len(songs))
+            self.statusBar().showMessage(text, 5000)
+
+        collect_songs(self.backend, item, on_songs)

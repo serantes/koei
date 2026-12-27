@@ -6,8 +6,9 @@ First version.
 
 - Search in the Apple Music catalog and in your library, by song, album,
   artist, album artist or playlist.
-- Browse recently added music, songs, albums, artists and playlists.
-- Queue, shuffle, repeat, seek and volume.
+- Browse artists, albums, songs, playlists and recently added music.
+- Queue that can be edited, with songs, albums, playlists or whole artists.
+- Shuffle, repeat, seek and volume.
 - History of the songs played and of the searches, with a configurable size.
 - Desktop controls through MPRIS.
 - Splash screen while the player loads.

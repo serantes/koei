@@ -22,7 +22,8 @@ def make_item(number, **changes):
         "id": f"i.{number}", "type": "library-songs", "href": "",
         "title": f"Song {number}", "artist": "Artist", "album": "Album",
         "duration": 200, "artwork": "", "playable": True,
-        "catalogId": str(number), **changes}
+        "catalogId": str(number), "released": "", "disc": 1, "track": number,
+        **changes}
 
 
 def make_state(**changes):

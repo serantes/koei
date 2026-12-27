@@ -3,9 +3,11 @@
 from PySide6.QtCore import QRect, QSize, Qt, Signal
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QComboBox,
     QLabel,
     QLineEdit,
+    QListView,
     QSizePolicy,
     QSlider,
     QStyle,
@@ -17,6 +19,8 @@ from .utils import format_time, join_details
 
 ROW_HEIGHT = 56
 THUMBNAIL_SIZE = 44
+CURRENT_BAR_WIDTH = 4
+CURRENT_OPACITY = 0.25
 
 
 class ItemDelegate(QStyledItemDelegate):
@@ -26,6 +30,18 @@ class ItemDelegate(QStyledItemDelegate):
         super().__init__(parent)
         self.artwork = artwork
         self.current_id = ""
+        self.current_row = None
+
+    def is_current(self, index):
+        """Return whether a row is the song being played.
+
+        The queue may have a song several times, so its row is known. In the
+        other lists, current_row is None and the song is found by its id.
+        """
+        if self.current_row is not None:
+            return index.row() == self.current_row
+        return bool(self.current_id) and self.current_id == index.data(
+            Qt.ItemDataRole.UserRole)["id"]
 
     def sizeHint(self, _option, _index):
         """Return the fixed size of a row."""
@@ -39,6 +55,16 @@ class ItemDelegate(QStyledItemDelegate):
         style.drawPrimitive(
             QStyle.PrimitiveElement.PE_PanelItemViewItem, option, painter,
             option.widget)
+
+        current = self.is_current(index)
+        if current:
+            colour = option.palette.color(QPalette.ColorRole.Highlight)
+            painter.setOpacity(CURRENT_OPACITY)
+            painter.fillRect(option.rect, colour)
+            painter.setOpacity(1)
+            painter.fillRect(
+                QRect(option.rect.topLeft(),
+                      QSize(CURRENT_BAR_WIDTH, option.rect.height())), colour)
 
         selected = option.state & QStyle.StateFlag.State_Selected
         role = (QPalette.ColorRole.HighlightedText if selected
@@ -74,10 +100,11 @@ class ItemDelegate(QStyledItemDelegate):
         width = right - left
         half = rect.height() // 2
         font = painter.font()
-        font.setBold(item["id"] == self.current_id)
+        font.setBold(current)
         painter.setFont(font)
         self._draw_line(
-            painter, QRect(left, rect.top(), width, half), item["title"])
+            painter, QRect(left, rect.top(), width, half),
+            f"▶ {item['title']}" if current else item["title"])
         font.setBold(False)
         painter.setFont(font)
         painter.setOpacity(0.7)
@@ -91,6 +118,60 @@ class ItemDelegate(QStyledItemDelegate):
         elided = painter.fontMetrics().elidedText(
             text, Qt.TextElideMode.ElideRight, rect.width())
         painter.drawText(rect, Qt.AlignmentFlag.AlignVCenter, elided)
+
+
+class ItemList(QListView):
+    """List of items, whose rows can be dragged if the model allows it.
+
+    Signals:
+        rows_dropped: Rows that were dragged and the row before which they
+            were dropped.
+    """
+
+    rows_dropped = Signal(list, int)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setUniformItemSizes(True)
+        self.setVerticalScrollMode(QListView.ScrollMode.ScrollPerPixel)
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
+        self.setDropIndicatorShown(True)
+
+    def selected_rows(self):
+        """Return the selected rows, in order."""
+        return sorted(index.row() for index in self.selectedIndexes())
+
+    def select_rows(self, rows):
+        """Select only the given rows."""
+        selection = self.selectionModel()
+        flags = selection.SelectionFlag
+        selection.clear()
+        for row in rows:
+            index = self.model().index(row)
+            selection.select(index, flags.Select)
+        if rows:
+            selection.setCurrentIndex(
+                self.model().index(rows[0]), flags.NoUpdate)
+
+    def dropEvent(self, event):
+        """Report the move instead of letting the view change the model."""
+        if event.source() is not self:
+            event.ignore()
+            return
+        point = event.position().toPoint()
+        index = self.indexAt(point)
+        target = index.row() if index.isValid() else self.model().rowCount()
+        if index.isValid() and (
+                point.y() > self.visualRect(index).center().y()):
+            target += 1
+        # With a move, the view would then remove the dragged rows.
+        event.setDropAction(Qt.DropAction.CopyAction)
+        event.accept()
+        self.stopAutoScroll()
+        self.setState(QAbstractItemView.State.NoState)
+        self.viewport().update()
+        self.rows_dropped.emit(self.selected_rows(), target)
 
 
 class SeekSlider(QSlider):

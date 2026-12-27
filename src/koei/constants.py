@@ -12,5 +12,6 @@ STATE_PAUSED = 3
 REPEAT_NONE, REPEAT_ONE, REPEAT_ALL = range(3)
 
 SONG_TYPES = ("songs", "library-songs")
+ALBUM_TYPES = ("albums", "library-albums")
 ARTIST_TYPES = ("artists", "library-artists")
 PLAYING_SONG_TYPE = "song"  # The type of the current song is another one.

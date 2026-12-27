@@ -55,6 +55,8 @@ class Menus:
             group.addAction(action)
             self.repeat[mode] = action
 
+        window.queue_editor.fill_menu(bar.addMenu(i18n("&Queue")))
+
         menu = bar.addMenu(i18n("&Go"))
         self.back = self._add(
             menu, i18n("&Back"), window.go_back, "Alt+Left", "go-previous")

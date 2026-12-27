@@ -16,8 +16,10 @@ sign in on Apple's website, and Koei never sees or stores your password.
 
 - Search in the Apple Music catalog and in your library, by song, album,
   artist, album artist or playlist.
-- Recently added music, songs, albums, artists and playlists of your library.
-- Queue, shuffle, repeat, seek and volume.
+- Artists, albums, songs, playlists and recently added music of your library.
+- Queue that you can edit: add songs, albums, playlists or whole artists, and
+  move or remove songs and albums.
+- Shuffle, repeat, seek and volume.
 - History of the songs played and of the searches.
 - Media keys, desktop widgets and `playerctl`, through
   [MPRIS](https://specifications.freedesktop.org/mpris-spec/latest/).
@@ -58,12 +60,25 @@ sign in on the page that opens; it closes by itself afterwards. Passkeys are
 not supported, so Apple asks for your password. To sign out, press **Apple
 website** and do it there.
 
+A search looks for the kind of items of the section that is selected in the
+sidebar: artists in **Artists**, albums in **Albums**, and so on. The list next
+to the search field changes it.
+
 Searches for songs and albums look only at the title, and those for album
 artists, only at the artist of the album. All the words must be there, but case
 and accents do not matter.
 
-Double-click a song to play it together with the ones around it in the list, or
-an album, artist or playlist to open it.
+Double-click an artist to see its albums and singles, the newest first; an
+album or playlist, to see its songs; and a song, to add it to the end of the
+queue. If the queue was empty, it starts to play.
+
+Right-click anything to add it to the queue, at the end or right after the
+current song. An artist adds all its albums and singles, from the oldest to the
+newest.
+
+In **Queue**, double-click a song to play it. Drag songs to move them, or use
+the right-click menu or the **Queue** menu, which also move or remove whole
+albums. Select several songs with Ctrl or Shift.
 
 The arrow of the search field shows the previous searches, and **History** in
 the sidebar, the songs played. Each has a button that clears it. Both keep 25
@@ -74,6 +89,10 @@ items; to change it, or to record nothing, use **Settings > Configure Koei**.
 | Ctrl+Space | Play or pause |
 | Ctrl+Left, Ctrl+Right | Previous or next song |
 | Ctrl+F | Search |
+| Alt+Up, Alt+Down | Move the selected songs of the queue |
+| Alt+Shift+Up, Alt+Shift+Down | Move the album in the queue |
+| Ctrl+Shift+A | Select the album in the queue |
+| Del, Shift+Del | Remove the selected songs, or the album, from the queue |
 | Alt+Left | Go back |
 | Ctrl+Q | Quit |
 

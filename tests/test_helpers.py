@@ -23,9 +23,12 @@ def test_artwork_url():
 
 
 def test_join_details():
-    """Empty fields leave no separator."""
-    assert join_details({"artist": "A", "album": "B"}) == "A · B"
-    assert join_details({"artist": "", "album": "B"}) == "B"
+    """Empty fields leave no separator, and albums show their year."""
+    song = {"type": "songs", "artist": "A", "album": "B"}
+    assert join_details(song) == "A · B"
+    assert join_details({**song, "album": ""}) == "A"
+    album = {**song, "type": "albums", "album": "", "released": "1997-05-21"}
+    assert join_details(album) == "A · 1997"
 
 
 def test_i18n_placeholders(monkeypatch):

@@ -64,7 +64,7 @@ def test_played_songs(window, backend):
     assert not window.clear_played_button.isHidden()
     window._activate(window.model.index(1))
     assert backend.commands[-1] == (
-        "playSongs", ["i.2", "i.1"], ["2", "1"], 1)
+        "enqueue", ["i.1"], ["1"], False)
     play(backend, 3)
     assert window.model.items[0]["id"] == "i.3"
 

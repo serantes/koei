@@ -1,13 +1,19 @@
 """List model of songs, albums and playlists."""
 
-from urllib.parse import parse_qsl, urlsplit
+from PySide6.QtCore import (
+    QAbstractListModel,
+    QMimeData,
+    QModelIndex,
+    Qt,
+    Signal,
+)
 
-from PySide6.QtCore import QAbstractListModel, QModelIndex, Qt, Signal
-
+from .fetch import fetch_all, following_request
 from .i18n import i18n
 
 # Pages without any accepted item after which the search ends.
 MAX_EMPTY_PAGES = 8
+ROWS_MIME_TYPE = "application/x-koei-rows"
 
 
 class ItemModel(QAbstractListModel):
@@ -24,6 +30,7 @@ class ItemModel(QAbstractListModel):
         self.empty_pages = 0
         self.loading = False
         self.generation = 0
+        self.movable = False
 
     def rowCount(self, parent=QModelIndex()):
         """Return the number of items loaded so far."""
@@ -40,12 +47,35 @@ class ItemModel(QAbstractListModel):
             return item
         return None
 
-    def set_items(self, items, empty_text=""):
+    def flags(self, index):
+        """Let the rows be dragged between others, if they can be moved."""
+        flags = super().flags(index)
+        if self.movable:
+            flags |= (Qt.ItemFlag.ItemIsDragEnabled if index.isValid()
+                      else Qt.ItemFlag.ItemIsDropEnabled)
+        return flags
+
+    def supportedDropActions(self):
+        """Rows are moved, never copied."""
+        return Qt.DropAction.MoveAction
+
+    def mimeTypes(self):
+        """Return the type of the dragged rows."""
+        return [ROWS_MIME_TYPE]
+
+    def mimeData(self, _indexes):
+        """Return a mark; the view knows which rows are being dragged."""
+        data = QMimeData()
+        data.setData(ROWS_MIME_TYPE, b"")
+        return data
+
+    def set_items(self, items, empty_text="", movable=False):
         """Show a fixed list of items, or a text if there are none."""
         self._reset(items, None)
+        self.movable = movable
         self.status_changed.emit("" if items else empty_text)
 
-    def load(self, path, params, accept=None):
+    def load(self, path, params, accept=None, arrange=None):
         """Show the items returned by an API request.
 
         Args:
@@ -53,7 +83,13 @@ class ItemModel(QAbstractListModel):
             params: Parameters of the request.
             accept: Function that tells whether to show an item, or None to
                 show all of them.
+            arrange: Function that returns the items in the order in which
+                they are shown. It needs them all, so they are requested
+                before showing any.
         """
+        if arrange:
+            self._load_all(path, params, arrange)
+            return
         self._reset([], (path, params))
         self.accept = accept
         self.fetchMore()
@@ -75,6 +111,21 @@ class ItemModel(QAbstractListModel):
             path, params,
             lambda reply: self._on_reply(generation, params, reply))
 
+    def _load_all(self, path, params, arrange):
+        self._reset([], None)
+        self.status_changed.emit(i18n("Loading…"))
+        generation = self.generation
+
+        def on_reply(items, error):
+            if generation != self.generation:
+                return
+            if error:
+                self.status_changed.emit(i18n("Could not load: %1", error))
+                return
+            self.set_items(arrange(items), i18n("No results."))
+
+        fetch_all(self.backend, path, params, on_reply)
+
     def _reset(self, items, next_request):
         self.beginResetModel()
         self.generation += 1
@@ -83,6 +134,7 @@ class ItemModel(QAbstractListModel):
         self.accept = None
         self.empty_pages = 0
         self.loading = False
+        self.movable = False
         self.endResetModel()
 
     def _on_reply(self, generation, params, reply):
@@ -103,10 +155,7 @@ class ItemModel(QAbstractListModel):
                 QModelIndex(), first, first + len(items) - 1)
             self.items.extend(items)
             self.endInsertRows()
-        if reply["next"]:
-            parts = urlsplit(reply["next"])
-            self.next_request = (
-                parts.path, {**params, **dict(parse_qsl(parts.query))})
+        self.next_request = following_request(reply, params)
         self.empty_pages = 0 if items else self.empty_pages + 1
         if self.next_request and not items:
             # The view only asks for more when it receives something.

@@ -3,6 +3,8 @@
 import re
 import unicodedata
 
+from .constants import ALBUM_TYPES
+
 
 def format_time(seconds):
     """Return seconds as m:ss or h:mm:ss."""
@@ -20,9 +22,11 @@ def artwork_url(template, size):
 
 
 def join_details(item):
-    """Return the artist and album of an item in one line."""
+    """Return the artist, album and year of an item in one line."""
+    # The songs of older histories have no date.
+    year = item.get("released", "")[:4] if item["type"] in ALBUM_TYPES else ""
     return " · ".join(
-        text for text in (item["artist"], item["album"]) if text)
+        text for text in (item["artist"], item["album"], year) if text)
 
 
 def matches(term, text):
