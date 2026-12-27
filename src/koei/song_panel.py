@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .discs import shown_disc
 from .i18n import i18n
 from .lyrics_widgets import (
     LyricsEditor,
@@ -51,7 +52,7 @@ def song_details(item):
         (i18n("Artist"), item["artist"]),
         (i18n("Album"), item["album"]),
         (i18n("Album artist"), item.get("albumArtist")),
-        (i18n("Disc"), item.get("disc")),
+        (i18n("Disc"), shown_disc(item)),
         (i18n("Track"), item.get("track")),
         (i18n("Genre"), ", ".join(item.get("genres", []))),
         (i18n("Date"), format_date(item.get("released", ""))),

@@ -202,14 +202,34 @@ def test_queue_summary(window, backend):
 
 def test_song_numbers(window, monkeypatch):
     """The disc and the track are always seen, whatever the width."""
-    assert song_numbers({"disc": 2, "track": 3}) == "Disc 2 · Track 03"
-    assert song_numbers({"disc": 0, "track": 12}) == "Track 12"
-    assert song_numbers({}) == ""
+    assert song_numbers(make_item(3, disc=2)) == "Disc 2 · Track 03"
+    assert song_numbers(make_item(12, disc=0)) == "Track 12"
+    old = make_item(1)
+    del old["disc"], old["track"]
+    assert song_numbers(old) == ""
     drawn = []
     monkeypatch.setattr(ItemDelegate, "_draw_line", staticmethod(
         lambda _painter, _rect, text: drawn.append(text)))
     window.model.set_items([
         make_item(1), make_item(2, album="Long name " * 50)])
     window.list.viewport().grab()
-    assert "Artist · Album · Disc 1 · Track 01" in drawn
-    assert any(text.endswith("… · Disc 1 · Track 02") for text in drawn)
+    assert "Artist · Album · Track 01" in drawn
+    assert any(text.endswith("… · Track 02") for text in drawn)
+
+
+def test_disc_only_if_there_are_several(window, backend):
+    """The first disc is shown once another of the album is known."""
+    def shown():
+        return ("Disc 1" in song_numbers(make_item(1)),
+                "Disc" in window.panel.details_view.toPlainText())
+
+    assert shown() == (False, False)
+    other_album = make_item(2, disc=2, artwork="other")
+    backend.queue_changed.emit({"position": 0, "items": [
+        make_item(1), other_album]})
+    play(backend)
+    assert shown() == (False, False)
+    backend.queue_changed.emit({"position": 0, "items": [
+        make_item(1), make_item(2, disc=2, artist="Guest")]})
+    play(backend)
+    assert shown() == (True, True)

@@ -8,6 +8,7 @@ from PySide6.QtCore import (
     Signal,
 )
 
+from .discs import learn_discs
 from .fetch import fetch_all, following_request
 from .i18n import i18n
 
@@ -71,6 +72,7 @@ class ItemModel(QAbstractListModel):
 
     def set_items(self, items, empty_text="", movable=False):
         """Show a fixed list of items, or a text if there are none."""
+        learn_discs(items)
         self._reset(items, None)
         self.movable = movable
         self.status_changed.emit("" if items else empty_text)
@@ -147,6 +149,7 @@ class ItemModel(QAbstractListModel):
                 i18n("Could not load: %1", reply["error"]))
             return
         items = reply["items"]
+        learn_discs(items)
         if self.accept:
             items = [item for item in items if self.accept(item)]
         if items:

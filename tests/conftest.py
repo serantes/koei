@@ -15,6 +15,7 @@ from PySide6.QtCore import QObject, QSettings, Signal  # noqa: E402
 
 from koei import session  # noqa: E402
 from koei.constants import APP_NAME, STATES_PLAYING  # noqa: E402
+from koei.discs import forget_discs  # noqa: E402
 
 
 def make_item(number, **changes):
@@ -85,6 +86,12 @@ def settings():
     # The tests that need the online services use fake ones.
     settings.setValue("lyrics/online", False)
     return settings
+
+
+@pytest.fixture(autouse=True)
+def no_known_discs():
+    """Forget the albums with several discs of the previous tests."""
+    forget_discs()
 
 
 @pytest.fixture(autouse=True)

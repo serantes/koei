@@ -29,6 +29,7 @@ from .constants import (
     SONG_TYPES,
     STATE_PLAYING,
 )
+from .discs import learn_discs
 from .fetch import (
     PAGE_LIMIT,
     collect_songs,
@@ -418,6 +419,7 @@ class MainWindow(QMainWindow):
 
     def _on_queue(self, queue):
         self.queue = queue
+        learn_discs(queue["items"])
         self._show_summary()
         if self.section == QUEUE_SECTION:
             if queue["items"] != self.model.items:

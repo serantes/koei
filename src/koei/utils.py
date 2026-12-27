@@ -4,6 +4,7 @@ import re
 import unicodedata
 
 from .constants import ALBUM_TYPES
+from .discs import shown_disc
 from .i18n import i18n
 
 
@@ -31,11 +32,12 @@ def join_details(item):
 
 
 def song_numbers(item):
-    """Return the disc and the track of a song, with at least two digits.
+    """Return the track of a song, with two digits, and its disc.
 
-    The songs of older histories do not have them.
+    The disc is left out if the album has only one. The songs of older
+    histories have neither of them.
     """
-    disc, track = item.get("disc"), item.get("track")
+    disc, track = shown_disc(item), item.get("track")
     return " · ".join(filter(None, (
         i18n("Disc %1", disc) if disc else "",
         i18n("Track %1", f"{track:02}") if track else "")))
