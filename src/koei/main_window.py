@@ -40,7 +40,7 @@ from .fetch import (
     content_order,
     content_path,
 )
-from .filter_bar import FilterBar
+from .filter_bar import FilterBar, matches_item
 from .history import History
 from .i18n import i18nc, i18ncp
 from .menus import Menus
@@ -64,6 +64,8 @@ from .widgets import ItemDelegate, ItemList, SearchBox
 DEFAULT_VOLUME = 80
 SEARCH_LIMIT = 25
 RECENT_LIMIT = 25
+# Results of a search after which a filter does not ask for more by itself.
+MAX_FILTERED_RESULTS = 500
 
 QUEUE_SECTION = "queue"
 SAVED_SECTION = "saved"
@@ -218,7 +220,7 @@ class MainWindow(QMainWindow):
         self.message.setTextFormat(Qt.TextFormat.PlainText)
         self.message.setWordWrap(True)
         self.model = ItemModel(backend, self)
-        self.model.status_changed.connect(self._show_message)
+        self.model.status_changed.connect(self._on_model_status)
         self.delegate = ItemDelegate(self.artwork, self)
         self.album_years = AlbumYears(backend, self)
         self.album_years.changed.connect(
@@ -230,8 +232,9 @@ class MainWindow(QMainWindow):
         self.list.customContextMenuRequested.connect(self._show_item_menu)
         self.queue_editor = QueueEditor(backend, self.list, self)
         self.filter_bar = FilterBar(self.settings)
-        self.filter_bar.changed.connect(self._filter_queue)
-        self.filter_bar.hide()
+        self.filter_bar.changed.connect(self._apply_filter)
+        self.is_filter_valid = True
+        self.status_text = self.message.text()
         self.saved_queues = SavedQueuesPage()
         self.saved_queues.hide()
         self.saved_queues.opened.connect(self._show_saved_songs)
@@ -241,6 +244,7 @@ class MainWindow(QMainWindow):
         self.saved_queues.message.connect(
             lambda text: self.statusBar().showMessage(text, 5000))
         self.saved_queues.model.changed.connect(self._show_saved_message)
+        self.saved_queues.hidden_selected.connect(self.filter_bar.field.clear)
         self.save_queue_button = QToolButton()
         self.save_queue_button.setDefaultAction(self.saved_queues.save_action)
         self.save_queue_button.setToolButtonStyle(
@@ -282,8 +286,8 @@ class MainWindow(QMainWindow):
         content_layout.addLayout(heading_layout)
         content_layout.addWidget(self.message)
         content_layout.addWidget(self.list, 1)
-        content_layout.addWidget(self.filter_bar)
         content_layout.addWidget(self.saved_queues, 1)
+        content_layout.addWidget(self.filter_bar)
         volume = self.settings.value("volume", DEFAULT_VOLUME, int)
         self.lyrics = SongLyrics(backend, self.settings, self)
         self.panel = SongPanel(backend, self.artwork, volume, self.lyrics)
@@ -462,8 +466,72 @@ class MainWindow(QMainWindow):
         self.sidebar.addItem(item)
 
     def _show_message(self, text):
+        self.status_text = text
+        self._update_message()
+
+    def _update_message(self):
+        """Show what is known about the list, or else about its filter."""
+        text = self.status_text or self._filter_text()
         self.message.setText(text)
         self.message.setVisible(bool(text))
+
+    def _filter_text(self):
+        """Return why the filter shows nothing, or "" if it does."""
+        if not self.is_filter_valid:
+            return i18nc("@info", "The regular expression is not valid.")
+        in_tree = not self.saved_queues.isHidden()
+        if not self.list.accept or not (
+                self.saved_queues.tree.is_empty() if in_tree
+                else not self.list.visible_rows()):
+            return ""
+        if self.model.loading and not in_tree:
+            return i18nc("@info:status", "Loading…")
+        return i18nc("@info", "Nothing matches the filter.")
+
+    def _apply_filter(self):
+        """Show only what passes the filter in the list or in the tree."""
+        try:
+            find = self.filter_bar.text_filter()
+            self.is_filter_valid = True
+        except re.error:
+            find = None
+            self.is_filter_valid = False
+        self.list.set_filter(find and partial(matches_item, find))
+        # Its actions are also used from the other sections.
+        self.saved_queues.tree.set_filter(
+            None if self.saved_queues.isHidden() else find)
+        self._load_filtered()
+        self._update_message()
+
+    def _on_model_status(self, text):
+        self._load_filtered()
+        self._show_message(text)
+
+    def _load_filtered(self):
+        """Ask for more items if those that pass the filter are few.
+
+        The list only does it when its last row is seen, and it may be hidden.
+        """
+        if (self.list.accept and self.model.canFetchMore()
+                and not (self.section == SEARCH_SECTION
+                         and len(self.model.items) >= MAX_FILTERED_RESULTS)
+                and self.list.is_at_end()):
+            self.model.fetchMore()
+
+    def _push_back(self, function):
+        """Make Back call a function and filter again as now.
+
+        The filter is removed, because what is opened is another list.
+        """
+        text = self.filter_bar.field.text()
+
+        def go_back():
+            function()
+            self.filter_bar.field.setText(text)
+
+        self.back_stack.append(go_back)
+        self.filter_bar.field.clear()
+        self._update_back()
 
     def _sign_in(self):
         self.signing_in = True
@@ -574,11 +642,11 @@ class MainWindow(QMainWindow):
             )
 
     def _set_section(self, name):
+        self.filter_bar.field.clear()
         self.section = name
         self.clear_played_button.setVisible(name == HISTORY_SECTION)
         in_queue = name == QUEUE_SECTION
         self.save_queue_button.setVisible(in_queue)
-        self.filter_bar.setVisible(in_queue)
         self._show_tree(name == SAVED_SECTION)
         self.delegate.album_years = self.album_years if in_queue else None
         self.list.setSelectionMode(
@@ -643,22 +711,6 @@ class MainWindow(QMainWindow):
             else i18nc("@info", "The queue is empty."),
             movable=True,
         )
-        self._filter_queue()
-
-    def _filter_queue(self):
-        """Show only the songs of the queue that pass the filter."""
-        if not self.queue["items"]:
-            return  # The message tells why there are no songs.
-        text = ""
-        try:
-            accept = self.filter_bar.song_filter()
-        except re.error:
-            accept = None
-            text = i18nc("@info", "The regular expression is not valid.")
-        self.list.filter_rows(accept)
-        if not self.list.visible_rows():
-            text = i18nc("@info", "No song of the queue matches the filter.")
-        self._show_message(text)
 
     def _show_history(self):
         self.location = None
@@ -688,8 +740,7 @@ class MainWindow(QMainWindow):
                 else i18nc("@info", "You have not saved any queue yet."))
 
     def _show_saved_songs(self, name, songs):
-        self.back_stack.append(self._show_saved_queues)
-        self._update_back()
+        self._push_back(self._show_saved_queues)
         self.heading.setText(name)
         self._show_tree(False)
         self.model.set_items(songs)
@@ -750,8 +801,8 @@ class MainWindow(QMainWindow):
             self.enqueue(item)
         elif item["href"]:
             if self.location:
-                self.back_stack.append(partial(self._open, *self.location))
-            self._update_back()
+                self._push_back(partial(self._open, *self.location))
+            self.filter_bar.field.clear()
             self._open(item["title"], content_path(item),
                        {"limit": PAGE_LIMIT}, arrange=content_order(item))
 

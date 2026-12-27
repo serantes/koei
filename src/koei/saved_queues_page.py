@@ -1,6 +1,6 @@
 """Section of the saved queues: their tree, its actions and its dialogs."""
 
-from PySide6.QtCore import QModelIndex, Qt, Signal
+from PySide6.QtCore import QModelIndex, QPersistentModelIndex, Qt, Signal
 from PySide6.QtGui import QAction, QDrag, QIcon, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -122,6 +122,9 @@ class SavedQueuesTree(QTreeView):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.find = None
+        # Folders that were collapsed before the filter opened them.
+        self.opened_folders = []
         self.setHeaderHidden(True)
         self.setUniformRowHeights(True)
         self.setExpandsOnDoubleClick(False)
@@ -138,6 +141,53 @@ class SavedQueuesTree(QTreeView):
         for child in self.model().children(index):
             items += self.expanded_items(child)
         return items
+
+    def set_filter(self, find):
+        """Show only what has a name that is accepted, and its folders.
+
+        If the name is that of a folder, everything that it has is shown.
+
+        Args:
+            find: Function that receives a name, or None to show everything.
+        """
+        self.find = find
+        self.apply_filter()
+        if not find:
+            for folder in self.opened_folders:
+                if folder.isValid():
+                    self.collapse(QModelIndex(folder))
+            self.opened_folders.clear()
+
+    def apply_filter(self):
+        """Filter the tree again, after it has changed."""
+        self._filter_folder(QModelIndex(), self.find is None)
+        if self.is_hidden(self.currentIndex()):
+            # Otherwise the actions would change what is not seen.
+            self.setCurrentIndex(QModelIndex())
+
+    def is_hidden(self, index):
+        """Return whether the filter hides an index."""
+        return index.isValid() and self.isRowHidden(
+            index.row(), index.parent())
+
+    def is_empty(self):
+        """Return whether nothing is shown."""
+        return all(map(self.is_hidden, self.model().children(QModelIndex())))
+
+    def _filter_folder(self, folder, show_all):
+        """Filter what a folder has, and return whether something is shown."""
+        any_shown = False
+        for index in self.model().children(folder):
+            shown = show_all or self.find(index.data())
+            if self.model().is_folder(index):
+                has_shown = self._filter_folder(index, shown)
+                if has_shown and not shown and not self.isExpanded(index):
+                    self.opened_folders.append(QPersistentModelIndex(index))
+                    self.expand(index)
+                shown = shown or has_shown
+            self.setRowHidden(index.row(), folder, not shown)
+            any_shown = any_shown or shown
+        return any_shown
 
     def startDrag(self, _actions):
         """Drag the current row, which only dropEvent() moves.
@@ -180,12 +230,14 @@ class SavedQueuesPage(QWidget):
         replace_requested: Songs that have to replace those of the queue.
         add_requested: Songs to add to the queue.
         message: Text for the user.
+        hidden_selected: What has to be selected is hidden by the filter.
     """
 
     opened = Signal(str, list)
     replace_requested = Signal(list)
     add_requested = Signal(list)
     message = Signal(str)
+    hidden_selected = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -245,6 +297,7 @@ class SavedQueuesPage(QWidget):
 
         self.tree.selectionModel().selectionChanged.connect(
             self._update_actions)
+        self.model.changed.connect(self.tree.apply_filter)
         self.model.changed.connect(self._update_actions)
         self.set_queue([])
         self._update_actions()
@@ -289,6 +342,8 @@ class SavedQueuesPage(QWidget):
         return self.model.songs(self._selected())
 
     def _select(self, index):
+        if self.tree.is_hidden(index):
+            self.hidden_selected.emit()
         self.tree.setCurrentIndex(index)
         self.tree.scrollTo(index)
 

@@ -52,6 +52,30 @@ entre el catálogo de Apple Music y **Mi biblioteca**.
 No importan las mayúsculas ni los acentos. La flecha del campo de búsqueda
 muestra las búsquedas anteriores, y el botón que hay al lado las borra.
 
+## Filtrar
+
+Escribe en **Filtrar…**, debajo de cualquier lista, para ver solo lo que tiene ese
+texto en el título, el artista o el álbum. No importan los acentos. Esc borra el
+filtro, y también se borra al ir a otra lista; **Volver** lo recupera.
+
+El botón con la letra A es **Distinguir mayúsculas y minúsculas**, y la lista que
+hay al lado elige cómo se entiende el texto:
+
+- **Texto sin formato**: tal como está escrito.
+- **Patrón glob**: `*` es cualquier texto, `?` cualquier carácter y `[abc]` uno de
+  esos. Con ellos, el patrón es para todo el título, artista o álbum: `love*`
+  encuentra los que empiezan por «love». Sin ellos, es igual que el texto sin formato.
+- **Expresión regular**: con la sintaxis de Python.
+
+Las listas largas se cargan por partes, así que encontrarlo todo en una biblioteca
+grande puede tardar un poco. En los resultados de una búsqueda, el filtro mira los
+500 primeros; baja por la lista para cargar más.
+
+En **Cola**, las canciones ocultas siguen sonando. Las acciones de las canciones solo
+afectan a las que se ven, pero las de los álbumes y **Vaciar la cola** afectan también
+a las ocultas. En **Colas guardadas**, el filtro es para los nombres de las colas y de
+las carpetas, y una carpeta que coincide muestra todo lo que tiene.
+
 ## Cola
 
 ### Añadir música
@@ -83,24 +107,6 @@ tiene varios, su disco. Encima de la lista están el número de canciones y su
 duración total.
 
 Cuando empieza otra canción, la lista se mueve para mostrarla si no está a la vista.
-
-### Filtrar la cola
-
-Escribe en **Filtrar…**, debajo de la lista, para ver solo las canciones que tienen
-ese texto en el título, el artista o el álbum. No importan los acentos. La cola no
-cambia: las demás canciones se ocultan, pero siguen sonando. Esc borra el filtro.
-
-El botón con la letra A es **Distinguir mayúsculas y minúsculas**, y la lista que
-hay al lado elige cómo se entiende el texto:
-
-- **Texto sin formato**: tal como está escrito.
-- **Patrón glob**: `*` es cualquier texto, `?` cualquier carácter y `[abc]` uno de
-  esos. Con ellos, el patrón es para todo el título, artista o álbum: `love*`
-  encuentra los que empiezan por «love». Sin ellos, es igual que el texto sin formato.
-- **Expresión regular**: con la sintaxis de Python.
-
-Las acciones de las canciones solo afectan a las que se ven, pero las de los
-álbumes y **Vaciar la cola** afectan también a las ocultas.
 
 ### Guardar colas
 

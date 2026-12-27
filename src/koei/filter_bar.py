@@ -1,4 +1,4 @@
-"""Bar that filters the songs of the queue."""
+"""Bar that filters what the lists show."""
 
 import fnmatch
 import re
@@ -24,7 +24,7 @@ REGULAR_EXPRESSION = "regex"
 MODE_SETTING = "filter/mode"
 CASE_SETTING = "filter/matchCase"
 
-# What a song is filtered by.
+# What an item is filtered by.
 FIELDS = ("title", "artist", "album")
 
 
@@ -33,11 +33,11 @@ def _simplify(text):
     return unicodedata.normalize("NFC", remove_accents(text))
 
 
-def song_filter(text, mode, match_case):
-    """Return a function that tells whether a song passes a filter.
+def text_filter(text, mode, match_case):
+    """Return a function that tells whether a name passes a filter.
 
-    The text is looked for in each field, ignoring the accents. A glob pattern
-    with wildcards has to match the whole field.
+    The accents are ignored. A glob pattern with wildcards has to match the
+    whole name.
 
     Raises:
         re.error: The regular expression is not valid.
@@ -50,7 +50,12 @@ def song_filter(text, mode, match_case):
         text = re.escape(text)
     pattern = re.compile(text, 0 if match_case else re.IGNORECASE)
     find = pattern.fullmatch if whole else pattern.search
-    return lambda song: any(find(_simplify(song[name])) for name in FIELDS)
+    return lambda name: find(_simplify(name)) is not None
+
+
+def matches_item(find, item):
+    """Return whether any of the names of an item passes a text filter."""
+    return any(find(item[field]) for field in FIELDS)
 
 
 class FilterField(QLineEdit):
@@ -110,14 +115,14 @@ class FilterBar(QWidget):
         self.case_button.toggled.connect(self._on_option)
         self.mode.currentIndexChanged.connect(self._on_option)
 
-    def song_filter(self):
-        """Return the function that tells which songs to show, or None.
+    def text_filter(self):
+        """Return the function that tells which names to show, or None.
 
         Raises:
             re.error: The regular expression is not valid.
         """
         text = self.field.text()
-        return song_filter(
+        return text_filter(
             text, self.mode.currentData(), self.case_button.isChecked()
         ) if text else None
 

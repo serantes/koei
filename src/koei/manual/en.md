@@ -50,6 +50,30 @@ between the Apple Music catalog and **My library**.
 Case and accents do not matter. The arrow of the search field shows the previous
 searches, and the button next to it clears them.
 
+## Filtering
+
+Write in **Filter…**, below any list, to see only what has that text in the title,
+the artist or the album. Accents do not matter. Esc clears the filter, and so does
+going to another list; **Back** recovers it.
+
+The button with the letter A is **Match case**, and the list next to it chooses
+how the text is understood:
+
+- **Plain Text**: as it is written.
+- **Glob Pattern**: `*` is any text, `?` any character and `[abc]` one of those.
+  With them, the pattern is for the whole title, artist or album: `love*` finds
+  those that start with “love”. Without them, it is the same as the plain text.
+- **Regular Expression**: with the syntax of Python.
+
+Long lists are loaded in parts, so finding everything in a large library may take a
+while. In the results of a search, the filter looks at the first 500; scroll down to
+load more.
+
+In **Queue**, the songs that are hidden are still played. The actions for songs only
+affect those that are seen, but those for albums and **Clear queue** also affect the
+hidden ones. In **Saved queues**, the filter is for the names of the queues and the
+folders, and a folder that matches shows everything that it has.
+
 ## Queue
 
 ### Adding music
@@ -80,24 +104,6 @@ has several, its disc. Above the list are the number of songs and their total
 duration.
 
 When another song starts, the list moves to show it if it is out of sight.
-
-### Filtering the queue
-
-Write in **Filter…**, below the list, to see only the songs with that text in the
-title, the artist or the album. Accents do not matter. The queue does not change:
-the other songs are hidden, but they are still played. Esc clears the filter.
-
-The button with the letter A is **Match case**, and the list next to it chooses
-how the text is understood:
-
-- **Plain Text**: as it is written.
-- **Glob Pattern**: `*` is any text, `?` any character and `[abc]` one of those.
-  With them, the pattern is for the whole title, artist or album: `love*` finds
-  those that start with “love”. Without them, it is the same as the plain text.
-- **Regular Expression**: with the syntax of Python.
-
-The actions for songs only affect those that are seen, but those for albums and
-**Clear queue** also affect the hidden songs.
 
 ### Saving queues
 

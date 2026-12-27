@@ -167,6 +167,7 @@ class ItemList(QListView):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.accept = None
         self.setUniformItemSizes(True)
         self.setVerticalScrollMode(QListView.ScrollMode.ScrollPerPixel)
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -185,8 +186,8 @@ class ItemList(QListView):
         if index.isValid() and not self.is_row_visible(row):
             self.scrollTo(index, self.ScrollHint.PositionAtCenter)
 
-    def filter_rows(self, accept):
-        """Hide the rows whose item is not accepted.
+    def set_filter(self, accept):
+        """Hide the rows whose item is not accepted, also the future ones.
 
         The rows keep their numbers, which are the positions of the queue.
 
@@ -195,12 +196,35 @@ class ItemList(QListView):
         """
         # The hidden rows must not be selected when they are shown again.
         selected = self.selected_rows()
-        for row, item in enumerate(self.model().items):
-            hidden = accept is not None and not accept(item)
-            if hidden != self.isRowHidden(row):
-                self.setRowHidden(row, hidden)
+        self.accept = accept
+        self._filter_rows(range(self.model().rowCount()))
         self.select_rows(
             [row for row in selected if not self.isRowHidden(row)])
+
+    def _filter_rows(self, rows):
+        for row in rows:
+            hidden = self.accept is not None and not self.accept(
+                self.model().items[row])
+            if hidden != self.isRowHidden(row):
+                self.setRowHidden(row, hidden)
+
+    def reset(self):
+        """Filter the new rows, which are all shown at first."""
+        super().reset()
+        if self.accept:
+            self._filter_rows(range(self.model().rowCount()))
+
+    def rowsInserted(self, parent, start, end):
+        """Filter the rows that are added."""
+        super().rowsInserted(parent, start, end)
+        if self.accept:
+            self._filter_rows(range(start, end + 1))
+
+    def is_at_end(self):
+        """Return whether there is nothing below what is seen."""
+        self.executeDelayedItemsLayout()
+        bar = self.verticalScrollBar()
+        return bar.value() >= bar.maximum()
 
     def visible_rows(self):
         """Return the rows that the filter does not hide."""

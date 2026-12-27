@@ -52,6 +52,30 @@ de Apple Music e **A miña biblioteca**.
 Non importan as maiúsculas nin os acentos. A frecha do campo de busca mostra as
 buscas anteriores, e o botón que hai ao lado bórraas.
 
+## Filtrar
+
+Escribe en **Filtrar…**, debaixo de calquera lista, para ver só o que ten ese texto
+no título, no artista ou no álbum. Non importan os acentos. Esc borra o filtro, e
+tamén se borra ao ir a outra lista; **Volver** recupérao.
+
+O botón coa letra A é **Distinguir maiúsculas e minúsculas**, e a lista que hai ao
+lado escolle como se entende o texto:
+
+- **Texto simple**: tal como está escrito.
+- **Patrón glob**: `*` é calquera texto, `?` calquera carácter e `[abc]` un deses.
+  Con eles, o patrón é para todo o título, artista ou álbum: `love*` atopa os que
+  empezan por «love». Sen eles, é igual que o texto simple.
+- **Expresión regular**: coa sintaxe de Python.
+
+As listas longas cárganse por partes, así que atopalo todo nunha biblioteca grande
+pode tardar un pouco. Nos resultados dunha busca, o filtro mira os 500 primeiros;
+baixa pola lista para cargar máis.
+
+En **Cola**, as cancións ocultas seguen soando. As accións das cancións só afectan ás
+que se ven, pero as dos álbums e **Baleirar a cola** afectan tamén ás ocultas. En
+**Colas gardadas**, o filtro é para os nomes das colas e dos cartafoles, e un
+cartafol que coincide mostra todo o que ten.
+
 ## Cola
 
 ### Engadir música
@@ -83,24 +107,6 @@ ten varios, o seu disco. Enriba da lista están o número de cancións e a súa
 duración total.
 
 Cando comeza outra canción, a lista móvese para mostrala se non está á vista.
-
-### Filtrar a cola
-
-Escribe en **Filtrar…**, debaixo da lista, para ver só as cancións que teñen ese
-texto no título, no artista ou no álbum. Non importan os acentos. A cola non cambia:
-as demais cancións ocúltanse, pero seguen soando. Esc borra o filtro.
-
-O botón coa letra A é **Distinguir maiúsculas e minúsculas**, e a lista que hai ao
-lado escolle como se entende o texto:
-
-- **Texto simple**: tal como está escrito.
-- **Patrón glob**: `*` é calquera texto, `?` calquera carácter e `[abc]` un deses.
-  Con eles, o patrón é para todo o título, artista ou álbum: `love*` atopa os que
-  empezan por «love». Sen eles, é igual que o texto simple.
-- **Expresión regular**: coa sintaxe de Python.
-
-As accións das cancións só afectan ás que se ven, pero as dos álbums e **Baleirar a
-cola** afectan tamén ás ocultas.
 
 ### Gardar colas
 
