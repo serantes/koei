@@ -3,7 +3,7 @@
 from html import escape
 
 from PySide6.QtCore import QDate, QLocale, Qt
-from PySide6.QtGui import QGuiApplication, QIcon
+from PySide6.QtGui import QAction, QGuiApplication, QIcon
 from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
@@ -139,9 +139,6 @@ class SongPanel(QWidget):
         self.copy_button.setToolTip(i18nc("@info:tooltip", "Copy"))
         self.copy_button.clicked.connect(self._copy)
 
-        self.edit_button = self._button(
-            "document-edit", i18nc("@action:button", "Edit")
-        )
         # The button translates, and its menu has the other options.
         self.language_button = self._button(
             "preferences-desktop-locale", i18nc("@action:button", "Language")
@@ -169,11 +166,20 @@ class SongPanel(QWidget):
                 lyrics.set_mode(mode if checked else ""))
             self.mode_actions[mode] = action
         self.language_button.setMenu(menu)
-        self.search_button = self._button(
-            "edit-find", i18nc("@action:button", "Search…")
-        )
-        self.search_button.setToolTip(
+        # The button searches, and its menu has the other option.
+        self.search_action = QAction(
+            QIcon.fromTheme("edit-find"),
+            i18nc("@action:button", "Search…"), self)
+        # Otherwise, the button would not have the ellipsis.
+        self.search_action.setIconText(self.search_action.text())
+        self.search_action.setToolTip(
             i18nc("@info:tooltip", "Look for this song under another name"))
+        self.edit_action = QAction(
+            QIcon.fromTheme("document-edit"),
+            i18nc("@action:button", "Edit"), self)
+        self.search_menu = QMenu(self)
+        self.search_menu.addActions([self.search_action, self.edit_action])
+        self.search_button = self._button("", "")
         self.source = ElidedLabel()
         self.source.setAlignment(
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
@@ -195,9 +201,9 @@ class SongPanel(QWidget):
         details_layout.addWidget(self.details_view, 1)
         self.editor = LyricsEditor(lyrics)
         self.picker = SongPicker(lyrics)
-        self.edit_button.clicked.connect(
+        self.edit_action.triggered.connect(
             lambda: self._open_tool(self.editor))
-        self.search_button.clicked.connect(
+        self.search_action.triggered.connect(
             lambda: self._open_tool(self.picker))
         # What the tab of the lyrics shows: they, their editor or the search.
         self.lyrics_tool = self.lyrics_page
@@ -246,7 +252,6 @@ class SongPanel(QWidget):
     def _create_lyrics_page(self):
         page = QWidget()
         buttons = QHBoxLayout()
-        buttons.addWidget(self.edit_button)
         buttons.addWidget(self.language_button)
         buttons.addWidget(self.search_button)
         buttons.addWidget(self.source, 1)
@@ -294,15 +299,15 @@ class SongPanel(QWidget):
     def _show_lyrics(self):
         state = self.lyrics
         has_song = state.song is not None
-        self.edit_button.setEnabled(has_song)
-        self.edit_button.setText(
+        self.edit_action.setEnabled(has_song)
+        self.edit_action.setText(
             i18nc("@action:button", "Edit")
             if state.text or not has_song
             else i18nc("@action:button", "Create")
         )
         self._show_mode()
-        self.search_button.setVisible(state.online)
-        self.search_button.setEnabled(has_song)
+        self.search_action.setEnabled(has_song)
+        self._set_search(state.online)
         if state.translating:
             source = i18nc("@info:status", "Translating…")
         elif state.source:
@@ -326,6 +331,15 @@ class SongPanel(QWidget):
             text = i18nc("@info", "No lyrics.")
         self.message.setText(text)
         self._update_copy()
+
+    def _set_search(self, online):
+        """Offer to search and edit, or only to edit without Internet."""
+        self.search_button.setDefaultAction(
+            self.search_action if online else self.edit_action)
+        self.search_button.setMenu(self.search_menu if online else None)
+        self.search_button.setPopupMode(
+            QToolButton.ToolButtonPopupMode.MenuButtonPopup if online
+            else QToolButton.ToolButtonPopupMode.DelayedPopup)
 
     def _show_mode(self):
         """Show whether the lyrics are translated or romanized."""

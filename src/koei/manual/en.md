@@ -120,9 +120,6 @@ of the songs that you play while the panel is visible. To avoid it, turn off
 Lyrics with times follow the song. Click on a line to go to that moment. If you
 scroll them, they stop following the song for 5 seconds.
 
-- **Edit** changes the lyrics and saves them for that title, artist and album.
-  Lines can start with their time, such as `[01:23.45]`. Delete all the text to
-  go back to the lyrics of the services.
 - **Language** shows the lyrics in your language, and pressing it again goes back
   to the original ones. The translation is made by Google, which receives the
   lyrics; nothing is sent until you turn it on, and then each song is translated
@@ -132,6 +129,10 @@ scroll them, they stop following the song for 5 seconds.
   characters have several readings, so there may be mistakes.
 - **Search…** finds a song that has another name in those services. The one that
   you choose is kept for that song, until you press **Forget choice**.
+- **Edit**, in the list of that button, changes the lyrics and saves them for that
+  title, artist and album. Lines can start with their time, such as `[01:23.45]`.
+  Delete all the text to go back to the lyrics of the services. Without the search
+  for lyrics on the Internet, the button is this one.
 
 ## History
 

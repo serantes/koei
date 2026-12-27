@@ -156,7 +156,7 @@ def test_translate(qtbot, window, backend, translations):
     button.click()
     assert panel.view.lines[2] == "gl End"
     assert translations == ["en", "gl"]
-    panel.edit_button.click()
+    panel.edit_action.trigger()
     assert panel.editor.edit.toPlainText() == LRC
 
 
@@ -195,7 +195,7 @@ def test_previous_romanize_setting(qtbot, backend, settings):
 def test_edit(qtbot, window, backend, lyrics_found):
     """The edited lyrics replace the others, for the song they belong to."""
     panel = window.panel
-    panel.edit_button.click()
+    panel.edit_action.trigger()
     editor = panel.editor
     assert panel.pages.currentWidget() is editor
     assert editor.edit.toPlainText() == LRC
@@ -206,10 +206,28 @@ def test_edit(qtbot, window, backend, lyrics_found):
     qtbot.waitUntil(lambda: panel.view.lines[-1:] == ["End"])
     play(backend, 1)
     assert panel.view.lines == ["Mine"] and not panel.source.full_text
-    panel.edit_button.click()
+    panel.edit_action.trigger()
     editor.edit.setPlainText("")
     editor.save()
     assert panel.view.lines[-1:] == ["End"]
+
+
+def test_search_button(window):
+    """It searches or edits, and only edits without the online services."""
+    panel = window.panel
+    button = panel.search_button
+    assert [action.text() for action in button.menu().actions()] == [
+        "Search…", "Edit"]
+    button.click()
+    assert panel.pages.currentWidget() is panel.picker
+    panel.picker.closed.emit()
+    window.lyrics.set_online(False)
+    assert button.text() == "Create" and not button.menu()
+    button.click()
+    assert panel.pages.currentWidget() is panel.editor
+    panel.editor.closed.emit()
+    window.lyrics.set_online(True)
+    assert button.text() == "Search…" and button.menu()
 
 
 def test_search(qtbot, window, monkeypatch, lyrics_found):

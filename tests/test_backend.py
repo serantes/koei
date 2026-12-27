@@ -170,8 +170,10 @@ def test_replace(qtbot, web, queue, command):
 def test_replace_empty_queue(qtbot, web, queue):
     """The saved queue also plays if there was none."""
     web.command("replace", ["1", "2"], ["1", "2"])
-    qtbot.waitUntil(lambda: playing(web, "1"), timeout=TIMEOUT)
-    assert queue == {"position": 0, "ids": ["1", "2"]}
+    # The page tells the state before the queue.
+    qtbot.waitUntil(
+        lambda: playing(web, "1")
+        and queue == {"position": 0, "ids": ["1", "2"]}, timeout=TIMEOUT)
 
 
 def test_remove_current(qtbot, web, queue):

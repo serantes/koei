@@ -125,9 +125,6 @@ desactiva **Buscar letras en Internet** en las preferencias.
 Las letras con tiempos siguen la canción. Pulsa en una línea para ir a ese
 momento. Si las desplazas, dejan de seguir la canción durante 5 segundos.
 
-- **Editar** cambia la letra y la guarda para ese título, artista y álbum. Las
-  líneas pueden empezar con su tiempo, como `[01:23.45]`. Borra todo el texto
-  para volver a la letra de los servicios.
 - **Idioma** muestra la letra en tu idioma, y al pulsarlo otra vez vuelve la
   original. La traducción la hace Google, que recibe la letra; no se envía nada
   hasta que lo activas, y entonces se traduce cada canción hasta que lo desactives.
@@ -136,6 +133,10 @@ momento. Si las desplazas, dejan de seguir la canción durante 5 segundos.
   caracteres japoneses tienen varias lecturas, así que puede haber errores.
 - **Buscar…** encuentra una canción que tiene otro nombre en esos servicios. La
   que elijas se recuerda para esa canción hasta que pulses **Olvidar elección**.
+- **Editar**, en la lista de ese botón, cambia la letra y la guarda para ese
+  título, artista y álbum. Las líneas pueden empezar con su tiempo, como
+  `[01:23.45]`. Borra todo el texto para volver a la letra de los servicios. Sin
+  la búsqueda de letras en Internet, el botón es este.
 
 ## Historial
 

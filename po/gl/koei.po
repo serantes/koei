@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: koei\n"
 "Report-Msgid-Bugs-To: https://github.com/serantes/koei/issues\n"
-"POT-Creation-Date: 2026-12-27 11:22+0100\n"
+"POT-Creation-Date: 2026-12-27 11:29+0100\n"
 "PO-Revision-Date: 2026-12-27 12:00+0100\n"
 "Last-Translator: Ignacio Serantes\n"
 "Language-Team: Galician\n"
@@ -147,7 +147,7 @@ msgctxt "@info:status"
 msgid "Searching…"
 msgstr "Buscando…"
 
-#: src/koei/lyrics_widgets.py:402 src/koei/song_panel.py:322
+#: src/koei/lyrics_widgets.py:402 src/koei/song_panel.py:327
 msgctxt "@info"
 msgid "The search failed: %1"
 msgstr "A busca fallou: %1"
@@ -720,79 +720,79 @@ msgctxt "@info"
 msgid "“%1” already exists. Do you want to replace it?"
 msgstr "«%1» xa existe. Queres substituíla?"
 
-#: src/koei/saved_queues_page.py:182
+#: src/koei/saved_queues_page.py:196
 msgctxt "@info:status"
 msgid "The queues could not be saved: %1"
 msgstr "Non se puideron gardar as colas: %1"
 
-#: src/koei/saved_queues_page.py:191
+#: src/koei/saved_queues_page.py:205
 msgctxt "@action"
 msgid "Save queue…"
 msgstr "Gardar a cola…"
 
-#: src/koei/saved_queues_page.py:197
+#: src/koei/saved_queues_page.py:211
 msgctxt "@action"
 msgid "Replace queue"
 msgstr "Substituír a cola"
 
-#: src/koei/saved_queues_page.py:201
+#: src/koei/saved_queues_page.py:215
 msgctxt "@info:tooltip"
 msgid "Play this queue instead of the current one"
 msgstr "Reproducir esta cola en lugar da actual"
 
-#: src/koei/saved_queues_page.py:203
+#: src/koei/saved_queues_page.py:217
 msgctxt "@action"
 msgid "Add to queue"
 msgstr "Engadir á cola"
 
-#: src/koei/saved_queues_page.py:207
+#: src/koei/saved_queues_page.py:221
 msgctxt "@action"
 msgid "New folder…"
 msgstr "Cartafol novo…"
 
-#: src/koei/saved_queues_page.py:209
+#: src/koei/saved_queues_page.py:223
 msgctxt "@action"
 msgid "Rename…"
 msgstr "Cambiar o nome…"
 
-#: src/koei/saved_queues_page.py:210
+#: src/koei/saved_queues_page.py:224
 msgctxt "@title:menu"
 msgid "Move to folder"
 msgstr "Mover ao cartafol"
 
-#: src/koei/saved_queues_page.py:215
+#: src/koei/saved_queues_page.py:229
 msgctxt "@action"
 msgid "Delete"
 msgstr "Borrar"
 
-#: src/koei/saved_queues_page.py:252
+#: src/koei/saved_queues_page.py:266
 msgctxt "@info:status"
 msgid "Queue saved: %1"
 msgstr "Cola gardada: %1"
 
-#: src/koei/saved_queues_page.py:338
+#: src/koei/saved_queues_page.py:352
 msgctxt "@title:window"
 msgid "Rename"
 msgstr "Cambiar o nome"
 
-#: src/koei/saved_queues_page.py:353
+#: src/koei/saved_queues_page.py:367
 msgctxt "@info:status"
 msgid "There is already another “%1” there."
 msgstr "Xa hai outro elemento «%1» aí."
 
-#: src/koei/saved_queues_page.py:365
+#: src/koei/saved_queues_page.py:379
 msgctxt "@info %2 is the name of a folder"
 msgid "Delete the folder “%2” and the %1 queue that it has?"
 msgid_plural "Delete the folder “%2” and the %1 queues that it has?"
 msgstr[0] "Borrar o cartafol «%2» e a %1 cola que ten?"
 msgstr[1] "Borrar o cartafol «%2» e as %1 colas que ten?"
 
-#: src/koei/saved_queues_page.py:369
+#: src/koei/saved_queues_page.py:383
 msgctxt "@info"
 msgid "Delete “%1”?"
 msgstr "Borrar «%1»?"
 
-#: src/koei/saved_queues_page.py:371
+#: src/koei/saved_queues_page.py:385
 msgctxt "@title:window"
 msgid "Delete"
 msgstr "Borrar"
@@ -960,32 +960,27 @@ msgctxt "@info:tooltip"
 msgid "Copy"
 msgstr "Copiar"
 
-#: src/koei/song_panel.py:143 src/koei/song_panel.py:299
-msgctxt "@action:button"
-msgid "Edit"
-msgstr "Editar"
-
-#: src/koei/song_panel.py:147
+#: src/koei/song_panel.py:144
 msgctxt "@action:button"
 msgid "Language"
 msgstr "Idioma"
 
-#: src/koei/song_panel.py:160
+#: src/koei/song_panel.py:157
 msgctxt "@info:tooltip"
 msgid "Google receives the lyrics to translate them"
 msgstr "Google recibe a letra para traducila"
 
-#: src/koei/song_panel.py:161
+#: src/koei/song_panel.py:158
 msgctxt "@action:inmenu"
 msgid "Romanize"
 msgstr "Romanizar"
 
-#: src/koei/song_panel.py:163
+#: src/koei/song_panel.py:160
 msgctxt "@info:tooltip"
 msgid "Show Japanese and Korean lyrics in Latin letters"
 msgstr "Mostrar as letras en xaponés e coreano co alfabeto latino"
 
-#: src/koei/song_panel.py:173
+#: src/koei/song_panel.py:172
 msgctxt "@action:button"
 msgid "Search…"
 msgstr "Buscar…"
@@ -995,37 +990,42 @@ msgctxt "@info:tooltip"
 msgid "Look for this song under another name"
 msgstr "Buscar esta canción con outro nome"
 
-#: src/koei/song_panel.py:301
+#: src/koei/song_panel.py:179 src/koei/song_panel.py:304
+msgctxt "@action:button"
+msgid "Edit"
+msgstr "Editar"
+
+#: src/koei/song_panel.py:306
 msgctxt "@action:button"
 msgid "Create"
 msgstr "Crear"
 
-#: src/koei/song_panel.py:307
+#: src/koei/song_panel.py:312
 msgctxt "@info:status"
 msgid "Translating…"
 msgstr "Traducindo…"
 
-#: src/koei/song_panel.py:309
+#: src/koei/song_panel.py:314
 msgctxt "@info"
 msgid "From %1"
 msgstr "De %1"
 
-#: src/koei/song_panel.py:320
+#: src/koei/song_panel.py:325
 msgctxt "@info"
 msgid "Nothing is playing."
 msgstr "Non soa nada."
 
-#: src/koei/song_panel.py:324
+#: src/koei/song_panel.py:329
 msgctxt "@info"
 msgid "Searching for the lyrics…"
 msgstr "Buscando a letra…"
 
-#: src/koei/song_panel.py:326
+#: src/koei/song_panel.py:331
 msgctxt "@info"
 msgid "No lyrics."
 msgstr "Sen letra."
 
-#: src/koei/song_panel.py:340
+#: src/koei/song_panel.py:354
 msgctxt "@action:inmenu %1 is a language, in itself"
 msgid "Translate (%1)"
 msgstr "Traducir (%1)"

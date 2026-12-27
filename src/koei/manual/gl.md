@@ -124,9 +124,6 @@ letras en Internet** nas preferencias.
 As letras con tempos seguen a canción. Preme nunha liña para ir a ese momento. Se
 as desprazas, deixan de seguir a canción durante 5 segundos.
 
-- **Editar** cambia a letra e gárdaa para ese título, artista e álbum. As liñas
-  poden comezar co seu tempo, como `[01:23.45]`. Borra todo o texto para volver á
-  letra dos servizos.
 - **Idioma** mostra a letra no teu idioma, e ao premelo outra vez volve a orixinal.
   A tradución faina Google, que recibe a letra; non se envía nada ata que o
   activas, e entón tradúcese cada canción ata que o desactives. O idioma é o de
@@ -135,6 +132,10 @@ as desprazas, deixan de seguir a canción durante 5 segundos.
   caracteres xaponeses teñen varias lecturas, así que pode haber erros.
 - **Buscar…** atopa unha canción que ten outro nome neses servizos. A que
   escollas lémbrase para esa canción ata que premas **Esquecer a escolla**.
+- **Editar**, na lista dese botón, cambia a letra e gárdaa para ese título,
+  artista e álbum. As liñas poden comezar co seu tempo, como `[01:23.45]`. Borra
+  todo o texto para volver á letra dos servizos. Sen a busca de letras en
+  Internet, o botón é este.
 
 ## Historial
 
