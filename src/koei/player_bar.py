@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from .constants import REPEAT_ALL, REPEAT_NONE, REPEAT_ONE
-from .i18n import i18n
+from .i18n import i18nc
 from .utils import format_time, join_details
 from .widgets import ElidedLabel, SeekSlider
 
@@ -76,23 +76,37 @@ class PlayerControls(QWidget):
 
         icons = QStyle.StandardPixmap
         self.shuffle_button = self._button(
-            "media-playlist-shuffle", None, i18n("Shuffle"), "⤮")
+            "media-playlist-shuffle",
+            None,
+            i18nc("@info:tooltip", "Shuffle"),
+            "⤮",
+        )
         self.shuffle_button.setCheckable(True)
         self.shuffle_button.clicked.connect(
             lambda checked: backend.command("shuffle", checked))
         self.previous_button = self._button(
             "media-skip-backward", icons.SP_MediaSkipBackward,
-            i18n("Previous"))
+            i18nc("@info:tooltip", "Previous"))
         self.previous_button.clicked.connect(
             lambda: backend.command("previous"))
         self.play_button = self._button(
-            "media-playback-start", icons.SP_MediaPlay, i18n("Play"))
+            "media-playback-start",
+            icons.SP_MediaPlay,
+            i18nc("@info:tooltip", "Play"),
+        )
         self.play_button.clicked.connect(backend.toggle)
         self.next_button = self._button(
-            "media-skip-forward", icons.SP_MediaSkipForward, i18n("Next"))
+            "media-skip-forward",
+            icons.SP_MediaSkipForward,
+            i18nc("@info:tooltip", "Next"),
+        )
         self.next_button.clicked.connect(lambda: backend.command("next"))
         self.repeat_button = self._button(
-            "media-playlist-repeat", None, i18n("Repeat"), "⟳")
+            "media-playlist-repeat",
+            None,
+            i18nc("@info:tooltip", "Repeat"),
+            "⟳",
+        )
         self.repeat_button.setCheckable(True)
         self.repeat_button.clicked.connect(self._cycle_repeat)
 
@@ -105,11 +119,15 @@ class PlayerControls(QWidget):
         self.volume = SeekSlider(Qt.Orientation.Horizontal)
         self.volume.setRange(0, 100)
         self.volume.setValue(volume)
-        self.volume.setToolTip(i18n("Volume"))
+        self.volume.setToolTip(i18nc("@info:tooltip", "Volume"))
         self.volume.valueChanged.connect(self._on_volume)
 
         self.panel_button = self._button(
-            "view-media-lyrics", None, i18n("Show the song panel"), "♪")
+            "view-media-lyrics",
+            None,
+            i18nc("@info:tooltip", "Show the song panel"),
+            "♪",
+        )
         self.panel_button.setCheckable(True)
         self.panel_button.clicked.connect(self.panel_toggled)
 
@@ -152,16 +170,19 @@ class PlayerControls(QWidget):
             self.style().standardIcon(
                 icons.SP_MediaPause if playing else icons.SP_MediaPlay)))
         self.play_button.setToolTip(
-            i18n("Pause") if playing else i18n("Play"))
+            i18nc("@info:tooltip", "Pause")
+            if playing
+            else i18nc("@info:tooltip", "Play")
+        )
 
         self.shuffle_button.setChecked(state["shuffle"])
         self.repeat = state["repeat"]
         self.repeat_button.setChecked(self.repeat != REPEAT_NONE)
         self.repeat_button.setToolTip({
-            REPEAT_NONE: i18n("Repeat: off"),
-            REPEAT_ONE: i18n("Repeat: one song"),
-            REPEAT_ALL: i18n("Repeat: all"),
-        }.get(self.repeat, i18n("Repeat")))
+            REPEAT_NONE: i18nc("@info:tooltip", "Repeat: off"),
+            REPEAT_ONE: i18nc("@info:tooltip", "Repeat: one song"),
+            REPEAT_ALL: i18nc("@info:tooltip", "Repeat: all"),
+        }.get(self.repeat, i18nc("@info:tooltip", "Repeat")))
         self.repeat_button.setToolButtonStyle(
             Qt.ToolButtonStyle.ToolButtonTextBesideIcon
             if self.repeat == REPEAT_ONE

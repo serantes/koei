@@ -18,4 +18,4 @@ First version.
 - Desktop controls through MPRIS.
 - Icon in the system tray, where the window can be hidden.
 - Splash screen while the player loads.
-- Interface in English and Spanish.
+- Interface and manual in English, Spanish and Galician.

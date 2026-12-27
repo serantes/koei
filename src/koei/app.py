@@ -13,6 +13,7 @@ from . import __version__
 from .backend import Backend
 from .chromium import WIDEVINE_LIBRARY, configure_chromium, find_widevine
 from .constants import APP_NAME, APP_TITLE
+from .i18n import i18nc
 from .main_window import MainWindow
 from .splash import SplashScreen
 
@@ -35,19 +36,44 @@ def parse_args(argv=None):
     """Return the command line options."""
     parser = argparse.ArgumentParser(
         prog=APP_NAME,
-        description="Desktop player for Apple Music subscribers on Linux.")
+        description=i18nc(
+            "@info:shell",
+            "Desktop player for Apple Music subscribers on Linux.",
+        ),
+    )
     parser.add_argument(
-        "--widevine-path", default="",
-        help=f"path to {WIDEVINE_LIBRARY} (default: search for it)")
+        "--widevine-path",
+        default="",
+        help=i18nc(
+            "@info:shell",
+            "path to %1 (default: search for it)",
+            WIDEVINE_LIBRARY,
+        ),
+    )
     parser.add_argument(
-        "--url", default=DEFAULT_URL,
-        help="address of the web player (default: %(default)s)")
+        "--url",
+        default=DEFAULT_URL,
+        help=i18nc(
+            "@info:shell",
+            "address of the web player (default: %1)",
+            DEFAULT_URL,
+        ),
+    )
     parser.add_argument(
-        "--user-agent", default="",
-        help="browser identification sent to the site (default: Qt's own)")
+        "--user-agent",
+        default="",
+        help=i18nc(
+            "@info:shell",
+            "browser identification sent to the site (default: Qt's own)",
+        ),
+    )
     parser.add_argument(
-        "--debug", action="store_true",
-        help="print the messages and requests of the web player")
+        "--debug",
+        action="store_true",
+        help=i18nc(
+            "@info:shell", "print the messages and requests of the web player"
+        ),
+    )
     parser.add_argument(
         "--version", action="version", version=f"%(prog)s {__version__}")
     return parser.parse_args(argv)

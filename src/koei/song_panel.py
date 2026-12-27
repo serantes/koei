@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from .discs import shown_disc
-from .i18n import i18n
+from .i18n import i18nc
 from .lyrics_widgets import (
     LyricsEditor,
     LyricsView,
@@ -48,16 +48,16 @@ def format_date(text):
 def song_details(item):
     """Return the labels and values of what is known about a song."""
     rows = (
-        (i18n("Title"), item["title"]),
-        (i18n("Artist"), item["artist"]),
-        (i18n("Album"), item["album"]),
-        (i18n("Album artist"), item.get("albumArtist")),
-        (i18n("Disc"), shown_disc(item)),
-        (i18n("Track"), item.get("track")),
-        (i18n("Genre"), ", ".join(item.get("genres", []))),
-        (i18n("Date"), format_date(item.get("released", ""))),
-        (i18n("Composer"), item.get("composer")),
-        (i18n("Length"),
+        (i18nc("@label", "Title"), item["title"]),
+        (i18nc("@label", "Artist"), item["artist"]),
+        (i18nc("@label", "Album"), item["album"]),
+        (i18nc("@label", "Album artist"), item.get("albumArtist")),
+        (i18nc("@label", "Disc"), shown_disc(item)),
+        (i18nc("@label", "Track"), item.get("track")),
+        (i18nc("@label", "Genre"), ", ".join(item.get("genres", []))),
+        (i18nc("@label", "Date"), format_date(item.get("released", ""))),
+        (i18nc("@label", "Composer"), item.get("composer")),
+        (i18nc("@label", "Length"),
          format_time(item["duration"]) if item["duration"] else ""),
         ("ISRC", item.get("isrc")))
     return [(label, str(value)) for label, value in rows if value]
@@ -72,7 +72,9 @@ class SongControls(PlayerControls):
         super().__init__(backend, artwork, volume, parent)
         for label in (self.title, self.subtitle):
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.panel_button.setToolTip(i18n("Hide the song panel"))
+        self.panel_button.setToolTip(
+            i18nc("@info:tooltip", "Hide the song panel")
+        )
         times = QHBoxLayout()
         times.addWidget(self.elapsed)
         times.addStretch()
@@ -119,25 +121,40 @@ class SongPanel(QWidget):
         self.tabs = QTabBar()
         self.tabs.setExpanding(True)
         self.tabs.setDrawBase(False)
-        self.tabs.addTab(QIcon.fromTheme("documentinfo"), i18n("Details"))
         self.tabs.addTab(
-            QIcon.fromTheme("view-media-lyrics"), i18n("Lyrics"))
-        self.copy_button = self._button("edit-copy", i18n("Copy"))
+            QIcon.fromTheme("documentinfo"), i18nc("@title:tab", "Details")
+        )
+        self.tabs.addTab(
+            QIcon.fromTheme("view-media-lyrics"), i18nc("@title:tab", "Lyrics")
+        )
+        self.copy_button = self._button(
+            "edit-copy", i18nc("@action:button", "Copy")
+        )
         if not self.copy_button.icon().isNull():
             self.copy_button.setToolButtonStyle(
                 Qt.ToolButtonStyle.ToolButtonIconOnly)
-        self.copy_button.setToolTip(i18n("Copy"))
+        self.copy_button.setToolTip(i18nc("@info:tooltip", "Copy"))
         self.copy_button.clicked.connect(self._copy)
 
-        self.edit_button = self._button("document-edit", i18n("Edit"))
-        self.romanize_button = self._button("draw-text", i18n("Romanize"))
+        self.edit_button = self._button(
+            "document-edit", i18nc("@action:button", "Edit")
+        )
+        self.romanize_button = self._button(
+            "draw-text", i18nc("@action:button", "Romanize")
+        )
         self.romanize_button.setCheckable(True)
         self.romanize_button.setToolTip(
-            i18n("Show Japanese and Korean lyrics in Latin letters"))
+            i18nc(
+                "@info:tooltip",
+                "Show Japanese and Korean lyrics in Latin letters",
+            )
+        )
         self.romanize_button.clicked.connect(lyrics.set_romanized)
-        self.search_button = self._button("edit-find", i18n("Search…"))
+        self.search_button = self._button(
+            "edit-find", i18nc("@action:button", "Search…")
+        )
         self.search_button.setToolTip(
-            i18n("Look for this song under another name"))
+            i18nc("@info:tooltip", "Look for this song under another name"))
         self.source = ElidedLabel()
         self.source.setAlignment(
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
@@ -259,28 +276,31 @@ class SongPanel(QWidget):
         state = self.lyrics
         has_song = state.song is not None
         self.edit_button.setEnabled(has_song)
-        self.edit_button.setText(i18n("Edit") if state.text or not has_song
-                                 else i18n("Create"))
+        self.edit_button.setText(
+            i18nc("@action:button", "Edit")
+            if state.text or not has_song
+            else i18nc("@action:button", "Create")
+        )
         self.romanize_button.setEnabled(state.can_romanize)
         self.romanize_button.setChecked(
             state.romanized and state.can_romanize)
         self.search_button.setVisible(state.online)
         self.search_button.setEnabled(has_song)
         self.source.set_full_text(
-            i18n("From %1", state.source) if state.source else "")
+            i18nc("@info", "From %1", state.source) if state.source else "")
         show_error(self.error, state.store_error)
         self.view.set_lyrics(state.lyrics.lines, bool(state.lyrics.times))
         self.view.set_line(state.line)
         self.view.setVisible(bool(state.lyrics.lines))
         self.message.setVisible(not state.lyrics.lines)
         if not has_song:
-            text = i18n("Nothing is playing.")
+            text = i18nc("@info", "Nothing is playing.")
         elif state.search_error:
-            text = i18n("The search failed: %1", state.search_error)
+            text = i18nc("@info", "The search failed: %1", state.search_error)
         elif state.searching:
-            text = i18n("Searching for the lyrics…")
+            text = i18nc("@info", "Searching for the lyrics…")
         else:
-            text = i18n("No lyrics.")
+            text = i18nc("@info", "No lyrics.")
         self.message.setText(text)
         self._update_copy()
 

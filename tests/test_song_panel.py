@@ -195,7 +195,7 @@ def test_queue_summary(window, backend):
         make_item(number, duration=1900.5) for number in range(2)]})
     assert window.queue_summary.isHidden()
     window.go_to_section("queue")
-    assert window.queue_summary.text() == "Songs: 2 · Duration: 1:03:21"
+    assert window.queue_summary.text() == "2 songs · Duration: 1:03:21"
     window.go_to_section("songs")
     assert window.queue_summary.isHidden()
 

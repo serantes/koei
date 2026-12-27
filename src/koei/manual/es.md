@@ -1,0 +1,201 @@
+# Manual de Koei
+
+Koei es un reproductor de escritorio para suscriptores de Apple Music en Linux.
+De la reproducción se encarga el reproductor web oficial de Apple Music, que
+funciona en una página oculta: inicias sesión en la web de Apple, y Koei nunca ve
+ni guarda tu contraseña.
+
+Koei es un proyecto independiente. No está afiliado a Apple Inc. ni autorizado o
+respaldado por ella. Necesitas tu propia suscripción a Apple Music.
+
+## Primeros pasos
+
+1. Abre Koei desde el menú de aplicaciones o con la orden `koei`.
+2. Pulsa **Iniciar sesión** e inicia sesión en la página que se abre. Después se
+   cierra sola. No admite claves de acceso (*passkeys*), así que Apple te pide la
+   contraseña.
+3. Elige una sección en la barra lateral o busca algo.
+4. Haz doble clic en una canción. Se añade a la cola y, si estaba vacía, empieza
+   a sonar.
+
+Sin iniciar sesión puedes buscar, pero solo suenan avances de las canciones.
+
+Para cerrar la sesión, pulsa **Web de Apple** y hazlo allí.
+
+## La ventana
+
+- Arriba están el campo de búsqueda y sus opciones.
+- A la izquierda está la barra lateral, con **Artistas**, **Álbumes**,
+  **Canciones** y **Listas** de tu biblioteca, **Historial**, **Añadido
+  recientemente** y **Cola**.
+- En el centro está la lista de la sección o de la búsqueda. Haz doble clic en un
+  artista para ver sus álbumes y sencillos, primero los más recientes, y en un
+  álbum o lista para ver sus canciones. El botón con una flecha vuelve atrás.
+- A la derecha está el panel de la canción.
+
+La canción que suena aparece resaltada en las listas.
+
+## Buscar
+
+Una búsqueda encuentra el tipo de elementos de la sección elegida en la barra
+lateral. La lista que hay junto al campo de búsqueda lo cambia, y la otra elige
+entre el catálogo de Apple Music y **Mi biblioteca**.
+
+| Tipo | Qué encuentra |
+|---|---|
+| **Canciones**, **Álbumes** | Los que tienen todas las palabras en el título. Puedes añadir el artista, como en `radiohead creep`, pero el artista solo no encuentra todas sus canciones. |
+| **Artista del álbum** | Los álbumes de un artista |
+| **Artistas**, **Listas** | Lo que encuentra Apple Music |
+
+No importan las mayúsculas ni los acentos. La flecha del campo de búsqueda
+muestra las búsquedas anteriores, y el botón que hay al lado las borra.
+
+## Cola
+
+### Añadir música
+
+Haz doble clic en una canción para añadirla al final de la cola. Para añadir un
+álbum, una lista o un artista, o para elegir el sitio, haz clic derecho en él o
+usa el menú **Cola**:
+
+- **Añadir a la cola** lo pone al final.
+- **Reproducir a continuación** lo pone justo después de la canción actual.
+
+Un artista añade todos sus álbumes y sencillos, y las dos opciones te dejan
+elegir si va primero lo más antiguo o lo más reciente.
+
+### Cambiar la cola
+
+Abre **Cola** en la barra lateral. Haz doble clic en una canción para que suene.
+
+- Arrastra las canciones para moverlas, o usa el menú del clic derecho o el menú
+  **Cola**.
+- Selecciona varias canciones con Ctrl o Mayús.
+- Las acciones de los álbumes mueven o quitan todas las canciones del álbum que
+  estén seguidas.
+- **Vaciar la cola** lo quita todo.
+
+Cada canción muestra su artista, su álbum con el año, su pista y, si el álbum
+tiene varios, su disco. Encima de la lista están el número de canciones y su
+duración total.
+
+### La próxima vez
+
+Al cerrarse, Koei guarda la cola, y la próxima vez sigue desde el mismo punto. Si
+la música estaba en pausa, espera a que pulses reproducir. Puedes cambiarlo en
+las preferencias.
+
+## Panel de la canción
+
+El panel tiene dos pestañas:
+
+- **Detalles**: la carátula, el progreso, el volumen, los controles y los datos
+  de la canción.
+- **Letra**: la letra de la canción.
+
+Ocúltalo o muéstralo con F9 o con el botón que hay junto a las pestañas. Cuando
+sus controles no están a la vista, aparece una barra con ellos en la parte de
+abajo.
+
+## Letras
+
+Koei busca las letras en [LRCLIB](https://lrclib.net) y
+[NetEase](https://music.163.com). Estos servicios reciben el título y el artista
+de las canciones que tocas mientras el panel está visible. Para evitarlo,
+desactiva **Buscar letras en Internet** en las preferencias.
+
+Las letras con tiempos siguen la canción. Pulsa en una línea para ir a ese
+momento. Si las desplazas, dejan de seguir la canción durante 5 segundos.
+
+- **Editar** cambia la letra y la guarda para ese título, artista y álbum. Las
+  líneas pueden empezar con su tiempo, como `[01:23.45]`. Borra todo el texto
+  para volver a la letra de los servicios.
+- **Romanizar** muestra el japonés y el coreano con el alfabeto latino. Muchos
+  caracteres japoneses tienen varias lecturas, así que puede haber errores.
+- **Buscar…** encuentra una canción que tiene otro nombre en esos servicios. La
+  que elijas se recuerda para esa canción hasta que pulses **Olvidar elección**.
+
+## Historial
+
+**Historial**, en la barra lateral, tiene las últimas canciones que has tocado.
+El menú **Historial** borra las canciones y las búsquedas.
+
+## Bandeja del sistema
+
+Minimiza la ventana para ocultarla en la bandeja del sistema; la música sigue
+sonando. Haz clic en el icono para mostrar u ocultar la ventana, o clic derecho
+para ver los controles.
+
+Al cerrar la ventana se cierra Koei, salvo que elijas en las preferencias que
+siga en la bandeja. En ese caso, sal desde el menú del icono o con Ctrl+Q.
+
+En Wayland, minimizar a la bandeja necesita KDE Plasma y dbus-python. Si no hay
+bandeja del sistema, la ventana se minimiza y se cierra como siempre.
+
+## Preferencias
+
+Ábrelas con **Preferencias > Configurar Koei…**
+
+| Opción | Qué hace |
+|---|---|
+| **Canciones tocadas que se recuerdan:** | Tamaño del historial. Con **Ninguna** no se guarda nada. |
+| **Búsquedas que se recuerdan:** | Lo mismo para las búsquedas |
+| **Buscar letras en Internet** | Usa los servicios de letras |
+| **Guardar la cola al cerrar** | Si está desactivada, Koei empieza con la cola vacía |
+| **Continuar donde lo dejaste** | Si está desactivada, la cola vuelve, pero la música no empieza sola |
+| **Seguir en la bandeja del sistema al cerrar la ventana** | Cerrar la ventana la oculta en vez de salir |
+
+## Idioma
+
+Koei está en inglés, español y gallego, y usa el idioma de tu escritorio. Para
+usar otro, ábrelo con la variable `LANGUAGE`, por ejemplo `LANGUAGE=gl koei`.
+
+## Atajos de teclado
+
+| Teclas | Acción |
+|---|---|
+| Ctrl+Espacio | Reproducir o pausar |
+| Ctrl+Izquierda, Ctrl+Derecha | Canción anterior o siguiente |
+| Ctrl+F | Buscar |
+| Alt+Izquierda | Volver atrás |
+| F9 | Mostrar u ocultar el panel de la canción |
+| Alt+Arriba, Alt+Abajo | Mover las canciones seleccionadas de la cola |
+| Alt+Mayús+Arriba, Alt+Mayús+Abajo | Mover el álbum en la cola |
+| Ctrl+Mayús+A | Seleccionar el álbum en la cola |
+| Supr, Mayús+Supr | Quitar de la cola las canciones seleccionadas, o el álbum |
+| F1 | Abrir este manual |
+| Ctrl+Q | Salir |
+
+Las teclas multimedia, los elementos gráficos del escritorio y `playerctl`
+también controlan Koei, mediante MPRIS. Hace falta dbus-python.
+
+## Opciones de la línea de órdenes
+
+| Opción | Descripción |
+|---|---|
+| `--widevine-path RUTA` | Ruta de `libwidevinecdm.so`, si no se encuentra |
+| `--url URL` | Dirección del reproductor web |
+| `--user-agent TEXTO` | Identificación del navegador que se envía a la web |
+| `--debug` | Muestra los mensajes y las peticiones del reproductor web |
+
+## Solución de problemas
+
+- *Dice que falta el módulo DRM Widevine*: instala Google Chrome, o reproduce
+  algo protegido en Firefox, o indica la ruta con `--widevine-path`.
+- *Dice que falta el códec AAC*: tu QtWebEngine se compiló sin códecs
+  propietarios. Busca otro paquete en tu distribución y comprueba que no estés
+  usando el PySide6 de PyPI.
+- *Solo suenan 30 segundos de cada canción*: no has iniciado sesión o la cuenta
+  no tiene suscripción.
+- *Otra cosa*: ejecuta `koei --debug`. Antes de compartir el resultado,
+  comprueba que no contenga datos personales.
+
+## Tus datos
+
+- `~/.local/share/koei`: la sesión web, en `web`, la cola, en `queue.json`, y las
+  letras y canciones que has guardado. Trátala como privada, porque mantiene tu
+  sesión iniciada.
+- `~/.config/koei`: las preferencias y el historial de canciones y búsquedas.
+- `~/.cache/koei`: las carátulas.
+
+Borra estas carpetas para empezar de cero.

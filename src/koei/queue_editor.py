@@ -6,7 +6,7 @@ from PySide6.QtCore import QObject, Qt
 from PySide6.QtGui import QAction, QIcon, QKeySequence
 
 from .constants import ARTIST_TYPES
-from .i18n import i18n
+from .i18n import i18nc
 
 
 def album_rows(items, row):
@@ -37,13 +37,36 @@ def enqueue_options(is_artist):
     """
     append, following = "media-playlist-append", "go-next"
     if not is_artist:
-        return [(i18n("Add to queue"), append, False, False),
-                (i18n("Play next"), following, True, False)]
+        return [
+            (i18nc("@action:inmenu", "Add to queue"), append, False, False),
+            (i18nc("@action:inmenu", "Play next"), following, True, False),
+        ]
     return [
-        (i18n("Add to queue, oldest first"), append, False, False),
-        (i18n("Add to queue, newest first"), append, False, True),
-        (i18n("Play next, oldest first"), following, True, False),
-        (i18n("Play next, newest first"), following, True, True)]
+        (
+            i18nc("@action:inmenu", "Add to queue, oldest first"),
+            append,
+            False,
+            False,
+        ),
+        (
+            i18nc("@action:inmenu", "Add to queue, newest first"),
+            append,
+            False,
+            True,
+        ),
+        (
+            i18nc("@action:inmenu", "Play next, oldest first"),
+            following,
+            True,
+            False,
+        ),
+        (
+            i18nc("@action:inmenu", "Play next, newest first"),
+            following,
+            True,
+            True,
+        ),
+    ]
 
 
 class QueueEditor(QObject):
@@ -56,22 +79,54 @@ class QueueEditor(QObject):
         self.active = False
         self.pending_rows = None
         self.actions = [
-            self._action(i18n("Play next"), self._play_next, "go-next"),
-            self._action(i18n("Move songs up"), lambda: self._move_songs(-1),
-                         "go-up", "Alt+Up"),
-            self._action(i18n("Move songs down"), lambda: self._move_songs(1),
-                         "go-down", "Alt+Down"),
-            self._action(i18n("Remove songs"), self._remove_songs,
-                         "list-remove", "Del"),
+            self._action(
+                i18nc("@action:inmenu", "Play next"),
+                self._play_next,
+                "go-next",
+            ),
+            self._action(
+                i18nc("@action:inmenu", "Move songs up"),
+                lambda: self._move_songs(-1),
+                "go-up",
+                "Alt+Up",
+            ),
+            self._action(
+                i18nc("@action:inmenu", "Move songs down"),
+                lambda: self._move_songs(1),
+                "go-down",
+                "Alt+Down",
+            ),
+            self._action(
+                i18nc("@action:inmenu", "Remove songs"),
+                self._remove_songs,
+                "list-remove",
+                "Del",
+            ),
             None,
-            self._action(i18n("Select album"), self._select_album,
-                         "edit-select-all", "Ctrl+Shift+A"),
-            self._action(i18n("Move album up"), lambda: self._move_album(-1),
-                         "go-up", "Alt+Shift+Up"),
-            self._action(i18n("Move album down"), lambda: self._move_album(1),
-                         "go-down", "Alt+Shift+Down"),
-            self._action(i18n("Remove album"), self._remove_album,
-                         "list-remove", "Shift+Del"),
+            self._action(
+                i18nc("@action:inmenu", "Select album"),
+                self._select_album,
+                "edit-select-all",
+                "Ctrl+Shift+A",
+            ),
+            self._action(
+                i18nc("@action:inmenu", "Move album up"),
+                lambda: self._move_album(-1),
+                "go-up",
+                "Alt+Shift+Up",
+            ),
+            self._action(
+                i18nc("@action:inmenu", "Move album down"),
+                lambda: self._move_album(1),
+                "go-down",
+                "Alt+Shift+Down",
+            ),
+            self._action(
+                i18nc("@action:inmenu", "Remove album"),
+                self._remove_album,
+                "list-remove",
+                "Shift+Del",
+            ),
         ]
         # Those of the artists are only visible if one is selected.
         self.add_actions = {
@@ -80,7 +135,10 @@ class QueueEditor(QObject):
                 for text, icon, *how in enqueue_options(is_artist)]
             for is_artist in (False, True)}
         self.clear_action = self._action(
-            i18n("Clear queue"), self._clear, "edit-clear-all")
+            i18nc("@action:inmenu", "Clear queue"),
+            self._clear,
+            "edit-clear-all",
+        )
         view.rows_dropped.connect(self._move)
         view.selectionModel().selectionChanged.connect(self._update_actions)
         view.model().modelReset.connect(self._update_actions)

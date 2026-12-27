@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .i18n import i18n
+from .i18n import i18nc
 from .utils import format_time
 from .widgets import ElidedLabel
 
@@ -224,18 +224,23 @@ class LyricsEditor(QWidget):
         self.song = None
         self.title = ElidedLabel()
         save_button = QPushButton(
-            QIcon.fromTheme("document-save"), i18n("Save"))
+            QIcon.fromTheme("document-save"), i18nc("@action:button", "Save"))
         save_button.clicked.connect(self.save)
         cancel_button = QPushButton(
-            QIcon.fromTheme("dialog-cancel"), i18n("Cancel"))
+            QIcon.fromTheme("dialog-cancel"), i18nc("@action:button", "Cancel")
+        )
         cancel_button.clicked.connect(self.closed)
         self.error = error_label()
         self.edit = QPlainTextEdit()
         self.edit.setTabChangesFocus(True)
-        self.edit.setPlaceholderText(i18n(
-            "Write or paste the lyrics here. Lines that start with their "
-            "time, such as [01:23.45], follow the song.\n\nIf there is no "
-            "text, the lyrics are searched for again."))
+        self.edit.setPlaceholderText(
+            i18nc(
+                "@info:placeholder",
+                "Write or paste the lyrics here. Lines that start with their "
+                "time, such as [01:23.45], follow the song.\n\nIf there is no "
+                "text, the lyrics are searched for again.",
+            )
+        )
         buttons = QHBoxLayout()
         buttons.addWidget(self.title, 1)
         buttons.addWidget(save_button)
@@ -261,7 +266,9 @@ class LyricsEditor(QWidget):
         error = self.lyrics.save(self.song, self.edit.toPlainText())
         if error:
             show_error(
-                self.error, i18n("The lyrics could not be saved: %1", error))
+                self.error,
+                i18nc("@info", "The lyrics could not be saved: %1", error),
+            )
         else:
             self.closed.emit()
 
@@ -286,24 +293,37 @@ class SongPicker(QWidget):
         self.search_id = 0
         self.title = ElidedLabel()
         cancel_button = QPushButton(
-            QIcon.fromTheme("dialog-cancel"), i18n("Cancel"))
+            QIcon.fromTheme("dialog-cancel"), i18nc("@action:button", "Cancel")
+        )
         cancel_button.clicked.connect(self.closed)
         self.words = QLineEdit()
-        self.words.setPlaceholderText(i18n("Artist and title"))
+        self.words.setPlaceholderText(
+            i18nc("@info:placeholder", "Artist and title")
+        )
         self.words.returnPressed.connect(self.search)
         search_button = QPushButton(
-            QIcon.fromTheme("edit-find"), i18n("Search"))
+            QIcon.fromTheme("edit-find"), i18nc("@action:button", "Search"))
         search_button.clicked.connect(self.search)
-        self.note = QLabel(i18n(
-            "The lyrics that you have saved for this song are shown instead "
-            "of the ones that you choose here. To remove them, press Edit "
-            "and delete the text."))
+        self.note = QLabel(
+            i18nc(
+                "@info",
+                "The lyrics that you have saved for this song are shown "
+                "instead of the ones that you choose here. To remove them, "
+                "press Edit and delete the text.",
+            )
+        )
         self.note.setWordWrap(True)
         self.error = error_label()
         self.list = QTreeWidget()
-        self.list.setHeaderLabels([
-            i18n("Artist"), i18n("Title"), i18n("Length"), i18n("Lyrics"),
-            i18n("Server")])
+        self.list.setHeaderLabels(
+            [
+                i18nc("@title:column", "Artist"),
+                i18nc("@title:column", "Title"),
+                i18nc("@title:column", "Length"),
+                i18nc("@title:column", "Lyrics"),
+                i18nc("@title:column", "Server"),
+            ]
+        )
         self.list.setRootIsDecorated(False)
         header = self.list.header()
         header.setStretchLastSection(False)
@@ -316,9 +336,12 @@ class SongPicker(QWidget):
         self.status = QLabel()
         self.status.setWordWrap(True)
         self.forget_button = QPushButton(
-            QIcon.fromTheme("edit-undo"), i18n("Forget choice"))
+            QIcon.fromTheme("edit-undo"),
+            i18nc("@action:button", "Forget choice"),
+        )
         self.forget_button.setToolTip(
-            i18n("Search for the song by its own name again"))
+            i18nc("@info:tooltip", "Search for the song by its own name again")
+        )
         self.forget_button.clicked.connect(lambda: self._save(None))
 
         top = QHBoxLayout()
@@ -344,7 +367,7 @@ class SongPicker(QWidget):
         self.song = self.lyrics.song
         choice = self.lyrics.choice
         self.title.set_full_text(
-            i18n("Choose the song for “%1”", self.song["title"]))
+            i18nc("@title", "Choose the song for “%1”", self.song["title"]))
         self.note.setVisible(bool(self.lyrics.saved_text))
         self.forget_button.setVisible(bool(choice))
         artist, title = (
@@ -363,7 +386,9 @@ class SongPicker(QWidget):
         self.list.clear()
         self.songs = []
         show_error(self.error, "")
-        self.status.setText(i18n("Searching…") if words else "")
+        self.status.setText(
+            i18nc("@info:status", "Searching…") if words else ""
+        )
         if not words:
             return
 
@@ -373,7 +398,9 @@ class SongPicker(QWidget):
             self.songs, errors = result or ([], [])
             error = error or "; ".join(errors)
             if error:
-                show_error(self.error, i18n("The search failed: %1", error))
+                show_error(
+                    self.error, i18nc("@info", "The search failed: %1", error)
+                )
             self._show_songs()
 
         self.lyrics.search_songs(words, on_songs)
@@ -382,8 +409,11 @@ class SongPicker(QWidget):
         chosen = self.lyrics.choice or {}
         for song in self.songs:
             length = format_time(song["length"]) if song["length"] else ""
-            contents = {True: i18n("Synchronized"), False: i18n("Plain"),
-                        None: "?"}[song["synced"]]
+            contents = {
+                True: i18nc("@item kind of lyrics", "Synchronized"),
+                False: i18nc("@item kind of lyrics", "Plain"),
+                None: "?",
+            }[song["synced"]]
             row = QTreeWidgetItem([
                 song["artist"], song["title"], length, contents,
                 song["source_name"]])
@@ -399,9 +429,14 @@ class SongPicker(QWidget):
                 row.setFont(column, font)
             self.list.addTopLevelItem(row)
         self.status.setText(
-            i18n("Click on the song to use it from now on.") if self.songs
-            else i18n("No songs found. Try with fewer words, or with the "
-                      "title in its original language."))
+            i18nc("@info:status", "Click on the song to use it from now on.")
+            if self.songs
+            else i18nc(
+                "@info:status",
+                "No songs found. Try with fewer words, or with the "
+                "title in its original language.",
+            )
+        )
 
     def _choose(self, row, _column):
         self._save(self.songs[self.list.indexOfTopLevelItem(row)])
@@ -410,7 +445,9 @@ class SongPicker(QWidget):
         error = self.lyrics.save_choice(self.song, choice)
         if error:
             show_error(
-                self.error, i18n("The choice could not be saved: %1", error))
+                self.error,
+                i18nc("@info", "The choice could not be saved: %1", error),
+            )
         else:
             self.search_id += 1
             self.closed.emit()

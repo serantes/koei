@@ -7,10 +7,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-find src -name '*.py' | sort | xgettext --files-from=- --language=Python \
-    --from-code=UTF-8 --keyword=i18n:1 --package-name=koei \
+# The keywords of KI18n.
+export XGETTEXT="xgettext --from-code=UTF-8 --add-comments=i18n: \
+    --package-name=koei \
     --msgid-bugs-address=https://github.com/serantes/koei/issues \
-    --output=po/koei.pot
+    -k -ki18n:1 -ki18nc:1c,2 -ki18np:1,2 -ki18ncp:1c,2,3"
+export podir=po
+bash Messages.sh
 
 for po in po/*/koei.po; do
     [ -e "$po" ] || continue

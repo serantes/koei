@@ -6,7 +6,7 @@ import time
 from PySide6.QtCore import QObject, QTimer, Signal
 
 from .constants import STATE_PLAYING
-from .i18n import i18n
+from .i18n import i18nc
 from .lyrics import online, romanizer, store
 from .lyrics.lmdb_database import DatabaseError
 from .lyrics.text import Lyrics, is_japanese_or_korean, parse
@@ -131,8 +131,9 @@ class SongLyrics(QObject):
             self.saved_text = store.load_lyrics(self.song) or ""
             self.choice = store.load_choice(self.song)
         except STORE_ERRORS as error:
-            self.store_error = i18n(
-                "The saved lyrics could not be read: %1", error)
+            self.store_error = i18nc(
+                "@info", "The saved lyrics could not be read: %1", error
+            )
 
     def _on_state(self, state):
         item = state["item"]
@@ -216,8 +217,9 @@ class SongLyrics(QObject):
                 if original is not self.original or not self.romanized:
                     return
                 if error:
-                    self.store_error = i18n(
-                        "The lyrics could not be romanized: %1", error)
+                    self.store_error = i18nc(
+                        "@info", "The lyrics could not be romanized: %1", error
+                    )
                 else:
                     self.lyrics = Lyrics(texts, original.times)
                 self.changed.emit()

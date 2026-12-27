@@ -5,7 +5,7 @@ import unicodedata
 
 from .constants import ALBUM_TYPES
 from .discs import shown_disc
-from .i18n import i18n
+from .i18n import i18nc
 
 
 def format_time(seconds):
@@ -39,8 +39,8 @@ def song_numbers(item):
     """
     disc, track = shown_disc(item), item.get("track")
     return " · ".join(filter(None, (
-        i18n("Disc %1", disc) if disc else "",
-        i18n("Track %1", f"{track:02}") if track else "")))
+        i18nc("@info number", "Disc %1", disc) if disc else "",
+        i18nc("@info number", "Track %1", f"{track:02}") if track else "")))
 
 
 def matches(term, text):

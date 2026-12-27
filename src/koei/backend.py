@@ -17,7 +17,7 @@ from PySide6.QtWebEngineCore import (
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from .constants import APP_NAME, APP_TITLE, STATES_PLAYING
-from .i18n import i18n
+from .i18n import i18nc
 
 REQUEST_TIMEOUT_MS = 20000
 
@@ -149,9 +149,12 @@ class Backend(QObject):
             "window.__player && window.__player.request("
             f"{request_id}, {json.dumps(path)}, {json.dumps(params)})")
         QTimer.singleShot(
-            REQUEST_TIMEOUT_MS, self,
+            REQUEST_TIMEOUT_MS,
+            self,
             lambda: self._finish(
-                request_id, {"error": i18n("The request timed out")}))
+                request_id, {"error": i18nc("@info", "The request timed out")}
+            ),
+        )
 
     def shutdown(self):
         """Destroy the pages before their profile, as Qt requires."""
@@ -178,13 +181,17 @@ class Backend(QObject):
             # The page was loaded again, so older requests get no reply.
             for request_id in list(self.pending):
                 self._finish(
-                    request_id, {"error": i18n("The page was reloaded")})
+                    request_id,
+                    {"error": i18nc("@info", "The page was reloaded")},
+                )
             self.ready.emit(data["authorized"])
         elif kind == "support":
             self.support_checked.emit(data)
         elif kind == "resumed":
             logger.warning("Playback stopped by itself; resuming: %s", data)
         elif kind == "stuck":
-            self.failed.emit(i18n("The playback cannot continue: %1", data))
+            self.failed.emit(
+                i18nc("@info", "The playback cannot continue: %1", data)
+            )
         elif kind == "error":
             self.failed.emit(data)

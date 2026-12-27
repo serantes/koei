@@ -43,7 +43,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 koei = ["images/*", "js/*.js", "locale/*/LC_MESSAGES/*.mo",
-        "lyrics/dictionary/*"]
+        "lyrics/dictionary/*", "manual/*.md"]
 
 [tool.setuptools.dynamic]
 version = { attr = "koei.__version__" }

@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
 )
 
 from .history import MAX_LIMIT
-from .i18n import i18n
+from .i18n import i18nc
 
 
 class SettingsDialog(QDialog):
@@ -19,33 +19,49 @@ class SettingsDialog(QDialog):
     def __init__(
             self, played, searches, lyrics, tray, session, parent=None):
         super().__init__(parent)
-        self.setWindowTitle(i18n("Settings"))
+        self.setWindowTitle(i18nc("@title:window", "Settings"))
         self.limits = {}
         form = QFormLayout()
         for history, label in (
-                (played, i18n("Played songs to remember:")),
-                (searches, i18n("Searches to remember:"))):
+                (played, i18nc("@label:spinbox", "Played songs to remember:")),
+                (searches, i18nc("@label:spinbox", "Searches to remember:"))):
             spin = QSpinBox()
             spin.setRange(0, MAX_LIMIT)
-            spin.setSpecialValueText(i18n("None"))
+            spin.setSpecialValueText(
+                i18nc("@item:inrange no songs or searches", "None")
+            )
             spin.setValue(history.limit)
             form.addRow(label, spin)
             self.limits[history] = spin
         self.lyrics = lyrics
-        self.online = QCheckBox(i18n("Search for lyrics on the Internet"))
-        self.online.setToolTip(i18n(
-            "LRCLIB and NetEase receive the title and the artist of the "
-            "songs that you play, while the song panel is visible."))
+        self.online = QCheckBox(
+            i18nc("@option:check", "Search for lyrics on the Internet")
+        )
+        self.online.setToolTip(
+            i18nc(
+                "@info:tooltip",
+                "LRCLIB and NetEase receive the title and the artist of the "
+                "songs that you play, while the song panel is visible.",
+            )
+        )
         self.online.setChecked(lyrics.online)
         form.addRow(self.online)
         self.session = session
-        self.keep_queue = QCheckBox(i18n("Save the queue when closing"))
+        self.keep_queue = QCheckBox(
+            i18nc("@option:check", "Save the queue when closing")
+        )
         self.keep_queue.setChecked(session.keep_queue)
         form.addRow(self.keep_queue)
-        self.resume = QCheckBox(i18n("Continue where you left off"))
-        self.resume.setToolTip(i18n(
-            "If the music was playing, it goes on when Koei starts. "
-            "Otherwise, it waits for you to press play."))
+        self.resume = QCheckBox(
+            i18nc("@option:check", "Continue where you left off")
+        )
+        self.resume.setToolTip(
+            i18nc(
+                "@info:tooltip",
+                "If the music was playing, it goes on when Koei starts. "
+                "Otherwise, it waits for you to press play.",
+            )
+        )
         self.resume.setChecked(session.resume)
         # Without the queue there is nothing to continue.
         self.resume.setEnabled(session.keep_queue)
@@ -53,10 +69,18 @@ class SettingsDialog(QDialog):
         form.addRow(self.resume)
         self.tray = tray
         self.close_to_tray = QCheckBox(
-            i18n("Stay in the system tray when the window is closed"))
-        self.close_to_tray.setToolTip(i18n(
-            "The music goes on. To quit, use the menu of the icon or "
-            "Ctrl+Q."))
+            i18nc(
+                "@option:check",
+                "Stay in the system tray when the window is closed",
+            )
+        )
+        self.close_to_tray.setToolTip(
+            i18nc(
+                "@info:tooltip",
+                "The music goes on. To quit, use the menu of the icon or "
+                "Ctrl+Q.",
+            )
+        )
         self.close_to_tray.setChecked(tray.close_to_tray)
         form.addRow(self.close_to_tray)
         buttons = QDialogButtonBox(

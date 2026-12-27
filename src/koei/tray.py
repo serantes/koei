@@ -4,7 +4,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
 from .constants import APP_NAME
-from .i18n import i18n
+from .i18n import i18nc
 
 CLOSE_SETTING = "closeToTray"
 
@@ -51,8 +51,10 @@ class TrayIcon(QSystemTrayIcon):
     def update_window(self):
         """Describe what the first action does to the window now."""
         self.toggle_action.setText(
-            i18n("Hide the window") if self.window.isVisible()
-            else i18n("Show the window"))
+            i18nc("@action:inmenu", "Hide the window")
+            if self.window.isVisible()
+            else i18nc("@action:inmenu", "Show the window")
+        )
 
     def _on_activated(self, reason):
         if reason != QSystemTrayIcon.ActivationReason.Trigger:

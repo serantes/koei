@@ -26,7 +26,7 @@ sign in on Apple's website, and Koei never sees or stores your password.
 - Media keys, desktop widgets and `playerctl`, through
   [MPRIS](https://specifications.freedesktop.org/mpris-spec/latest/).
 - Icon in the system tray, to keep the music without the window.
-- Interface in English and Spanish.
+- Interface and manual in English, Spanish and Galician.
 
 ## Requirements
 
@@ -61,117 +61,16 @@ To update, run `git pull` and `./install.sh` again. To remove it, run
 ## Usage
 
 Start Koei from the menu or with `koei`. The first time, press **Sign in** and
-sign in on the page that opens; it closes by itself afterwards. Passkeys are
-not supported, so Apple asks for your password. To sign out, press **Apple
-website** and do it there.
+sign in on the page that opens; it closes by itself afterwards. Double-click a
+song to play it.
 
-A search looks for the kind of items of the section that is selected in the
-sidebar: artists in **Artists**, albums in **Albums**, and so on. The list next
-to the search field changes it.
+The manual explains everything else: searches, queue, lyrics, settings, keyboard
+shortcuts, troubleshooting and where your data is. It is also in the **Help**
+menu, in the language of your desktop.
 
-Searches for songs and albums look at the title. You can add the artist, as in
-`radiohead creep`, but the artist alone does not find all their songs. Searches
-for album artists look only at the artist of the album. All the words must be
-there, but case and accents do not matter.
-
-Double-click an artist to see its albums and singles, the newest first; an
-album or playlist, to see its songs; and a song, to add it to the end of the
-queue. If the queue was empty, it starts to play.
-
-Right-click anything to add it to the queue, at the end or right after the
-current song. An artist adds all its albums and singles; choose whether the
-oldest or the newest go first.
-
-In **Queue**, double-click a song to play it. Drag songs to move them, or use
-the right-click menu or the **Queue** menu, which also move or remove whole
-albums. Select several songs with Ctrl or Shift. The **Queue** menu can also add
-the selected item of the other lists, and clear the queue.
-
-When Koei is closed it saves the queue, and the next time it goes on from the
-same point. If the music was paused, it waits for you to press play. In
-**Settings > Configure Koei**, turn off **Continue where you left off** to always
-wait, or **Save the queue when closing** to start with an empty queue.
-
-The panel on the right has two tabs: **Details**, with the cover, the controls and
-the details of the current song, and **Lyrics**. Hide it with F9 or with the
-button next to the tabs. When its controls are not visible, there is a bar with
-them at the bottom.
-
-### System tray
-
-Minimize the window to hide it in the system tray; the music goes on. Click the
-icon to show or hide the window, or right-click it for the controls.
-
-Closing the window quits Koei. To hide it in the tray instead, turn on **Stay in
-the system tray when the window is closed** in **Settings > Configure Koei**;
-then quit from the menu of the icon or with Ctrl+Q. On Wayland, minimizing to
-the tray needs KDE Plasma and dbus-python. Without a system tray, the window is
-minimized and closed as usual.
-
-### Lyrics
-
-Koei searches for the lyrics in [LRCLIB](https://lrclib.net) and
-[NetEase](https://music.163.com). **These services receive the title and the
-artist of the songs that you play** while the panel is visible. To avoid it,
-turn off **Search for lyrics on the Internet** in **Settings > Configure Koei**.
-
-- Lyrics with times follow the song. Click on a line to go to that moment. If
-  you scroll them, they stop following the song for 5 seconds.
-- **Edit** changes the lyrics and saves them for that title, artist and album.
-  Lines can start with their time, such as `[01:23.45]`. Delete all the text to
-  go back to the lyrics of the services.
-- **Romanize** shows Japanese and Korean in Latin letters. Many Japanese
-  characters have several readings, so there may be mistakes.
-- **Search…** finds a song that has another name in those services. The title
-  and artist that you choose are kept for that song.
-
-### Histories
-
-The arrow of the search field shows the previous searches, and **History** in
-the sidebar, the songs played. Each has a button that clears it. Both keep 25
-items; to change it, or to record nothing, use **Settings > Configure Koei**.
-
-| Keys | Action |
-|---|---|
-| Ctrl+Space | Play or pause |
-| Ctrl+Left, Ctrl+Right | Previous or next song |
-| Ctrl+F | Search |
-| Alt+Up, Alt+Down | Move the selected songs of the queue |
-| Alt+Shift+Up, Alt+Shift+Down | Move the album in the queue |
-| Ctrl+Shift+A | Select the album in the queue |
-| Del, Shift+Del | Remove the selected songs, or the album, from the queue |
-| F9 | Show or hide the song panel |
-| Alt+Left | Go back |
-| Ctrl+Q | Quit |
-
-| Option | Description |
-|---|---|
-| `--widevine-path PATH` | Path of `libwidevinecdm.so`, if it is not found |
-| `--url URL` | Address of the web player |
-| `--user-agent TEXT` | Browser identification sent to the site |
-| `--debug` | Print the messages and requests of the web player |
-
-## Troubleshooting
-
-- **"Playback needs: the Widevine DRM module"**: install Google Chrome, or play
-  something protected in Firefox, or give the path with `--widevine-path`.
-- **"Playback needs: the AAC codec in QtWebEngine"**: your QtWebEngine was built
-  without proprietary codecs. Look for another build in your distribution, and
-  check that you are not using the PySide6 of PyPI.
-- **Only 30 seconds of each song are played**: you are not signed in, or the
-  account has no subscription.
-- **Something else**: run `koei --debug`. Before you share the output, check
-  that it has no personal data.
-
-## Data
-
-- `~/.local/share/koei`: the web session, in `web`, the queue, in `queue.json`,
-  and the lyrics and songs that you have saved. Treat it as private, since it
-  keeps you signed in.
-- `~/.config/koei`: volume, window size, and history of songs and searches.
-- `~/.cache/koei`: artwork.
-
-Delete these directories to start again from scratch.
+- [Manual in English](src/koei/manual/en.md)
+- [Manual en español](src/koei/manual/es.md)
+- [Manual en galego](src/koei/manual/gl.md)
 
 ## Development
 
@@ -197,9 +96,15 @@ splash screen is `src/koei/images/splash.jpeg`.
 
 ### Translations
 
-The messages are in English in the code, and the translations in
-`po/<language>/koei.po`. After changing a message, run
-`tools/update-translations.sh`, which also explains how to start a language.
+Koei follows the conventions of KDE's KI18n. The messages are in English in the
+code, with `i18nc()` and `i18ncp()` and a context that has the
+[semantic markers](https://develop.kde.org/docs/plasma/i18n/) of KDE.
+`Messages.sh` extracts them, and the translations are in `po/<language>/koei.po`.
+After changing a message, run `tools/update-translations.sh`, which also explains
+how to start a language.
+
+The manual is in `src/koei/manual`, with a file for each language. The names of
+the interface go in bold, and the tests check that they match the translations.
 
 ## License
 

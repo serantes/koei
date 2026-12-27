@@ -10,6 +10,7 @@ from pathlib import Path
 
 import dbus
 import dbus.service
+from PySide6.QtWidgets import QApplication
 
 from .constants import APP_NAME
 
@@ -73,6 +74,8 @@ class KWinWatcher(dbus.service.Object):
     @dbus.service.method(INTERFACE, "s")
     def Minimized(self, caption):
         """Receive the title of a window that has been minimized."""
-        web_title = self.window.backend.view.windowTitle()
-        if not caption.startswith(web_title):
+        others = (window.windowTitle() for window
+                  in QApplication.topLevelWidgets()
+                  if window is not self.window)
+        if not any(title and caption.startswith(title) for title in others):
             self.window.hide_in_tray()

@@ -10,7 +10,7 @@ from PySide6.QtCore import (
 
 from .discs import learn_discs
 from .fetch import fetch_all, following_request
-from .i18n import i18n
+from .i18n import i18nc
 
 # Pages without any accepted item after which the search ends.
 MAX_EMPTY_PAGES = 8
@@ -106,7 +106,7 @@ class ItemModel(QAbstractListModel):
             return
         self.loading = True
         if not self.items:
-            self.status_changed.emit(i18n("Loading…"))
+            self.status_changed.emit(i18nc("@info:status", "Loading…"))
         path, params = self.next_request
         generation = self.generation
         self.backend.request(
@@ -115,16 +115,18 @@ class ItemModel(QAbstractListModel):
 
     def _load_all(self, path, params, arrange):
         self._reset([], None)
-        self.status_changed.emit(i18n("Loading…"))
+        self.status_changed.emit(i18nc("@info:status", "Loading…"))
         generation = self.generation
 
         def on_reply(items, error):
             if generation != self.generation:
                 return
             if error:
-                self.status_changed.emit(i18n("Could not load: %1", error))
+                self.status_changed.emit(
+                    i18nc("@info:status", "Could not load: %1", error)
+                )
                 return
-            self.set_items(arrange(items), i18n("No results."))
+            self.set_items(arrange(items), i18nc("@info", "No results."))
 
         fetch_all(self.backend, path, params, on_reply)
 
@@ -146,7 +148,7 @@ class ItemModel(QAbstractListModel):
         self.next_request = None
         if "error" in reply:
             self.status_changed.emit(
-                i18n("Could not load: %1", reply["error"]))
+                i18nc("@info:status", "Could not load: %1", reply["error"]))
             return
         items = reply["items"]
         learn_discs(items)
@@ -166,4 +168,6 @@ class ItemModel(QAbstractListModel):
                 self.fetchMore()
                 return
             self.next_request = None
-        self.status_changed.emit("" if self.items else i18n("No results."))
+        self.status_changed.emit(
+            "" if self.items else i18nc("@info:status", "No results.")
+        )
