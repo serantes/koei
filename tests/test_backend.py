@@ -61,3 +61,25 @@ def test_reload_answers_pending_requests(qtbot, web):
     web.page.triggerAction(web.page.WebAction.Reload)
     qtbot.waitUntil(lambda: bool(replies), timeout=TIMEOUT)
     assert replies == [{"error": "The page was reloaded"}]
+
+
+@pytest.mark.parametrize("song", ["1", "auto"])
+@pytest.mark.parametrize(("command", "playback"), [("stop", 0), ("pause", 3)])
+def test_halt_while_starting(qtbot, web, song, command, playback):
+    """Stop and Pause also work while a song is being prepared."""
+    web.command("playSongs", [song], [song], 0)
+    web.command(command)
+    qtbot.wait(1200)
+    assert web.state["playback"] == playback
+    web.command("playSongs", ["2"], ["2"], 0)
+    qtbot.waitUntil(web.is_playing, timeout=TIMEOUT)
+
+
+def test_last_song_wins(qtbot, web):
+    """Stopping one song does not affect the one chosen afterwards."""
+    web.command("playSongs", ["1"], ["1"], 0)
+    web.command("stop")
+    web.command("playSongs", ["2"], ["2"], 0)
+    qtbot.wait(1200)
+    assert web.is_playing()
+    assert web.state["item"]["id"] == "2"

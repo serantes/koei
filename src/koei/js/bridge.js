@@ -51,10 +51,22 @@
   const describe = (error) => String(
     (error && (error.message || error.description || error.name)) || error);
 
+  // Songs being prepared. Starting them takes several steps, and without this
+  // a stop or pause between two of them would be undone by the next one.
+  let starting = null;
+
+  const halt = (name) => {
+    if (starting) { starting.halt = name; }
+    return music[name]();
+  };
+
   const commands = {
-    play: () => music.play(),
-    pause: () => music.pause(),
-    stop: () => music.stop(),
+    play: () => {
+      if (starting) { starting.halt = ''; }
+      return music.play();
+    },
+    pause: () => halt('pause'),
+    stop: () => halt('stop'),
     next: () => music.skipToNextItem(),
     previous: () => music.skipToPreviousItem(),
     seek: (seconds) => music.seekToTime(seconds),
@@ -64,14 +76,27 @@
     jump: (index) => music.changeToMediaAtIndex(index),
     playSongs: async (ids, catalogIds, start) => {
       const options = {startWith: start, startPlaying: true};
+      const request = {halt: ''};
+      starting = request;
+      const wanted = () => starting === request && !request.halt;
       try {
-        await music.setQueue({...options, songs: ids});
+        try {
+          await music.setQueue({...options, songs: ids});
+        } catch (error) {
+          // Some library items only resolve through their catalog version.
+          if (!wanted() || ids.join() === catalogIds.join()) { throw error; }
+          await music.setQueue({...options, songs: catalogIds});
+        }
+        if (wanted() && !music.isPlaying) { await music.play(); }
       } catch (error) {
-        // Some library items only resolve through their catalog version.
-        if (ids.join() === catalogIds.join()) { throw error; }
-        await music.setQueue({...options, songs: catalogIds});
+        // Interrupting the start is not a failure.
+        if (wanted()) { throw error; }
+      } finally {
+        if (starting === request) {
+          starting = null;
+          if (request.halt) { await music[request.halt](); }
+        }
       }
-      if (!music.isPlaying) { await music.play(); }
     }
   };
 

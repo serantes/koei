@@ -10,12 +10,19 @@
     addEventListener() {},
     async play() { this.playbackState = 2; this.isPlaying = true; },
     async pause() { this.playbackState = 3; this.isPlaying = false; },
-    async setQueue({songs, startWith}) {
+    async stop() {
+      this.playbackState = 0; this.isPlaying = false;
+      this.nowPlayingItem = null;
+    },
+    async setQueue({songs, startWith, startPlaying}) {
+      // Like the real one, it takes a while and then may start by itself.
+      await new Promise(resolve => setTimeout(resolve, 300));
       if (songs[0].startsWith('i.')) { throw new Error('Unknown song'); }
       const items = songs.map(id => ({
         id, type: 'songs', attributes: {name: 'Song ' + id}}));
       this.queue = {position: startWith, items};
       this.nowPlayingItem = items[startWith];
+      if (startPlaying && songs[0] === 'auto') { await this.play(); }
     },
     api: {
       async music(path, params) {
