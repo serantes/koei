@@ -34,6 +34,20 @@ def test_playback(qtbot, web):
     qtbot.waitUntil(lambda: web.state["volume"] == 0.25, timeout=TIMEOUT)
 
 
+def test_close_window(qtbot, web):
+    """The music goes on when the window of the web player is closed."""
+    web.command("enqueue", ["1"], ["1"], False)
+    qtbot.waitUntil(web.is_playing, timeout=TIMEOUT)
+    for _ in range(2):
+        web.view.show()
+        assert web.view.close()
+        assert not web.view.isVisible()
+        assert web.page.lifecycleState() == web.page.LifecycleState.Active
+    web.command("volume", 0.25)
+    qtbot.waitUntil(lambda: web.state["volume"] == 0.25, timeout=TIMEOUT)
+    assert web.is_playing()
+
+
 def test_unknown_duration(qtbot, web):
     """The length of the song is used until the player knows the duration."""
     web.page.runJavaScript(

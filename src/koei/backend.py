@@ -65,6 +65,19 @@ class PlayerPage(QWebEnginePage):
         self.popups.clear()
 
 
+class PlayerView(QWebEngineView):
+    """Window of the web player, which goes on playing when it is closed."""
+
+    def closeEvent(self, event):
+        """Let the window be hidden, but keep the page.
+
+        QWebEngineView discards its page here, and the music with it. The
+        event is not ignored, because that would prevent the program from
+        quitting.
+        """
+        event.accept()
+
+
 class Backend(QObject):
     """Controls MusicKit in the web player."""
 
@@ -98,7 +111,7 @@ class Backend(QObject):
             self._add_script("debug", read_script("debug.js"))
 
         prefix = f"{uuid.uuid4().hex}:"
-        self.view = QWebEngineView()
+        self.view = PlayerView()
         self.view.setWindowTitle(f"Apple Music - {APP_TITLE}")
         self.view.resize(1100, 800)
         self.page = PlayerPage(self.profile, prefix, debug, self.view)
