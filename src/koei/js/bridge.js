@@ -436,6 +436,19 @@
       } catch (error) {
         send('reply', {id, error: describe(error)});
       }
+    },
+    // Not in the documentation of the API, but the web player uses it.
+    lyrics: async (id, songId) => {
+      try {
+        const storefront = music.storefrontId ||
+          music.storefrontCountryCode || 'us';
+        const reply = await music.api.music(
+          `/v1/catalog/${storefront}/songs/${songId}/lyrics`);
+        send('reply', {
+          id, ttml: reply.data?.data?.[0]?.attributes?.ttml || ''});
+      } catch (error) {
+        send('reply', {id, error: describe(error)});
+      }
     }
   };
 

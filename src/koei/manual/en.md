@@ -42,7 +42,8 @@ between the Apple Music catalog and **My library**.
 
 | Type | What it finds |
 |---|---|
-| **Songs**, **Albums** | Those with all the words in the title. You can add the artist, as in `radiohead creep`, but the artist alone does not find all their songs. |
+| **Songs** | Those with all the words in the title or in the artist, as in `radiohead creep` |
+| **Albums** | Those with all the words in the title. You can add the artist, but the artist alone does not find all their albums. |
 | **Album artist** | The albums of an artist |
 | **Artists**, **Playlists** | What Apple Music finds |
 
@@ -80,6 +81,24 @@ duration.
 
 When another song starts, the list moves to show it if it is out of sight.
 
+### Filtering the queue
+
+Write in **Filter…**, below the list, to see only the songs with that text in the
+title, the artist or the album. Accents do not matter. The queue does not change:
+the other songs are hidden, but they are still played. Esc clears the filter.
+
+The button with the letter A is **Match case**, and the list next to it chooses
+how the text is understood:
+
+- **Plain Text**: as it is written.
+- **Glob Pattern**: `*` is any text, `?` any character and `[abc]` one of those.
+  With them, the pattern is for the whole title, artist or album: `love*` finds
+  those that start with “love”. Without them, it is the same as the plain text.
+- **Regular Expression**: with the syntax of Python.
+
+The actions for songs only affect those that are seen, but those for albums and
+**Clear queue** also affect the hidden songs.
+
 ### Saving queues
 
 **Save queue…**, above the list of the queue and in the **Queue** menu, keeps the
@@ -116,13 +135,16 @@ are not visible, there is a bar with them at the bottom.
 
 ## Lyrics
 
-Koei searches for the lyrics in [LRCLIB](https://lrclib.net) and
-[NetEase](https://music.163.com). These services receive the title and the artist
-of the songs that you play while the panel is visible. To avoid it, turn off
-**Search for lyrics on the Internet** in the settings.
+Koei asks Apple Music for the lyrics, which needs you to be signed in. If it does
+not have them, it searches in [LRCLIB](https://lrclib.net) and
+[NetEase](https://music.163.com), which receive the title and the artist of the song.
+This is done while the panel is visible. To avoid it, turn off **Search for lyrics
+on the Internet** in the settings, which also stops asking Apple Music.
 
 The lyrics that are found are kept in a cache, so they are not searched for again
 and do not need the Internet. Next to their source it says when they come from it.
+Those of LRCLIB and NetEase are replaced if Apple Music has the lyrics, unless they
+follow the song and the ones of Apple Music do not.
 
 Lyrics with times follow the song. Click on a line to go to that moment. If you
 scroll them, they stop following the song for 5 seconds.

@@ -8,12 +8,12 @@ First version.
   artist, album artist or playlist.
 - Browse artists, albums, songs, playlists and recently added music.
 - Queue that can be edited, with songs, albums, playlists or whole artists.
-  It shows the year of each album.
+  It shows the year of each album, and it can be filtered.
 - The queue and the position are kept when the program is closed.
 - Queues can be saved, in a tree of folders, to play them again.
 - Shuffle, repeat, seek and volume.
 - Panel with the cover, the controls, the details and the lyrics of the song.
-- Lyrics that are cached, follow the song and can be edited, translated to the
+- Lyrics of Apple Music, or of LRCLIB and NetEase, that are cached, follow the song and can be edited, translated to the
   language that you choose, or romanized if they are in Japanese or Korean.
 - History of the songs played and of the searches, with a configurable size.
 - Desktop controls through MPRIS.

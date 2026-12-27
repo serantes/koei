@@ -8,7 +8,7 @@ from PySide6.QtCore import QObject, QTimer, Signal
 
 from .constants import STATE_PLAYING
 from .i18n import i18nc, language
-from .lyrics import online, romanizer, store, translator
+from .lyrics import online, romanizer, store, translator, ttml
 from .lyrics.lmdb_database import DatabaseError
 from .lyrics.text import Lyrics, is_japanese_or_korean, parse
 from .tasks import Tasks
@@ -17,6 +17,7 @@ from .tasks import Tasks
 SEARCH_DELAY_MS = 2000
 RETRY_DELAY_MS = 30000
 MAX_ANSWERS = 200
+APPLE_MUSIC = "Apple Music"
 LINE_INTERVAL_MS = 200
 # Ways of showing the lyrics; without any, they are shown as they are.
 TRANSLATE, ROMANIZE = "translate", "romanize"
@@ -42,6 +43,12 @@ def choice_id(choice):
     return (choice["source"], choice["id"]) if choice else None
 
 
+def catalog_id(item):
+    """Return the identifier of a song in the catalog, or ""."""
+    # The songs of the catalog have it as their own.
+    return item["catalogId"] or (item["id"] if item["id"].isdigit() else "")
+
+
 def _translate(lines, target):
     """Return the saved translation, or ask for it and save it."""
     try:
@@ -63,10 +70,12 @@ def _translate(lines, target):
 class SongLyrics(QObject):
     """Finds the lyrics of the current song and follows its position.
 
-    Those that the user has saved come first, and then those of the online
-    services, by the name of the song that the user has chosen if there is one.
-    The latter are cached, so they are only searched for again if the user
-    chooses a song, and then the ones that they replace can be restored.
+    Those that the user has saved come first, then those of Apple Music, and
+    then those of the online services. If the user has chosen a song of these
+    services, only they are asked, by its name. All the lyrics are cached, so
+    they are only searched for again if the user chooses a song, and then the
+    ones that they replace can be restored. Those that were cached from the
+    online services also give way to Apple Music's.
 
     Signals:
         song_changed: Another song is playing, or none.
@@ -80,6 +89,7 @@ class SongLyrics(QObject):
 
     def __init__(self, backend, settings, parent=None):
         super().__init__(parent)
+        self.backend = backend
         self.settings = settings
         self.online = settings.value("lyrics/online", True, bool)
         # Previous versions could only romanize.
@@ -107,6 +117,8 @@ class SongLyrics(QObject):
         # Lyrics found for each song, or None, and searches without any.
         self.found = {}
         self.missing = set()
+        # Songs for which Apple Music has not given better lyrics.
+        self.not_in_apple = set()
         # Songs whose lyrics have to be downloaded even if they are cached.
         self.refresh = set()
         self.pending = set()
@@ -144,6 +156,9 @@ class SongLyrics(QObject):
     def searching(self):
         """Whether the lyrics are still being searched for."""
         key = self._request_key()
+        if (key and self.text and not self.choice
+                and key[0] not in self.refresh):
+            return False  # Apple Music may have others, but these are shown.
         return bool(key) and key not in self.missing and not self.search_error
 
     def set_active(self, active):
@@ -302,9 +317,25 @@ class SongLyrics(QObject):
         found = self._found_for(self.song)
         if (found and song not in self.refresh
                 and choice_id(found["current"]["choice"])
-                == choice_id(self.choice)):
+                == choice_id(self.choice)
+                and not (self._can_ask_apple()
+                         and self._is_replaceable(found))):
             return None
         return song, choice_id(self.choice)
+
+    def _can_ask_apple(self):
+        """Return whether Apple Music may have the lyrics of the song."""
+        return (not self.choice and bool(catalog_id(self.item))
+                and self._song_key(self.song) not in self.not_in_apple)
+
+    @staticmethod
+    def _is_replaceable(found):
+        """Return whether the lyrics of Apple Music have not been seen.
+
+        If they are the previous ones, the user prefers the others.
+        """
+        return all(lyrics["source"] != APPLE_MUSIC
+                   for lyrics in found.values() if lyrics)
 
     def _update(self):
         """Choose the lyrics and, if they are not known, search for them."""
@@ -361,8 +392,44 @@ class SongLyrics(QObject):
                         "had are kept.")
                 self._update()
 
-        self.tasks.run(
-            lambda: online.find_lyrics(words, choice=choice), on_lyrics)
+        def search_online():
+            self.tasks.run(
+                lambda: online.find_lyrics(words, choice=choice), on_lyrics)
+
+        def on_apple(reply):
+            text = self._read_apple(reply)
+            found = None if refreshing else self._found_for(song)
+            if found and parse(found["current"]["text"]).times and (
+                    not parse(text).times):
+                text = ""  # The ones that follow the song are better.
+            if text:
+                on_lyrics((text, APPLE_MUSIC), "")
+                return
+            self.not_in_apple.add(key[0])
+            if found or not self.online:
+                self.pending.discard(key)
+                self._update()
+            else:
+                search_online()
+
+        if self._can_ask_apple():
+            self.backend.request_lyrics(catalog_id(self.item), on_apple)
+        else:
+            search_online()
+
+    @staticmethod
+    def _read_apple(reply):
+        """Return the lyrics of a reply of Apple Music, or ""."""
+        if reply.get("error"):
+            # Also when the song has no lyrics.
+            logger.info("No lyrics from Apple Music: %s", reply["error"])
+            return ""
+        try:
+            return ttml.to_lrc(reply["ttml"]) if reply["ttml"] else ""
+        except ValueError:
+            logger.warning("The lyrics of Apple Music could not be read",
+                           exc_info=True)
+            return ""
 
     def _keep(self, song, choice, text, source):
         """Keep the result of a search.

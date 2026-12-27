@@ -44,7 +44,8 @@ de Apple Music e **A miña biblioteca**.
 
 | Tipo | Que atopa |
 |---|---|
-| **Cancións**, **Álbums** | Os que teñen todas as palabras no título. Podes engadir o artista, como en `radiohead creep`, pero o artista só non atopa todas as súas cancións. |
+| **Cancións** | As que teñen todas as palabras no título ou no artista, como en `radiohead creep` |
+| **Álbums** | Os que teñen todas as palabras no título. Podes engadir o artista, pero o artista só non atopa todos os seus álbums. |
 | **Artista do álbum** | Os álbums dun artista |
 | **Artistas**, **Listas** | O que atopa Apple Music |
 
@@ -82,6 +83,24 @@ ten varios, o seu disco. Enriba da lista están o número de cancións e a súa
 duración total.
 
 Cando comeza outra canción, a lista móvese para mostrala se non está á vista.
+
+### Filtrar a cola
+
+Escribe en **Filtrar…**, debaixo da lista, para ver só as cancións que teñen ese
+texto no título, no artista ou no álbum. Non importan os acentos. A cola non cambia:
+as demais cancións ocúltanse, pero seguen soando. Esc borra o filtro.
+
+O botón coa letra A é **Distinguir maiúsculas e minúsculas**, e a lista que hai ao
+lado escolle como se entende o texto:
+
+- **Texto simple**: tal como está escrito.
+- **Patrón glob**: `*` é calquera texto, `?` calquera carácter e `[abc]` un deses.
+  Con eles, o patrón é para todo o título, artista ou álbum: `love*` atopa os que
+  empezan por «love». Sen eles, é igual que o texto simple.
+- **Expresión regular**: coa sintaxe de Python.
+
+As accións das cancións só afectan ás que se ven, pero as dos álbums e **Baleirar a
+cola** afectan tamén ás ocultas.
 
 ### Gardar colas
 
@@ -121,13 +140,16 @@ controis non están á vista, aparece unha barra con eles na parte de abaixo.
 
 ## Letras
 
-Koei busca as letras en [LRCLIB](https://lrclib.net) e
-[NetEase](https://music.163.com). Estes servizos reciben o título e o artista das
-cancións que tocas mentres o panel está visible. Para evitalo, desactiva **Buscar
-letras en Internet** nas preferencias.
+Koei pide as letras a Apple Music, para o que tes que ter iniciado sesión. Se non as
+ten, búscaas en [LRCLIB](https://lrclib.net) e [NetEase](https://music.163.com), que
+reciben o título e o artista da canción. Faino mentres o panel está visible. Para
+evitalo, desactiva **Buscar letras en Internet** nas preferencias, co que tampouco se
+piden a Apple Music.
 
 As letras atopadas gárdanse nunha caché, así que non se buscan outra vez nin
-necesitan Internet. Xunto á súa orixe indícase cando veñen dela.
+necesitan Internet. Xunto á súa orixe indícase cando veñen dela. As de LRCLIB e
+NetEase substitúense se Apple Music ten a letra, agás que sigan a canción e as de
+Apple Music non.
 
 As letras con tempos seguen a canción. Preme nunha liña para ir a ese momento. Se
 as desprazas, deixan de seguir a canción durante 5 segundos.

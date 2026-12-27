@@ -155,12 +155,24 @@ class Backend(QObject):
 
     def request(self, path, params, callback):
         """Call the Apple Music API; callback receives the reply."""
+        self._ask("request", (path, params), callback)
+
+    def request_lyrics(self, song_id, callback):
+        """Ask for the lyrics of a song of the catalog.
+
+        The callback receives a dictionary with "ttml", which may be empty, or
+        with "error", also if the song has no lyrics.
+        """
+        self._ask("lyrics", (song_id,), callback)
+
+    def _ask(self, function, args, callback):
+        """Call a function of the bridge that sends a reply."""
         self.next_id += 1
         request_id = self.next_id
         self.pending[request_id] = callback
         self.page.runJavaScript(
-            "window.__player && window.__player.request("
-            f"{request_id}, {json.dumps(path)}, {json.dumps(params)})")
+            f"window.__player && window.__player.{function}("
+            f"{', '.join(map(json.dumps, (request_id, *args)))})")
         QTimer.singleShot(
             REQUEST_TIMEOUT_MS,
             self,

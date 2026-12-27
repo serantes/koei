@@ -50,6 +50,9 @@ class FakeBackend(QObject):
         self.state = {}
         self.commands = []
         self.requests = []
+        # Lyrics of Apple Music, and the songs for which they are requested.
+        self.ttml = ""
+        self.lyrics_requests = []
 
     def is_playing(self):
         """Return whether music is playing."""
@@ -66,6 +69,11 @@ class FakeBackend(QObject):
     def request(self, path, params, callback):
         """Record a request, whose callback the test calls."""
         self.requests.append((path, params, callback))
+
+    def request_lyrics(self, song_id, callback):
+        """Answer with the lyrics, or with an error if there are none."""
+        self.lyrics_requests.append(song_id)
+        callback({"ttml": self.ttml} if self.ttml else {"error": "404"})
 
     def reply(self, items, following=""):
         """Answer the last request."""

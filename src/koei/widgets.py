@@ -185,8 +185,30 @@ class ItemList(QListView):
         if index.isValid() and not self.is_row_visible(row):
             self.scrollTo(index, self.ScrollHint.PositionAtCenter)
 
+    def filter_rows(self, accept):
+        """Hide the rows whose item is not accepted.
+
+        The rows keep their numbers, which are the positions of the queue.
+
+        Args:
+            accept: Function that receives an item, or None to show them all.
+        """
+        # The hidden rows must not be selected when they are shown again.
+        selected = self.selected_rows()
+        for row, item in enumerate(self.model().items):
+            hidden = accept is not None and not accept(item)
+            if hidden != self.isRowHidden(row):
+                self.setRowHidden(row, hidden)
+        self.select_rows(
+            [row for row in selected if not self.isRowHidden(row)])
+
+    def visible_rows(self):
+        """Return the rows that the filter does not hide."""
+        return [row for row in range(self.model().rowCount())
+                if not self.isRowHidden(row)]
+
     def selected_rows(self):
-        """Return the selected rows, in order."""
+        """Return the selected rows, in order, without the hidden ones."""
         return sorted(index.row() for index in self.selectedIndexes())
 
     def select_rows(self, rows):

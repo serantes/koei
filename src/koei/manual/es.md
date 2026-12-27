@@ -44,7 +44,8 @@ entre el catálogo de Apple Music y **Mi biblioteca**.
 
 | Tipo | Qué encuentra |
 |---|---|
-| **Canciones**, **Álbumes** | Los que tienen todas las palabras en el título. Puedes añadir el artista, como en `radiohead creep`, pero el artista solo no encuentra todas sus canciones. |
+| **Canciones** | Las que tienen todas las palabras en el título o en el artista, como en `radiohead creep` |
+| **Álbumes** | Los que tienen todas las palabras en el título. Puedes añadir el artista, pero el artista solo no encuentra todos sus álbumes. |
 | **Artista del álbum** | Los álbumes de un artista |
 | **Artistas**, **Listas** | Lo que encuentra Apple Music |
 
@@ -82,6 +83,24 @@ tiene varios, su disco. Encima de la lista están el número de canciones y su
 duración total.
 
 Cuando empieza otra canción, la lista se mueve para mostrarla si no está a la vista.
+
+### Filtrar la cola
+
+Escribe en **Filtrar…**, debajo de la lista, para ver solo las canciones que tienen
+ese texto en el título, el artista o el álbum. No importan los acentos. La cola no
+cambia: las demás canciones se ocultan, pero siguen sonando. Esc borra el filtro.
+
+El botón con la letra A es **Distinguir mayúsculas y minúsculas**, y la lista que
+hay al lado elige cómo se entiende el texto:
+
+- **Texto sin formato**: tal como está escrito.
+- **Patrón glob**: `*` es cualquier texto, `?` cualquier carácter y `[abc]` uno de
+  esos. Con ellos, el patrón es para todo el título, artista o álbum: `love*`
+  encuentra los que empiezan por «love». Sin ellos, es igual que el texto sin formato.
+- **Expresión regular**: con la sintaxis de Python.
+
+Las acciones de las canciones solo afectan a las que se ven, pero las de los
+álbumes y **Vaciar la cola** afectan también a las ocultas.
 
 ### Guardar colas
 
@@ -122,13 +141,16 @@ abajo.
 
 ## Letras
 
-Koei busca las letras en [LRCLIB](https://lrclib.net) y
-[NetEase](https://music.163.com). Estos servicios reciben el título y el artista
-de las canciones que tocas mientras el panel está visible. Para evitarlo,
-desactiva **Buscar letras en Internet** en las preferencias.
+Koei pide las letras a Apple Music, para lo que tienes que haber iniciado sesión. Si
+no las tiene, las busca en [LRCLIB](https://lrclib.net) y
+[NetEase](https://music.163.com), que reciben el título y el artista de la canción.
+Lo hace mientras el panel está visible. Para evitarlo, desactiva **Buscar letras en
+Internet** en las preferencias, con lo que tampoco se piden a Apple Music.
 
 Las letras encontradas se guardan en una caché, así que no se buscan otra vez ni
-necesitan Internet. Junto a su origen se indica cuándo vienen de ella.
+necesitan Internet. Junto a su origen se indica cuándo vienen de ella. Las de LRCLIB
+y NetEase se sustituyen si Apple Music tiene la letra, salvo que sigan la canción y
+las de Apple Music no.
 
 Las letras con tiempos siguen la canción. Pulsa en una línea para ir a ese
 momento. Si las desplazas, dejan de seguir la canción durante 5 segundos.

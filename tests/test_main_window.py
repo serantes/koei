@@ -199,7 +199,7 @@ def test_search_without_matches_ends(window, backend):
 @pytest.mark.parametrize("scope", [0, 1])
 @pytest.mark.parametrize("kind", ["songs", "albums"])
 def test_search_by_title(window, backend, kind, scope):
-    """Songs and albums are found by their title, not by their artist."""
+    """Songs and albums are not found by the name of their album."""
     window.search_scope.setCurrentIndex(scope)
     choose_type(window, kind)
     window.search.setText("luna cancion")
@@ -215,9 +215,9 @@ def test_search_by_title(window, backend, kind, scope):
     ("radiohead creep", [1]), ("creep radiohead", [1]), ("creep", [1, 2]),
     ("radiohead", [3]), ("the radiohead", []), ("other creep", [2]),
     ("radiohead other", [])])
-@pytest.mark.parametrize("kind", ["songs", "albums"])
-def test_search_title_and_artist(window, backend, kind, term, found):
-    """The artist can be added to the title, but is not enough."""
+def test_search_title_and_artist(window, backend, term, found):
+    """The artist can be added to the title, but is not enough for albums."""
+    kind = "albums"
     choose_type(window, kind)
     window.search.setText(term)
     window._search()
@@ -228,6 +228,21 @@ def test_search_title_and_artist(window, backend, kind, term, found):
         make_item(4, title="Weather", artist="The Radiohead")]
     backend.reply(items)
     assert window.model.items == [items[number - 1] for number in found]
+
+
+@pytest.mark.parametrize("term", [
+    "Alyssa Reid & oceanfromtheblue", "Alyssa Reid", "oceanfromtheblue",
+    "alyssa reid, oceanfromtheblue", "up alyssa"])
+@pytest.mark.parametrize("artist", [
+    "Alyssa Reid & oceanfromtheblue", "Alyssa Reid, oceanfromtheblue"])
+def test_search_songs_by_artist(window, backend, term, artist):
+    """The songs are also found by any of their artists."""
+    choose_type(window, "songs")
+    window.search.setText(term)
+    window._search()
+    right = make_item(1, title="UP", artist=artist)
+    backend.reply([right, make_item(2, title="UP", artist="Other")])
+    assert window.model.items == [right]
 
 
 def test_search_artists_is_not_filtered(window, backend):

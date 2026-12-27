@@ -180,7 +180,8 @@ class QueueEditor(QObject):
         """
         items = self._items()
         moved_rows, self.pending_rows = self.pending_rows, None
-        rows = [row for row in moved_rows or [] if row < len(items)]
+        rows = self._visible(
+            [row for row in moved_rows or [] if row < len(items)])
         if rows:
             self.view.select_rows(rows)
             self.view.scrollTo(self.view.model().index(rows[0]))
@@ -189,8 +190,16 @@ class QueueEditor(QObject):
         rows = sorted({ids.index(song) for song in previous if song in ids})
         position = max(self.parent().queue["position"], 0)
         if not rows and items:
-            rows = [min(position, len(items) - 1)]
+            rows = self._visible([min(position, len(items) - 1)])
         self.view.select_rows(rows)
+
+    def _visible(self, rows):
+        """Return the rows that are not hidden, or the nearest one."""
+        shown = self.view.visible_rows()
+        kept = [row for row in rows if row in shown]
+        if kept or not rows or not shown:
+            return kept
+        return [next((row for row in shown if row >= rows[0]), shown[-1])]
 
     def _action(self, text, function, icon, shortcut=""):
         action = QAction(QIcon.fromTheme(icon), text, self)
@@ -252,10 +261,15 @@ class QueueEditor(QObject):
 
     def _move_songs(self, step):
         rows = self.view.selected_rows()
+        # Past the next song that is seen, and any hidden ones before it.
+        shown = self.view.visible_rows()
         if step < 0:
-            self._move(rows, max(rows[0] - 1, 0))
+            self._move(rows, max(
+                (row for row in shown if row < rows[0]), default=rows[0]))
         else:
-            self._move(rows, min(rows[-1] + 2, len(self._items())))
+            self._move(rows, min(
+                (row for row in shown if row > rows[-1]),
+                default=rows[-1]) + 1)
 
     def _move_album(self, step):
         """Move an album to the other side of the one next to it."""

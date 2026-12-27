@@ -42,8 +42,9 @@ class SettingsDialog(QDialog):
         self.online.setToolTip(
             i18nc(
                 "@info:tooltip",
-                "LRCLIB and NetEase receive the title and the artist of the "
-                "songs that you play, while the song panel is visible.",
+                "If Apple Music does not have the lyrics, LRCLIB and NetEase "
+                "receive the title and the artist of the songs that you play, "
+                "while the song panel is visible.",
             )
         )
         self.online.setChecked(lyrics.online)

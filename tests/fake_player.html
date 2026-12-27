@@ -53,7 +53,10 @@
     },
     api: {
       async music(path, params) {
-        if (path === '/fail') { throw new Error('Not found'); }
+        if (path === '/v1/catalog/es/songs/1/lyrics') {
+          return {data: {data: [{attributes: {ttml: '<tt/>'}}]}};
+        }
+        if (path === '/fail' || path.endsWith('/lyrics')) { throw new Error('Not found'); }
         return {data: {results: {songs: {
           data: [{id: path, type: 'songs', attributes: {name: params.term}}],
           next: '/next?offset=25'}}}};

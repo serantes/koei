@@ -62,24 +62,39 @@ def song_numbers(item):
         i18nc("@info number", "Track %1", f"{track:02}") if track else "")))
 
 
+def remove_accents(text):
+    """Return a text without accents, with its characters decomposed."""
+    return "".join(char for char in unicodedata.normalize("NFKD", text)
+                   if not unicodedata.combining(char))
+
+
 def matches(term, text):
-    """Return whether a text has every word, ignoring case and accents."""
-    term, text = (
-        "".join(char for char in unicodedata.normalize("NFKD", value)
-                if not unicodedata.combining(char)).casefold()
-        for value in (term, text))
-    return all(word in text for word in term.split())
+    """Return whether a text has every word, ignoring case and accents.
+
+    The signs between words, such as "&", are ignored too, because the names
+    of several artists can be joined in other ways.
+    """
+    term, text = (remove_accents(value).casefold() for value in (term, text))
+    names = [word.strip(",;") for word in term.split()
+             if any(map(str.isalnum, word))]
+    return all(word in text for word in names or term.split())
 
 
 def matches_title(term, item):
-    """Return whether a search is for this song or album.
+    """Return whether a search is for this album.
 
     The words are in the title, or shared between the title and the artist.
-    Those that only name the artist do not find all of their songs.
+    Those that only name the artist do not find all of their albums, which
+    have their own type of search.
     """
     title, artist = item["title"], item["artist"]
     return matches(term, title) or (
         matches(term, f"{title} {artist}") and not matches(term, artist))
+
+
+def matches_song(term, item):
+    """Return whether the title and the artist of a song have every word."""
+    return matches(term, f"{item['title']} {item['artist']}")
 
 
 def matches_artist(term, item):

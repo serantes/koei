@@ -75,6 +75,17 @@ def test_requests(qtbot, web):
     assert replies[1]["error"] == "Not found"
 
 
+def test_request_lyrics(qtbot, web):
+    """The lyrics of a song arrive, or an error if it has none."""
+    replies = []
+    web.request_lyrics("1", replies.append)
+    qtbot.waitUntil(lambda: len(replies) == 1, timeout=TIMEOUT)
+    assert replies[0]["ttml"] == "<tt/>"
+    web.request_lyrics("2", replies.append)
+    qtbot.waitUntil(lambda: len(replies) == 2, timeout=TIMEOUT)
+    assert replies[1]["error"] == "Not found"
+
+
 def test_command_error(qtbot, web):
     """A command that fails is reported."""
     with qtbot.waitSignal(web.failed, timeout=TIMEOUT) as failed:

@@ -1,5 +1,6 @@
 """Main window: search, library, queue and playback controls."""
 
+import re
 from functools import partial
 
 from PySide6.QtCore import QEvent, QSettings, Qt, QTimer
@@ -39,6 +40,7 @@ from .fetch import (
     content_order,
     content_path,
 )
+from .filter_bar import FilterBar
 from .history import History
 from .i18n import i18nc, i18ncp
 from .menus import Menus
@@ -56,7 +58,7 @@ from .session import Session
 from .song_lyrics import SongLyrics
 from .song_panel import SongPanel
 from .tray import TrayIcon
-from .utils import format_time, matches_artist, matches_title
+from .utils import format_time, matches_artist, matches_song, matches_title
 from .widgets import ItemDelegate, ItemList, SearchBox
 
 DEFAULT_VOLUME = 80
@@ -73,7 +75,7 @@ ALBUM_ARTIST = "albumartist"
 # Whether a result is what the search asks for. The API looks for the words in
 # all the fields, so the other results are discarded.
 SEARCH_FILTERS = {
-    "songs": matches_title,
+    "songs": matches_song,
     "albums": matches_title,
     ALBUM_ARTIST: matches_artist,
 }
@@ -227,6 +229,9 @@ class MainWindow(QMainWindow):
         self.list.activated.connect(self._activate)
         self.list.customContextMenuRequested.connect(self._show_item_menu)
         self.queue_editor = QueueEditor(backend, self.list, self)
+        self.filter_bar = FilterBar(self.settings)
+        self.filter_bar.changed.connect(self._filter_queue)
+        self.filter_bar.hide()
         self.saved_queues = SavedQueuesPage()
         self.saved_queues.hide()
         self.saved_queues.opened.connect(self._show_saved_songs)
@@ -277,6 +282,7 @@ class MainWindow(QMainWindow):
         content_layout.addLayout(heading_layout)
         content_layout.addWidget(self.message)
         content_layout.addWidget(self.list, 1)
+        content_layout.addWidget(self.filter_bar)
         content_layout.addWidget(self.saved_queues, 1)
         volume = self.settings.value("volume", DEFAULT_VOLUME, int)
         self.lyrics = SongLyrics(backend, self.settings, self)
@@ -572,6 +578,7 @@ class MainWindow(QMainWindow):
         self.clear_played_button.setVisible(name == HISTORY_SECTION)
         in_queue = name == QUEUE_SECTION
         self.save_queue_button.setVisible(in_queue)
+        self.filter_bar.setVisible(in_queue)
         self._show_tree(name == SAVED_SECTION)
         self.delegate.album_years = self.album_years if in_queue else None
         self.list.setSelectionMode(
@@ -636,6 +643,22 @@ class MainWindow(QMainWindow):
             else i18nc("@info", "The queue is empty."),
             movable=True,
         )
+        self._filter_queue()
+
+    def _filter_queue(self):
+        """Show only the songs of the queue that pass the filter."""
+        if not self.queue["items"]:
+            return  # The message tells why there are no songs.
+        text = ""
+        try:
+            accept = self.filter_bar.song_filter()
+        except re.error:
+            accept = None
+            text = i18nc("@info", "The regular expression is not valid.")
+        self.list.filter_rows(accept)
+        if not self.list.visible_rows():
+            text = i18nc("@info", "No song of the queue matches the filter.")
+        self._show_message(text)
 
     def _show_history(self):
         self.location = None
