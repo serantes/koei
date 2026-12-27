@@ -128,7 +128,7 @@ scroll them, they stop following the song for 5 seconds.
   to the original ones. The translation is made by Google, which receives the
   lyrics; nothing is sent until you turn it on, and then each song is translated
   until you turn it off. The language is that of Koei, unless you choose another
-  one in the settings.
+  one in the settings. Each translation is saved, so it is only requested once.
 - **Romanize**, in the list of that button, shows Japanese and Korean in Latin letters. Many Japanese
   characters have several readings, so there may be mistakes.
 - **Search…** finds a song that has another name in those services. The one that
@@ -213,6 +213,9 @@ MPRIS. It needs dbus-python.
   that you are not using the PySide6 of PyPI.
 - *Only 30 seconds of each song are played*: you are not signed in, or the
   account has no subscription.
+- *It says that Google has received too many requests*: its service has a limit,
+  which also counts those of other programs and devices of your network. Koei waits
+  before asking again, and the lyrics that were already translated still work.
 - *Something else*: run `koei --debug`. Before you share the output, check that
   it has no personal data.
 

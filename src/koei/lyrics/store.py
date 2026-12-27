@@ -2,11 +2,12 @@
 
 There are two databases: the lyrics that the user has written, and the songs of
 the online services that the user has chosen because they have another name
-there.
+there. A third one has the translations, so each one is only requested once;
+its keys are digests of the language and the original lines.
 
-Each key is the SHA-256 digest of the title, the artists and the album of a
-song, because LMDB does not accept long keys. Each value is a JSON object with
-those fields and "lyrics" or "choice", encoded in UTF-8.
+Each key of the others is the SHA-256 digest of the title, the artists and the
+album of a song, because LMDB does not accept long keys. Each value is a JSON
+object with those fields and "lyrics" or "choice", encoded in UTF-8.
 """
 
 import hashlib
@@ -22,6 +23,7 @@ DATA_HOME = (
 DATA_DIR = os.path.join(DATA_HOME, "koei")
 LYRICS_DIR = os.path.join(DATA_DIR, "lyrics")
 CHOICES_DIR = os.path.join(DATA_DIR, "choices")
+TRANSLATIONS_DIR = os.path.join(DATA_DIR, "translations")
 SONG_FIELDS = ("title", "artists", "album")
 
 
@@ -81,3 +83,29 @@ def load_choice(song, database_dir=CHOICES_DIR):
 def save_choice(song, choice, database_dir=CHOICES_DIR):
     """Save the song chosen for another one, or remove it if it is None."""
     _save(song, "choice", choice, database_dir)
+
+
+def _translation_key(lines, language):
+    content = json.dumps([language, *lines]).encode()
+    return hashlib.sha256(content).hexdigest().encode()
+
+
+def load_translation(lines, language, database_dir=TRANSLATIONS_DIR):
+    """Translation saved for some lines, or None if there is none."""
+    if not os.path.exists(os.path.join(database_dir, "data.mdb")):
+        return None
+    with lmdb_database.Database(
+        database_dir, lmdb_database.READ_ONLY
+    ) as database:
+        content = database.get(_translation_key(lines, language))
+    return json.loads(content) if content else None
+
+
+def save_translation(lines, language, texts, database_dir=TRANSLATIONS_DIR):
+    """Save the translation of some lines."""
+    os.makedirs(database_dir, mode=0o700, exist_ok=True)
+    with lmdb_database.Database(database_dir) as database:
+        database.put(
+            _translation_key(lines, language),
+            json.dumps(texts, ensure_ascii=False).encode(),
+        )

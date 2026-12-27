@@ -1,5 +1,6 @@
 """Lyrics of the song that is playing, and what the user decides about them."""
 
+import logging
 import threading
 import time
 
@@ -25,11 +26,33 @@ STORE_ERRORS = (DatabaseError, OSError, ValueError, KeyError)
 
 # The library must not open the dictionary twice at the same time.
 _dictionary_lock = threading.Lock()
+# Nor the translations.
+_translations_lock = threading.Lock()
+
+logger = logging.getLogger(__name__)
 
 
 def _romanize(texts):
     with _dictionary_lock:
         return romanizer.romanize(texts)
+
+
+def _translate(lines, target):
+    """Return the saved translation, or ask for it and save it."""
+    try:
+        with _translations_lock:
+            texts = store.load_translation(lines, target)
+        if texts and len(texts) == len(lines):
+            return texts
+    except STORE_ERRORS:
+        logger.warning("A translation could not be read", exc_info=True)
+    texts = translator.translate(lines, target)
+    try:
+        with _translations_lock:
+            store.save_translation(lines, target, texts)
+    except STORE_ERRORS:
+        logger.warning("A translation could not be saved", exc_info=True)
+    return texts
 
 
 class SongLyrics(QObject):
@@ -300,7 +323,7 @@ class SongLyrics(QObject):
             self.changed.emit()
 
         self.tasks.run(
-            (lambda: translator.translate(lines, target))
+            (lambda: _translate(lines, target))
             if mode == TRANSLATE else (lambda: _romanize(lines)), on_texts)
 
     def _update_line(self):

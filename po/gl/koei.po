@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: koei\n"
 "Report-Msgid-Bugs-To: https://github.com/serantes/koei/issues\n"
-"POT-Creation-Date: 2026-12-27 12:22+0100\n"
+"POT-Creation-Date: 2026-12-27 12:30+0100\n"
 "PO-Revision-Date: 2026-12-27 12:00+0100\n"
 "Last-Translator: Ignacio Serantes\n"
 "Language-Team: Galician\n"
@@ -54,6 +54,16 @@ msgstr "A páxina cargouse de novo"
 msgctxt "@info"
 msgid "The playback cannot continue: %1"
 msgstr "A reprodución non pode continuar: %1"
+
+#: src/koei/lyrics/translator.py:61
+msgctxt "@info"
+msgid ""
+"Google has received too many requests. Koei will not ask again for %1 minute."
+msgid_plural ""
+"Google has received too many requests. Koei will not ask again for %1 "
+"minutes."
+msgstr[0] "Google recibiu demasiadas peticións. Koei non volverá preguntar ata dentro de %1 minuto."
+msgstr[1] "Google recibiu demasiadas peticións. Koei non volverá preguntar ata dentro de %1 minutos."
 
 #: src/koei/lyrics_widgets.py:227
 msgctxt "@action:button"
@@ -885,17 +895,17 @@ msgctxt "@info:tooltip"
 msgid "The music goes on. To quit, use the menu of the icon or Ctrl+Q."
 msgstr "A música segue soando. Para saír, usa o menú da icona ou Ctrl+Q."
 
-#: src/koei/song_lyrics.py:171
+#: src/koei/song_lyrics.py:194
 msgctxt "@info"
 msgid "The saved lyrics could not be read: %1"
 msgstr "Non se puido ler a letra gardada: %1"
 
-#: src/koei/song_lyrics.py:296
+#: src/koei/song_lyrics.py:319
 msgctxt "@info"
 msgid "The lyrics could not be translated: %1"
 msgstr "Non se puido traducir a letra: %1"
 
-#: src/koei/song_lyrics.py:299
+#: src/koei/song_lyrics.py:322
 msgctxt "@info"
 msgid "The lyrics could not be romanized: %1"
 msgstr "Non se puido romanizar a letra: %1"

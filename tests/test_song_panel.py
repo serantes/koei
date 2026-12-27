@@ -31,7 +31,8 @@ def lyrics_found(monkeypatch, settings):
 
     monkeypatch.setattr(online, "find_lyrics", find_lyrics)
     yield asked
-    for folder in (store.LYRICS_DIR, store.CHOICES_DIR):
+    for folder in (
+            store.LYRICS_DIR, store.CHOICES_DIR, store.TRANSLATIONS_DIR):
         shutil.rmtree(folder, ignore_errors=True)
 
 
@@ -158,6 +159,17 @@ def test_translate(qtbot, window, backend, translations):
     assert translations == ["en", "gl"]
     panel.edit_action.trigger()
     assert panel.editor.edit.toPlainText() == LRC
+
+
+def test_translation_is_kept(qtbot, window, backend, translations):
+    """The next time, the translation is not asked for again."""
+    window.panel.language_button.click()
+    qtbot.waitUntil(lambda: window.panel.view.lines[2] == "en End")
+    other = MainWindow(backend)
+    qtbot.addWidget(other)
+    play(backend)
+    qtbot.waitUntil(lambda: other.panel.view.lines[-1:] == ["en End"])
+    assert translations == ["en"]
 
 
 def test_change_option_while_translating(qtbot, window, translations):

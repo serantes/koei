@@ -1,5 +1,7 @@
 """Tests of the format, the search and the romanization of lyrics."""
 
+import urllib.error
+
 import pytest
 
 from koei.lyrics import (
@@ -66,6 +68,44 @@ def test_translate(monkeypatch):
     monkeypatch.setattr(translator, "_ask", lambda *_: "a\nb\nc")
     with pytest.raises(online.SearchError, match="Google"):
         translator.translate(["one"], "es")
+
+
+def test_too_many_requests(monkeypatch):
+    """The service is left alone for a while, longer each time."""
+    asked = []
+    now = [1000]
+    answer = [429]
+
+    def ask(text, _language):
+        asked.append(text)
+        if answer[0] != 200:
+            raise urllib.error.HTTPError("", answer[0], "", {}, None)
+        return text
+
+    def fails(text):
+        with pytest.raises(online.SearchError, match=text):
+            translator.translate(["one"], "es")
+
+    monkeypatch.setattr(translator, "_ask", ask)
+    monkeypatch.setattr(translator, "_pause", translator._Pause())
+    monkeypatch.setattr(translator.time, "monotonic", lambda: now[0])
+    fails("for 10 minutes")
+    now[0] += 9 * 60
+    fails("for 1 minute")
+    assert len(asked) == 1
+    now[0] += 60
+    fails("for 20 minutes")
+    now[0] += 20 * 60
+    answer[0] = 200
+    assert translator.translate(["one"], "es") == ["one"]
+    answer[0] = 429
+    fails("for 10 minutes")
+    # Other errors do not prevent another try.
+    now[0] += 10 * 60
+    answer[0] = 500
+    fails("500")
+    fails("500")
+    assert len(asked) == 6
 
 
 def test_store(tmp_path):

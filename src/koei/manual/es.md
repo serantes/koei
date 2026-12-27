@@ -132,7 +132,8 @@ momento. Si las desplazas, dejan de seguir la canción durante 5 segundos.
 - **Idioma** muestra la letra en tu idioma, y al pulsarlo otra vez vuelve la
   original. La traducción la hace Google, que recibe la letra; no se envía nada
   hasta que lo activas, y entonces se traduce cada canción hasta que lo desactives.
-  El idioma es el de Koei, salvo que elijas otro en las preferencias.
+  El idioma es el de Koei, salvo que elijas otro en las preferencias. Cada
+  traducción se guarda, así que solo se pide una vez.
 - **Romanizar**, en la lista de ese botón, muestra el japonés y el coreano con el alfabeto latino. Muchos
   caracteres japoneses tienen varias lecturas, así que puede haber errores.
 - **Buscar…** encuentra una canción que tiene otro nombre en esos servicios. La
@@ -217,6 +218,9 @@ también controlan Koei, mediante MPRIS. Hace falta dbus-python.
   usando el PySide6 de PyPI.
 - *Solo suenan 30 segundos de cada canción*: no has iniciado sesión o la cuenta
   no tiene suscripción.
+- *Dice que Google ha recibido demasiadas peticiones*: su servicio tiene un límite,
+  en el que cuentan también las de otros programas y dispositivos de tu red. Koei
+  espera antes de volver a preguntar, y las letras ya traducidas siguen funcionando.
 - *Otra cosa*: ejecuta `koei --debug`. Antes de compartir el resultado,
   comprueba que no contenga datos personales.
 
