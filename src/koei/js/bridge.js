@@ -8,6 +8,9 @@
   let music = null;
   let queueKey = '';
 
+  // While a song loads its duration may be infinite, which JSON cannot hold.
+  const finite = (value) => (Number.isFinite(value) ? value : 0);
+
   const compact = (item) => {
     const a = item.attributes || {};
     const play = a.playParams || {};
@@ -18,7 +21,7 @@
       title: a.name || item.title || '',
       artist: a.artistName || a.curatorName || item.artistName || '',
       album: a.albumName || item.albumName || '',
-      duration: (a.durationInMillis || item.playbackDuration || 0) / 1000,
+      duration: finite(a.durationInMillis || item.playbackDuration) / 1000,
       artwork: (a.artwork && a.artwork.url) || item.artworkURL || '',
       released: a.releaseDate || '',
       disc: a.discNumber || 0,
@@ -30,17 +33,18 @@
 
   const pushState = () => {
     if (!music) { return; }
-    const item = music.nowPlayingItem;
+    const item = music.nowPlayingItem ? compact(music.nowPlayingItem) : null;
     send('state', {
       authorized: !!music.isAuthorized,
       previewOnly: !!music.previewOnly,
       playback: music.playbackState || 0,
-      position: music.currentPlaybackTime || 0,
-      duration: music.currentPlaybackDuration || 0,
+      position: finite(music.currentPlaybackTime),
+      duration: finite(music.currentPlaybackDuration) ||
+        (item ? item.duration : 0),
       volume: music.volume,
       shuffle: music.shuffleMode === 1,
       repeat: music.repeatMode || 0,
-      item: item ? compact(item) : null
+      item
     });
     const queue = music.queue || {};
     const items = queue.items || [];

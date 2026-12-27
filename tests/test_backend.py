@@ -34,6 +34,20 @@ def test_playback(qtbot, web):
     qtbot.waitUntil(lambda: web.state["volume"] == 0.25, timeout=TIMEOUT)
 
 
+def test_unknown_duration(qtbot, web):
+    """The length of the song is used until the player knows the duration."""
+    web.page.runJavaScript(
+        "music.nowPlayingItem = {id: '1', playbackDuration: 65000};"
+        "music.currentPlaybackDuration = Infinity;"
+        "music.currentPlaybackTime = NaN;")
+    qtbot.waitUntil(lambda: bool(web.state.get("item")), timeout=TIMEOUT)
+    assert web.state["duration"] == 65
+    assert web.state["position"] == 0
+    web.page.runJavaScript("music.nowPlayingItem.playbackDuration = Infinity")
+    qtbot.waitUntil(lambda: web.state["duration"] == 0, timeout=TIMEOUT)
+    assert web.state["item"]["duration"] == 0
+
+
 def test_requests(qtbot, web):
     """Replies and errors reach the callback of their request."""
     replies = []
