@@ -27,7 +27,7 @@ Para cerrar la sesión, pulsa **Web de Apple** y hazlo allí.
 - Arriba están el campo de búsqueda y sus opciones.
 - A la izquierda está la barra lateral, con **Artistas**, **Álbumes**,
   **Canciones** y **Listas** de tu biblioteca, **Historial**, **Añadido
-  recientemente** y **Cola**.
+  recientemente**, **Cola** y **Colas guardadas**.
 - En el centro está la lista de la sección o de la búsqueda. Haz doble clic en un
   artista para ver sus álbumes y sencillos, primero los más recientes, y en un
   álbum o lista para ver sus canciones. El botón con una flecha vuelve atrás.
@@ -79,6 +79,24 @@ Cada canción muestra su artista, su álbum con el año, su pista y, si el álbu
 tiene varios, su disco. Encima de la lista están el número de canciones y su
 duración total.
 
+### Guardar colas
+
+**Guardar la cola…**, encima de la lista de la cola y en el menú **Cola**, conserva
+las canciones de la cola con un nombre, en una carpeta si quieres. Con el nombre de
+otra cola de esa carpeta, pregunta si quieres reemplazarla.
+
+Están en **Colas guardadas**, en la barra lateral. Haz doble clic en una para ver
+sus canciones. Estas acciones están en los botones y en el menú del clic derecho:
+
+- **Reemplazar la cola** reproduce la cola guardada en lugar de la actual, cuyas
+  canciones se quitan.
+- **Añadir a la cola** pone sus canciones al final.
+- **Carpeta nueva…** crea una carpeta, dentro de la seleccionada si la hay.
+- **Cambiar el nombre…** y **Borrar** sirven para colas y carpetas. Al borrar una
+  carpeta se borra también lo que tiene.
+- **Mover a la carpeta** cambia la carpeta. También puedes arrastrar las colas y las
+  carpetas.
+
 ### La próxima vez
 
 Al cerrarse, Koei guarda la cola, y la próxima vez sigue desde el mismo punto. Si
@@ -110,7 +128,11 @@ momento. Si las desplazas, dejan de seguir la canción durante 5 segundos.
 - **Editar** cambia la letra y la guarda para ese título, artista y álbum. Las
   líneas pueden empezar con su tiempo, como `[01:23.45]`. Borra todo el texto
   para volver a la letra de los servicios.
-- **Romanizar** muestra el japonés y el coreano con el alfabeto latino. Muchos
+- **Idioma** muestra la letra en tu idioma, y al pulsarlo otra vez vuelve la
+  original. La traducción la hace Google, que recibe la letra; no se envía nada
+  hasta que lo activas, y entonces se traduce cada canción hasta que lo desactives.
+  El idioma es el de Koei, salvo que elijas otro en las preferencias.
+- **Romanizar**, en la lista de ese botón, muestra el japonés y el coreano con el alfabeto latino. Muchos
   caracteres japoneses tienen varias lecturas, así que puede haber errores.
 - **Buscar…** encuentra una canción que tiene otro nombre en esos servicios. La
   que elijas se recuerda para esa canción hasta que pulses **Olvidar elección**.
@@ -141,6 +163,7 @@ bandeja del sistema, la ventana se minimiza y se cierra como siempre.
 | **Canciones tocadas que se recuerdan:** | Tamaño del historial. Con **Ninguna** no se guarda nada. |
 | **Búsquedas que se recuerdan:** | Lo mismo para las búsquedas |
 | **Buscar letras en Internet** | Usa los servicios de letras |
+| **Traducir las letras a:** | Idioma de las traducciones |
 | **Guardar la cola al cerrar** | Si está desactivada, Koei empieza con la cola vacía |
 | **Continuar donde lo dejaste** | Si está desactivada, la cola vuelve, pero la música no empieza sola |
 | **Seguir en la bandeja del sistema al cerrar la ventana** | Cerrar la ventana la oculta en vez de salir |
@@ -161,6 +184,8 @@ usar otro, ábrelo con la variable `LANGUAGE`, por ejemplo `LANGUAGE=gl koei`.
 | F9 | Mostrar u ocultar el panel de la canción |
 | Alt+Arriba, Alt+Abajo | Mover las canciones seleccionadas de la cola |
 | Alt+Mayús+Arriba, Alt+Mayús+Abajo | Mover el álbum en la cola |
+| Ctrl+S | Guardar la cola |
+| F2, Supr | Cambiar el nombre de la cola guardada o carpeta seleccionada, o borrarla |
 | Ctrl+Mayús+A | Seleccionar el álbum en la cola |
 | Supr, Mayús+Supr | Quitar de la cola las canciones seleccionadas, o el álbum |
 | F1 | Abrir este manual |
@@ -192,8 +217,8 @@ también controlan Koei, mediante MPRIS. Hace falta dbus-python.
 
 ## Tus datos
 
-- `~/.local/share/koei`: la sesión web, en `web`, la cola, en `queue.json`, y las
-  letras y canciones que has guardado. Trátala como privada, porque mantiene tu
+- `~/.local/share/koei`: la sesión web, en `web`, la cola, en `queue.json`, las
+  colas guardadas, en `saved_queues.json`, y las letras y canciones que has guardado. Trátala como privada, porque mantiene tu
   sesión iniciada.
 - `~/.config/koei`: las preferencias y el historial de canciones y búsquedas.
 - `~/.cache/koei`: las carátulas.

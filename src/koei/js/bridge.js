@@ -290,6 +290,17 @@
     if (errors.length) { throw errors.pop(); }
   };
 
+  // Play other songs instead of those of the queue.
+  const replace = async (ids, catalogIds) => {
+    const queue = music.queue;
+    if (queue.length) {
+      await halt('stop');
+      queue.splice(0, queue.items.length, []);
+      queue.position = -1;
+    }
+    await enqueue(ids, catalogIds, false);
+  };
+
   // Fill the queue with that of the previous session.
   const restore = async (ids, catalogIds, position, time, play) => {
     if (music.queue.length) { return; }
@@ -364,6 +375,11 @@
       const addition = adding.then(() => enqueue(ids, catalogIds, next));
       adding = addition.catch(() => {});
       return addition;
+    },
+    replace: (ids, catalogIds) => {
+      const replaced = adding.then(() => replace(ids, catalogIds));
+      adding = replaced.catch(() => {});
+      return replaced;
     },
     // Keep only the given positions of the queue, in that order. "expected"
     // has the songs that the user was seeing, in case they have changed.

@@ -10,6 +10,7 @@ import pytest
 from PySide6.QtGui import QKeySequence
 
 from koei import i18n, manual
+from koei.lyrics.translator import LANGUAGES as TARGETS
 from koei.main_window import MainWindow
 from koei.manual import MANUAL_DIR, ManualWindow, manual_path
 
@@ -62,6 +63,7 @@ def interface_names(path):
 def test_languages():
     """Spanish and Galician are available, each one with its manual."""
     assert LANGUAGES == ["es", "gl"]
+    assert {"en", *LANGUAGES} <= TARGETS.keys()
     assert {path.stem for path in MANUAL_DIR.glob("*.md")} == {
         "en", *LANGUAGES}
 

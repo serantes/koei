@@ -85,9 +85,9 @@ class Menus:
             group.addAction(action)
             self.repeat[mode] = action
 
-        window.queue_editor.fill_main_menu(
-            bar.addMenu(i18nc("@title:menu", "&Queue"))
-        )
+        menu = bar.addMenu(i18nc("@title:menu", "&Queue"))
+        window.queue_editor.fill_main_menu(menu)
+        menu.addAction(window.saved_queues.save_action)
 
         menu = bar.addMenu(i18nc("@title:menu", "&Go"))
         self.back = self._add(

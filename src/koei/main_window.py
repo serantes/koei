@@ -1,5 +1,7 @@
 """Main window: search, library, queue and playback controls."""
 
+from functools import partial
+
 from PySide6.QtCore import QEvent, QSettings, Qt, QTimer
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
@@ -43,6 +45,7 @@ from .menus import Menus
 from .model import ItemModel
 from .player_bar import PlayerBar
 from .queue_editor import QueueEditor, enqueue_options
+from .saved_queues_page import SavedQueuesPage
 from .session import Session
 from .song_lyrics import SongLyrics
 from .song_panel import SongPanel
@@ -55,6 +58,7 @@ SEARCH_LIMIT = 25
 RECENT_LIMIT = 25
 
 QUEUE_SECTION = "queue"
+SAVED_SECTION = "saved"
 SEARCH_SECTION = "search"
 RECENT_SECTION = "recent"
 HISTORY_SECTION = "history"
@@ -124,6 +128,7 @@ class MainWindow(QMainWindow):
             HISTORY_SECTION: i18nc("@title section", "History"),
             RECENT_SECTION: recent,
             QUEUE_SECTION: i18nc("@title section", "Queue"),
+            SAVED_SECTION: i18nc("@title section", "Saved queues"),
         }
         self.queue = {"position": -1, "items": []}
         self.section = RECENT_SECTION
@@ -216,6 +221,20 @@ class MainWindow(QMainWindow):
         self.list.activated.connect(self._activate)
         self.list.customContextMenuRequested.connect(self._show_item_menu)
         self.queue_editor = QueueEditor(backend, self.list, self)
+        self.saved_queues = SavedQueuesPage()
+        self.saved_queues.hide()
+        self.saved_queues.opened.connect(self._show_saved_songs)
+        self.saved_queues.replace_requested.connect(
+            lambda songs: self._send_songs("replace", songs))
+        self.saved_queues.add_requested.connect(self._add_saved_songs)
+        self.saved_queues.message.connect(
+            lambda text: self.statusBar().showMessage(text, 5000))
+        self.saved_queues.model.changed.connect(self._show_saved_message)
+        self.save_queue_button = QToolButton()
+        self.save_queue_button.setDefaultAction(self.saved_queues.save_action)
+        self.save_queue_button.setToolButtonStyle(
+            Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.save_queue_button.hide()
         self.artwork.loaded.connect(
             lambda _url: self.list.viewport().update())
 
@@ -248,9 +267,11 @@ class MainWindow(QMainWindow):
         heading_layout.addWidget(self.heading, 1)
         heading_layout.addWidget(self.clear_played_button)
         heading_layout.addWidget(self.queue_summary)
+        heading_layout.addWidget(self.save_queue_button)
         content_layout.addLayout(heading_layout)
         content_layout.addWidget(self.message)
         content_layout.addWidget(self.list, 1)
+        content_layout.addWidget(self.saved_queues, 1)
         volume = self.settings.value("volume", DEFAULT_VOLUME, int)
         self.lyrics = SongLyrics(backend, self.settings, self)
         self.panel = SongPanel(backend, self.artwork, volume, self.lyrics)
@@ -391,7 +412,7 @@ class MainWindow(QMainWindow):
     def go_back(self):
         """Return to the list from which the current one was opened."""
         if self.back_stack:
-            self._open(*self.back_stack.pop())
+            self.back_stack.pop()()
         self._update_back()
 
     def _update_back(self):
@@ -461,6 +482,7 @@ class MainWindow(QMainWindow):
 
     def _on_queue(self, queue):
         self.queue = queue
+        self.saved_queues.set_queue(queue["items"])
         learn_discs(queue["items"])
         self.album_years.find(queue["items"])
         self._show_summary()
@@ -508,6 +530,8 @@ class MainWindow(QMainWindow):
         self.section = name
         self.clear_played_button.setVisible(name == HISTORY_SECTION)
         in_queue = name == QUEUE_SECTION
+        self.save_queue_button.setVisible(in_queue)
+        self._show_tree(name == SAVED_SECTION)
         self.delegate.album_years = self.album_years if in_queue else None
         self.list.setSelectionMode(
             QAbstractItemView.SelectionMode.ExtendedSelection if in_queue
@@ -545,6 +569,9 @@ class MainWindow(QMainWindow):
             self.queue_editor.restore_selection()
             self.list.scrollTo(self.model.index(self.queue["position"]))
             return
+        if name == SAVED_SECTION:
+            self._show_saved_queues()
+            return
         label, path, params = self.sections[name]
         if self.authorized:
             self._open(label, path, params)
@@ -571,6 +598,51 @@ class MainWindow(QMainWindow):
         self.model.set_items(
             list(self.played.items),
             i18nc("@info", "You have not played any song yet."),
+        )
+
+    def _show_tree(self, visible):
+        """Show the tree of the saved queues instead of the list."""
+        self.saved_queues.setVisible(visible)
+        self.list.setVisible(not visible)
+
+    def _show_saved_queues(self):
+        self.location = None
+        self.heading.setText(self.section_labels[SAVED_SECTION])
+        self.model.set_items([])
+        self._show_tree(True)
+        self._show_saved_message()
+
+    def _show_saved_message(self):
+        """Tell that there are no saved queues, if they should be seen."""
+        if not self.saved_queues.isHidden():
+            self._show_message(
+                "" if self.saved_queues.model.rowCount()
+                else i18nc("@info", "You have not saved any queue yet."))
+
+    def _show_saved_songs(self, name, songs):
+        self.back_stack.append(self._show_saved_queues)
+        self._update_back()
+        self.heading.setText(name)
+        self._show_tree(False)
+        self.model.set_items(songs)
+        self.list.setFocus()
+
+    def _add_saved_songs(self, songs):
+        self._send_songs("enqueue", songs, False)
+        self.statusBar().showMessage(self._added_text(len(songs)), 5000)
+
+    def _send_songs(self, command, songs, *args):
+        self.backend.command(
+            command, [song["id"] for song in songs],
+            [song["catalogId"] or song["id"] for song in songs], *args)
+
+    @staticmethod
+    def _added_text(count):
+        return i18ncp(
+            "@info:status",
+            "%1 song added to the queue",
+            "%1 songs added to the queue",
+            count,
         )
 
     def _open(self, title, path, params, accept=None, arrange=None):
@@ -610,7 +682,7 @@ class MainWindow(QMainWindow):
             self.enqueue(item)
         elif item["href"]:
             if self.location:
-                self.back_stack.append(self.location)
+                self.back_stack.append(partial(self._open, *self.location))
             self._update_back()
             self._open(item["title"], content_path(item),
                        {"limit": PAGE_LIMIT}, arrange=content_order(item))
@@ -623,6 +695,7 @@ class MainWindow(QMainWindow):
         menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         if self.section == QUEUE_SECTION:
             self.queue_editor.fill_menu(menu)
+            menu.addAction(self.saved_queues.save_action)
         else:
             self._fill_item_menu(menu, self.model.items[index.row()])
         menu.popup(self.list.viewport().mapToGlobal(point))
@@ -663,10 +736,7 @@ class MainWindow(QMainWindow):
 
         def on_songs(songs, errors):
             if songs:
-                self.backend.command(
-                    "enqueue", [song["id"] for song in songs],
-                    [song["catalogId"] or song["id"] for song in songs],
-                    following)
+                self._send_songs("enqueue", songs, following)
             if errors:
                 text = i18nc(
                     "@info:status",
@@ -682,12 +752,7 @@ class MainWindow(QMainWindow):
                     "@info:status", "Added to the queue: %1", item["title"]
                 )
             else:
-                text = i18ncp(
-                    "@info:status",
-                    "%1 song added to the queue",
-                    "%1 songs added to the queue",
-                    len(songs),
-                )
+                text = self._added_text(len(songs))
             self.statusBar().showMessage(text, 5000)
 
         collect_songs(self.backend, item, on_songs, newest)

@@ -2,6 +2,7 @@
 
 from PySide6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QDialog,
     QDialogButtonBox,
     QFormLayout,
@@ -10,7 +11,8 @@ from PySide6.QtWidgets import (
 )
 
 from .history import MAX_LIMIT
-from .i18n import i18nc
+from .i18n import i18nc, language
+from .lyrics.translator import LANGUAGES
 
 
 class SettingsDialog(QDialog):
@@ -46,6 +48,16 @@ class SettingsDialog(QDialog):
         )
         self.online.setChecked(lyrics.online)
         form.addRow(self.online)
+        self.language = QComboBox()
+        self.language.addItem(
+            i18nc("@item:inlistbox %1 is a language, in itself",
+                  "Language of Koei (%1)", LANGUAGES[language()]), "")
+        for code, name in LANGUAGES.items():
+            self.language.addItem(name, code)
+        self.language.setCurrentIndex(
+            max(self.language.findData(lyrics.chosen_language), 0))
+        form.addRow(
+            i18nc("@label:listbox", "Translate lyrics to:"), self.language)
         self.session = session
         self.keep_queue = QCheckBox(
             i18nc("@option:check", "Save the queue when closing")
@@ -97,6 +109,7 @@ class SettingsDialog(QDialog):
         for history, spin in self.limits.items():
             history.set_limit(spin.value())
         self.lyrics.set_online(self.online.isChecked())
+        self.lyrics.set_language(self.language.currentData())
         self.session.set_options(
             self.keep_queue.isChecked(), self.resume.isChecked())
         self.tray.set_close_to_tray(self.close_to_tray.isChecked())

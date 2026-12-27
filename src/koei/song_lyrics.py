@@ -6,8 +6,8 @@ import time
 from PySide6.QtCore import QObject, QTimer, Signal
 
 from .constants import STATE_PLAYING
-from .i18n import i18nc
-from .lyrics import online, romanizer, store
+from .i18n import i18nc, language
+from .lyrics import online, romanizer, store, translator
 from .lyrics.lmdb_database import DatabaseError
 from .lyrics.text import Lyrics, is_japanese_or_korean, parse
 from .tasks import Tasks
@@ -17,6 +17,10 @@ SEARCH_DELAY_MS = 2000
 RETRY_DELAY_MS = 30000
 MAX_ANSWERS = 200
 LINE_INTERVAL_MS = 200
+# Ways of showing the lyrics; without any, they are shown as they are.
+TRANSLATE, ROMANIZE = "translate", "romanize"
+MODE_SETTING = "lyrics/mode"
+LANGUAGE_SETTING = "lyrics/language"
 STORE_ERRORS = (DatabaseError, OSError, ValueError, KeyError)
 
 # The library must not open the dictionary twice at the same time.
@@ -48,7 +52,11 @@ class SongLyrics(QObject):
         super().__init__(parent)
         self.settings = settings
         self.online = settings.value("lyrics/online", True, bool)
-        self.romanized = settings.value("lyrics/romanized", False, bool)
+        # Previous versions could only romanize.
+        romanized = settings.value("lyrics/romanized", False, bool)
+        self.mode = settings.value(
+            MODE_SETTING, ROMANIZE if romanized else "", str)
+        self.chosen_language = settings.value(LANGUAGE_SETTING, "", str)
         self.active = False
         self.song = None
         self.item = None
@@ -56,12 +64,16 @@ class SongLyrics(QObject):
         self.choice = None
         self.store_error = ""
         self.search_error = ""
+        self.mode_error = ""
         self.text = ""
         self.source = ""
         self.original = self.lyrics = Lyrics([], [])
         self.line = -1
         self.answers = {}
         self.pending = set()
+        # The lines of the lyrics that have been translated or romanized.
+        self.adapted = {}
+        self.adapting = set()
         self.position = 0
         self.moved = 0
         self.playing = False
@@ -76,6 +88,18 @@ class SongLyrics(QObject):
     def can_romanize(self):
         """Whether the lyrics are in Japanese or Korean."""
         return is_japanese_or_korean(self.original.text)
+
+    @property
+    def target_language(self):
+        """Code of the language to which the lyrics are translated."""
+        if self.chosen_language in translator.LANGUAGES:
+            return self.chosen_language
+        return language()
+
+    @property
+    def translating(self):
+        """Whether the translation has not arrived yet."""
+        return self.mode == TRANSLATE and self._mode_key() in self.adapting
 
     @property
     def searching(self):
@@ -94,10 +118,22 @@ class SongLyrics(QObject):
         self.settings.setValue("lyrics/online", enabled)
         self._update()
 
-    def set_romanized(self, enabled):
-        """Show the lyrics in Latin letters, or as they are."""
-        self.romanized = enabled
-        self.settings.setValue("lyrics/romanized", enabled)
+    def set_mode(self, mode):
+        """Show the lyrics translated, in Latin letters, or as they are.
+
+        Args:
+            mode: TRANSLATE, ROMANIZE or "".
+        """
+        self.mode = mode
+        self.settings.setValue(MODE_SETTING, mode)
+        self._show()
+
+    def set_language(self, code):
+        """Choose the language of the translations; "" is the program's."""
+        if code == self.chosen_language:
+            return
+        self.chosen_language = code
+        self.settings.setValue(LANGUAGE_SETTING, code)
         self._show()
 
     def save(self, song, text):
@@ -210,21 +246,14 @@ class SongLyrics(QObject):
             lambda: online.find_lyrics(song, choice=choice), on_lyrics)
 
     def _show(self):
-        """Parse the lyrics, and romanize them if the user wants it."""
+        """Parse the lyrics, and adapt them if the user wants it."""
         original = self.original = self.lyrics = parse(self.text)
-        if self.romanized and self.active and self.can_romanize:
-            def on_texts(texts, error):
-                if original is not self.original or not self.romanized:
-                    return
-                if error:
-                    self.store_error = i18nc(
-                        "@info", "The lyrics could not be romanized: %1", error
-                    )
-                else:
-                    self.lyrics = Lyrics(texts, original.times)
-                self.changed.emit()
-
-            self.tasks.run(lambda: _romanize(original.lines), on_texts)
+        self.mode_error = ""
+        key = self._mode_key()
+        if key in self.adapted:
+            self.lyrics = Lyrics(self.adapted[key], original.times)
+        elif key:
+            self._adapt(key)
         self.changed.emit()
         self.line = -1
         self.line_changed.emit(-1)
@@ -233,6 +262,46 @@ class SongLyrics(QObject):
         else:
             self.line_timer.stop()
         self._update_line()
+
+    def _mode_key(self):
+        """Return what identifies the lyrics to adapt, or None."""
+        if not self.active or not self.original.text:
+            return None
+        lines = tuple(self.original.lines)
+        if self.mode == TRANSLATE:
+            return TRANSLATE, self.target_language, lines
+        if self.mode == ROMANIZE and self.can_romanize:
+            return ROMANIZE, "", lines
+        return None
+
+    def _adapt(self, key):
+        """Translate or romanize the lyrics in another thread."""
+        if key in self.adapting:
+            return
+        self.adapting.add(key)
+        mode, target, lines = key
+
+        def on_texts(texts, error):
+            self.adapting.discard(key)
+            if not error:
+                self.adapted[key] = texts
+                if len(self.adapted) > MAX_ANSWERS:
+                    del self.adapted[next(iter(self.adapted))]
+            if key != self._mode_key():
+                return
+            if not error:
+                self.lyrics = Lyrics(texts, self.original.times)
+            elif mode == TRANSLATE:
+                self.mode_error = i18nc(
+                    "@info", "The lyrics could not be translated: %1", error)
+            else:
+                self.mode_error = i18nc(
+                    "@info", "The lyrics could not be romanized: %1", error)
+            self.changed.emit()
+
+        self.tasks.run(
+            (lambda: translator.translate(lines, target))
+            if mode == TRANSLATE else (lambda: _romanize(lines)), on_texts)
 
     def _update_line(self):
         if not self.active or not self.original.times:

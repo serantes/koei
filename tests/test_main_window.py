@@ -244,7 +244,7 @@ def test_section_order(window):
     labels = [window.sidebar.item(row).text()
               for row in range(window.sidebar.count())]
     assert labels == ["Artists", "Albums", "Songs", "Playlists", "History",
-                      "Recently added", "Queue"]
+                      "Recently added", "Queue", "Saved queues"]
     assert window.sidebar.currentItem().text() == "Recently added"
 
 

@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QMenu,
     QStackedWidget,
     QTabBar,
     QTextEdit,
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from .discs import shown_disc
 from .i18n import i18nc
+from .lyrics.translator import LANGUAGES
 from .lyrics_widgets import (
     LyricsEditor,
     LyricsView,
@@ -26,6 +28,7 @@ from .lyrics_widgets import (
     show_error,
 )
 from .player_bar import PlayerControls
+from .song_lyrics import ROMANIZE, TRANSLATE
 from .utils import format_time
 from .widgets import ElidedLabel
 
@@ -139,17 +142,33 @@ class SongPanel(QWidget):
         self.edit_button = self._button(
             "document-edit", i18nc("@action:button", "Edit")
         )
-        self.romanize_button = self._button(
-            "draw-text", i18nc("@action:button", "Romanize")
+        # The button translates, and its menu has the other options.
+        self.language_button = self._button(
+            "preferences-desktop-locale", i18nc("@action:button", "Language")
         )
-        self.romanize_button.setCheckable(True)
-        self.romanize_button.setToolTip(
-            i18nc(
-                "@info:tooltip",
-                "Show Japanese and Korean lyrics in Latin letters",
-            )
-        )
-        self.romanize_button.clicked.connect(lyrics.set_romanized)
+        self.language_button.setCheckable(True)
+        self.language_button.setPopupMode(
+            QToolButton.ToolButtonPopupMode.MenuButtonPopup)
+        self.language_button.clicked.connect(
+            lambda checked: lyrics.set_mode(TRANSLATE if checked else ""))
+        menu = QMenu(self)
+        menu.setToolTipsVisible(True)
+        self.mode_actions = {}
+        for mode, text, tooltip in (
+                (TRANSLATE, "", i18nc(
+                    "@info:tooltip",
+                    "Google receives the lyrics to translate them")),
+                (ROMANIZE, i18nc("@action:inmenu", "Romanize"), i18nc(
+                    "@info:tooltip",
+                    "Show Japanese and Korean lyrics in Latin letters"))):
+            action = menu.addAction(text)
+            action.setCheckable(True)
+            action.setToolTip(tooltip)
+            action.triggered.connect(
+                lambda checked, mode=mode:
+                lyrics.set_mode(mode if checked else ""))
+            self.mode_actions[mode] = action
+        self.language_button.setMenu(menu)
         self.search_button = self._button(
             "edit-find", i18nc("@action:button", "Search…")
         )
@@ -228,7 +247,7 @@ class SongPanel(QWidget):
         page = QWidget()
         buttons = QHBoxLayout()
         buttons.addWidget(self.edit_button)
-        buttons.addWidget(self.romanize_button)
+        buttons.addWidget(self.language_button)
         buttons.addWidget(self.search_button)
         buttons.addWidget(self.source, 1)
         layout = QVBoxLayout(page)
@@ -281,14 +300,18 @@ class SongPanel(QWidget):
             if state.text or not has_song
             else i18nc("@action:button", "Create")
         )
-        self.romanize_button.setEnabled(state.can_romanize)
-        self.romanize_button.setChecked(
-            state.romanized and state.can_romanize)
+        self._show_mode()
         self.search_button.setVisible(state.online)
         self.search_button.setEnabled(has_song)
-        self.source.set_full_text(
-            i18nc("@info", "From %1", state.source) if state.source else "")
-        show_error(self.error, state.store_error)
+        if state.translating:
+            source = i18nc("@info:status", "Translating…")
+        elif state.source:
+            source = i18nc("@info", "From %1", state.source)
+        else:
+            source = ""
+        self.source.set_full_text(source)
+        show_error(self.error, "\n".join(
+            filter(None, (state.store_error, state.mode_error))))
         self.view.set_lyrics(state.lyrics.lines, bool(state.lyrics.times))
         self.view.set_line(state.line)
         self.view.setVisible(bool(state.lyrics.lines))
@@ -303,6 +326,24 @@ class SongPanel(QWidget):
             text = i18nc("@info", "No lyrics.")
         self.message.setText(text)
         self._update_copy()
+
+    def _show_mode(self):
+        """Show whether the lyrics are translated or romanized."""
+        state = self.lyrics
+        available = {
+            TRANSLATE: bool(state.original.text),
+            ROMANIZE: state.can_romanize}
+        for mode, action in self.mode_actions.items():
+            action.setEnabled(available[mode])
+            action.setChecked(available[mode] and state.mode == mode)
+        text = i18nc(
+            "@action:inmenu %1 is a language, in itself", "Translate (%1)",
+            LANGUAGES[state.target_language])
+        self.mode_actions[TRANSLATE].setText(text)
+        self.language_button.setToolTip(text)
+        self.language_button.setEnabled(available[TRANSLATE])
+        self.language_button.setChecked(
+            any(action.isChecked() for action in self.mode_actions.values()))
 
     def _on_state(self, state):
         item = state["item"]

@@ -13,7 +13,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest  # noqa: E402
 from PySide6.QtCore import QObject, QSettings, Signal  # noqa: E402
 
-from koei import session  # noqa: E402
+from koei import saved_queues, session  # noqa: E402
 from koei.constants import APP_NAME, STATES_PLAYING  # noqa: E402
 from koei.discs import forget_discs  # noqa: E402
 
@@ -99,6 +99,14 @@ def session_path(monkeypatch, tmp_path):
     """Return the file of the session, which does not exist at the start."""
     path = tmp_path / "queue.json"
     monkeypatch.setattr(session, "session_path", lambda: path)
+    return path
+
+
+@pytest.fixture(autouse=True)
+def saved_queues_path(monkeypatch, tmp_path):
+    """Return the file of the saved queues, which does not exist yet."""
+    path = tmp_path / "saved_queues.json"
+    monkeypatch.setattr(saved_queues, "saved_queues_path", lambda: path)
     return path
 
 

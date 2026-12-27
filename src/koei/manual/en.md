@@ -24,7 +24,8 @@ To sign out, press **Apple website** and do it there.
 
 - At the top are the search field and its options.
 - On the left is the sidebar, with **Artists**, **Albums**, **Songs** and
-  **Playlists** of your library, **History**, **Recently added** and **Queue**.
+  **Playlists** of your library, **History**, **Recently added**, **Queue** and
+  **Saved queues**.
 - In the center is the list of the section or of the search. Double-click an
   artist to see its albums and singles, the newest first, and an album or
   playlist to see its songs. The button with an arrow goes back.
@@ -75,6 +76,23 @@ Each song shows its artist, its album with the year, its track and, if the album
 has several, its disc. Above the list are the number of songs and their total
 duration.
 
+### Saving queues
+
+**Save queue…**, above the list of the queue and in the **Queue** menu, keeps the
+songs of the queue with a name, in a folder if you want. With the name of another
+queue of that folder, it asks whether to replace it.
+
+They are in **Saved queues**, in the sidebar. Double-click one to see its songs.
+These actions are in the buttons and in the right-click menu:
+
+- **Replace queue** plays the saved queue instead of the current one, whose songs
+  are removed.
+- **Add to queue** puts its songs at the end.
+- **New folder…** creates a folder, inside the selected one if there is any.
+- **Rename…** and **Delete** are for queues and folders. Deleting a folder also
+  deletes what it has.
+- **Move to folder** changes the folder. You can also drag queues and folders.
+
 ### The next time
 
 When Koei is closed it saves the queue, and the next time it goes on from the
@@ -105,7 +123,12 @@ scroll them, they stop following the song for 5 seconds.
 - **Edit** changes the lyrics and saves them for that title, artist and album.
   Lines can start with their time, such as `[01:23.45]`. Delete all the text to
   go back to the lyrics of the services.
-- **Romanize** shows Japanese and Korean in Latin letters. Many Japanese
+- **Language** shows the lyrics in your language, and pressing it again goes back
+  to the original ones. The translation is made by Google, which receives the
+  lyrics; nothing is sent until you turn it on, and then each song is translated
+  until you turn it off. The language is that of Koei, unless you choose another
+  one in the settings.
+- **Romanize**, in the list of that button, shows Japanese and Korean in Latin letters. Many Japanese
   characters have several readings, so there may be mistakes.
 - **Search…** finds a song that has another name in those services. The one that
   you choose is kept for that song, until you press **Forget choice**.
@@ -135,6 +158,7 @@ Open them with **Settings > Configure Koei…**
 | **Played songs to remember:** | Size of the history. With **None**, nothing is recorded. |
 | **Searches to remember:** | The same for the searches |
 | **Search for lyrics on the Internet** | Uses the lyrics services |
+| **Translate lyrics to:** | Language of the translations |
 | **Save the queue when closing** | If it is off, Koei starts with an empty queue |
 | **Continue where you left off** | If it is off, the queue comes back but the music does not start by itself |
 | **Stay in the system tray when the window is closed** | Closing the window hides it instead of quitting |
@@ -156,6 +180,8 @@ To use another one, start it with the variable `LANGUAGE`, for example
 | F9 | Show or hide the song panel |
 | Alt+Up, Alt+Down | Move the selected songs of the queue |
 | Alt+Shift+Up, Alt+Shift+Down | Move the album in the queue |
+| Ctrl+S | Save the queue |
+| F2, Del | Rename or delete the selected saved queue or folder |
 | Ctrl+Shift+A | Select the album in the queue |
 | Del, Shift+Del | Remove the selected songs, or the album, from the queue |
 | F1 | Open this manual |
@@ -188,7 +214,7 @@ MPRIS. It needs dbus-python.
 ## Your data
 
 - `~/.local/share/koei`: the web session, in `web`, the queue, in `queue.json`,
-  and the lyrics and songs that you have saved. Treat it as private, since it
+  the saved queues, in `saved_queues.json`, and the lyrics and songs that you have saved. Treat it as private, since it
   keeps you signed in.
 - `~/.config/koei`: the settings and the history of songs and searches.
 - `~/.cache/koei`: the artwork.

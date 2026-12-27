@@ -3,9 +3,28 @@
 import re
 import unicodedata
 
+from PySide6.QtCore import QIODevice, QSaveFile
+
 from .constants import ALBUM_TYPES
 from .discs import shown_disc
 from .i18n import i18nc
+
+
+def write_file(path, text):
+    """Write a whole file, or leave the previous one if something fails.
+
+    Returns:
+        The description of the error, or "" if there is none.
+    """
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        return str(error)
+    file = QSaveFile(str(path))
+    if (file.open(QIODevice.OpenModeFlag.WriteOnly)
+            and file.write(text.encode()) >= 0 and file.commit()):
+        return ""
+    return file.errorString()
 
 
 def format_time(seconds):

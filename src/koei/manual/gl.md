@@ -26,8 +26,8 @@ Para pechar a sesión, preme **Web de Apple** e faino alí.
 
 - Arriba están o campo de busca e as súas opcións.
 - Á esquerda está a barra lateral, con **Artistas**, **Álbums**, **Cancións** e
-  **Listas** da túa biblioteca, **Historial**, **Engadido recentemente** e
-  **Cola**.
+  **Listas** da túa biblioteca, **Historial**, **Engadido recentemente**,
+  **Cola** e **Colas gardadas**.
 - No centro está a lista da sección ou da busca. Fai dobre clic nun artista para
   ver os seus álbums e sinxelos, primeiro os máis recentes, e nun álbum ou lista
   para ver as súas cancións. O botón cunha frecha volve atrás.
@@ -79,6 +79,24 @@ Cada canción mostra o seu artista, o seu álbum co ano, a súa pista e, se o á
 ten varios, o seu disco. Enriba da lista están o número de cancións e a súa
 duración total.
 
+### Gardar colas
+
+**Gardar a cola…**, enriba da lista da cola e no menú **Cola**, conserva as
+cancións da cola cun nome, nun cartafol se queres. Co nome doutra cola dese
+cartafol, pregunta se queres substituíla.
+
+Están en **Colas gardadas**, na barra lateral. Fai dobre clic nunha para ver as
+súas cancións. Estas accións están nos botóns e no menú do clic dereito:
+
+- **Substituír a cola** reproduce a cola gardada en lugar da actual, da que se
+  quitan as cancións.
+- **Engadir á cola** pon as súas cancións ao final.
+- **Cartafol novo…** crea un cartafol, dentro do seleccionado se o hai.
+- **Cambiar o nome…** e **Borrar** serven para colas e cartafoles. Ao borrar un
+  cartafol bórrase tamén o que ten.
+- **Mover ao cartafol** cambia o cartafol. Tamén podes arrastrar as colas e os
+  cartafoles.
+
 ### A próxima vez
 
 Ao pecharse, Koei garda a cola, e a próxima vez segue desde o mesmo punto. Se a
@@ -109,7 +127,11 @@ as desprazas, deixan de seguir a canción durante 5 segundos.
 - **Editar** cambia a letra e gárdaa para ese título, artista e álbum. As liñas
   poden comezar co seu tempo, como `[01:23.45]`. Borra todo o texto para volver á
   letra dos servizos.
-- **Romanizar** mostra o xaponés e o coreano co alfabeto latino. Moitos
+- **Idioma** mostra a letra no teu idioma, e ao premelo outra vez volve a orixinal.
+  A tradución faina Google, que recibe a letra; non se envía nada ata que o
+  activas, e entón tradúcese cada canción ata que o desactives. O idioma é o de
+  Koei, agás que escollas outro nas preferencias.
+- **Romanizar**, na lista dese botón, mostra o xaponés e o coreano co alfabeto latino. Moitos
   caracteres xaponeses teñen varias lecturas, así que pode haber erros.
 - **Buscar…** atopa unha canción que ten outro nome neses servizos. A que
   escollas lémbrase para esa canción ata que premas **Esquecer a escolla**.
@@ -140,6 +162,7 @@ bandexa do sistema, a xanela minimízase e péchase coma sempre.
 | **Cancións tocadas que se lembran:** | Tamaño do historial. Con **Ningunha** non se garda nada. |
 | **Buscas que se lembran:** | O mesmo para as buscas |
 | **Buscar letras en Internet** | Usa os servizos de letras |
+| **Traducir as letras a:** | Idioma das traducións |
 | **Gardar a cola ao pechar** | Se está desactivada, Koei comeza coa cola baleira |
 | **Continuar onde o deixaches** | Se está desactivada, a cola volve, pero a música non comeza soa |
 | **Seguir na bandexa do sistema ao pechar a xanela** | Pechar a xanela ocúltaa en vez de saír |
@@ -160,6 +183,8 @@ outro, ábreo coa variable `LANGUAGE`, por exemplo `LANGUAGE=es koei`.
 | F9 | Mostrar ou ocultar o panel da canción |
 | Alt+Arriba, Alt+Abaixo | Mover as cancións seleccionadas da cola |
 | Alt+Maiús+Arriba, Alt+Maiús+Abaixo | Mover o álbum na cola |
+| Ctrl+S | Gardar a cola |
+| F2, Supr | Cambiar o nome da cola gardada ou cartafol seleccionado, ou borralo |
 | Ctrl+Maiús+A | Seleccionar o álbum na cola |
 | Supr, Maiús+Supr | Quitar da cola as cancións seleccionadas, ou o álbum |
 | F1 | Abrir este manual |
@@ -191,8 +216,8 @@ Koei, mediante MPRIS. Fai falta dbus-python.
 
 ## Os teus datos
 
-- `~/.local/share/koei`: a sesión web, en `web`, a cola, en `queue.json`, e as
-  letras e cancións que gardaches. Trátaa como privada, porque mantén a túa sesión
+- `~/.local/share/koei`: a sesión web, en `web`, a cola, en `queue.json`, as
+  colas gardadas, en `saved_queues.json`, e as letras e cancións que gardaches. Trátaa como privada, porque mantén a túa sesión
   iniciada.
 - `~/.config/koei`: as preferencias e o historial de cancións e buscas.
 - `~/.cache/koei`: as portadas.

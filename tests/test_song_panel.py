@@ -9,7 +9,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtTest import QTest
 
 from koei import song_lyrics
-from koei.lyrics import online, store
+from koei.lyrics import online, store, translator
 from koei.main_window import MainWindow
 from koei.song_panel import DETAILS_TAB, LYRICS_TAB
 from koei.utils import song_numbers
@@ -109,15 +109,87 @@ def test_hidden_panel_is_kept(qtbot, backend, lyrics_found, settings):
     assert window.panel.isHidden() and not lyrics_found
 
 
+@pytest.fixture
+def translations(monkeypatch):
+    """Replace the translator, and return what it is asked for."""
+    asked = []
+
+    def translate(texts, language):
+        asked.append(language)
+        return [f"{language} {text}" for text in texts]
+
+    monkeypatch.setattr(translator, "translate", translate)
+    return asked
+
+
 def test_romanize(qtbot, window):
-    """The button changes the letters and keeps the times."""
-    button = window.panel.romanize_button
-    assert button.isEnabled()
-    button.click()
+    """The second option changes the letters and keeps the times."""
+    button = window.panel.language_button
+    action = button.menu().actions()[1]
+    assert action.text() == "Romanize" and action.isEnabled()
+    action.trigger()
     qtbot.waitUntil(lambda: window.panel.view.lines[1] == "kono chikyuu")
     assert window.lyrics.lyrics.times == [1, 3, 9]
+    assert button.isChecked() and action.isChecked()
     button.click()
     assert window.panel.view.lines[1] == "この地球"
+    assert not button.isChecked() and not action.isChecked()
+
+
+def test_translate(qtbot, window, backend, translations):
+    """The button translates to the language of the program or another."""
+    panel = window.panel
+    button = panel.language_button
+    assert button.menu().actions()[0].text() == "Translate (English)"
+    assert not translations
+    button.click()
+    assert panel.source.full_text == "Translating…"
+    qtbot.waitUntil(lambda: panel.view.lines[2] == "en End")
+    assert panel.source.full_text == "From LRCLIB"
+    assert window.lyrics.lyrics.times == [1, 3, 9]
+    window.lyrics.set_language("gl")
+    assert button.menu().actions()[0].text() == "Translate (Galego)"
+    qtbot.waitUntil(lambda: panel.view.lines[2] == "gl End")
+    button.click()
+    assert panel.view.lines[2] == "End"
+    # It is not asked for again.
+    button.click()
+    assert panel.view.lines[2] == "gl End"
+    assert translations == ["en", "gl"]
+    panel.edit_button.click()
+    assert panel.editor.edit.toPlainText() == LRC
+
+
+def test_change_option_while_translating(qtbot, window, translations):
+    """A translation that arrives late does not replace the other option."""
+    translate, romanize = window.panel.language_button.menu().actions()
+    translate.trigger()
+    romanize.trigger()
+    assert not translate.isChecked()
+    qtbot.waitUntil(lambda: len(window.lyrics.adapted) == 2)
+    assert window.panel.view.lines[1] == "kono chikyuu"
+
+
+def test_failed_translation(qtbot, window, monkeypatch):
+    """The user is told, and the original lyrics are still there."""
+    def fail(_texts, _language):
+        raise online.SearchError("Google: offline")
+
+    monkeypatch.setattr(translator, "translate", fail)
+    panel = window.panel
+    panel.language_button.click()
+    qtbot.waitUntil(lambda: "Google: offline" in panel.error.text())
+    assert panel.view.lines[2] == "End"
+    panel.language_button.click()
+    assert panel.error.isHidden()
+
+
+def test_previous_romanize_setting(qtbot, backend, settings):
+    """Those who romanized the lyrics still do it."""
+    settings.setValue("lyrics/romanized", True)
+    window = MainWindow(backend)
+    qtbot.addWidget(window)
+    assert window.lyrics.mode == song_lyrics.ROMANIZE
 
 
 def test_edit(qtbot, window, backend, lyrics_found):

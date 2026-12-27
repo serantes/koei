@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: koei\n"
 "Report-Msgid-Bugs-To: https://github.com/serantes/koei/issues\n"
-"POT-Creation-Date: 2026-12-27 09:17+0100\n"
+"POT-Creation-Date: 2026-12-27 11:22+0100\n"
 "PO-Revision-Date: 2026-12-27 12:00+0100\n"
 "Last-Translator: Ignacio Serantes\n"
 "Language-Team: Galician\n"
@@ -147,7 +147,7 @@ msgctxt "@info:status"
 msgid "Searching…"
 msgstr "Buscando…"
 
-#: src/koei/lyrics_widgets.py:402 src/koei/song_panel.py:299
+#: src/koei/lyrics_widgets.py:402 src/koei/song_panel.py:322
 msgctxt "@info"
 msgid "The search failed: %1"
 msgstr "A busca fallou: %1"
@@ -181,194 +181,204 @@ msgctxt "@info"
 msgid "The choice could not be saved: %1"
 msgstr "Non se puido gardar a escolla: %1"
 
-#: src/koei/main_window.py:77
+#: src/koei/main_window.py:81
 msgctxt "@title section"
 msgid "Artists"
 msgstr "Artistas"
 
-#: src/koei/main_window.py:82
+#: src/koei/main_window.py:86
 msgctxt "@title section"
 msgid "Albums"
 msgstr "Álbums"
 
-#: src/koei/main_window.py:87
+#: src/koei/main_window.py:91
 msgctxt "@title section"
 msgid "Songs"
 msgstr "Cancións"
 
-#: src/koei/main_window.py:92
+#: src/koei/main_window.py:96
 msgctxt "@title section"
 msgid "Playlists"
 msgstr "Listas"
 
-#: src/koei/main_window.py:97
+#: src/koei/main_window.py:101
 msgctxt "@title section"
 msgid "Recently added"
 msgstr "Engadido recentemente"
 
-#: src/koei/main_window.py:124
+#: src/koei/main_window.py:128
 msgctxt "@title section"
 msgid "History"
 msgstr "Historial"
 
-#: src/koei/main_window.py:126
+#: src/koei/main_window.py:130
 msgctxt "@title section"
 msgid "Queue"
 msgstr "Cola"
 
-#: src/koei/main_window.py:143
+#: src/koei/main_window.py:131
+msgctxt "@title section"
+msgid "Saved queues"
+msgstr "Colas gardadas"
+
+#: src/koei/main_window.py:148
 msgctxt "@info:tooltip"
 msgid "Back"
 msgstr "Volver"
 
-#: src/koei/main_window.py:148
+#: src/koei/main_window.py:153
 msgctxt "@info:placeholder"
 msgid "Search"
 msgstr "Buscar"
 
-#: src/koei/main_window.py:153
+#: src/koei/main_window.py:158
 msgctxt "@info:tooltip"
 msgid "Clear the search history"
 msgstr "Borrar o historial de buscas"
 
-#: src/koei/main_window.py:157
+#: src/koei/main_window.py:162
 msgctxt "@item:inlistbox"
 msgid "My library"
 msgstr "A miña biblioteca"
 
-#: src/koei/main_window.py:161
+#: src/koei/main_window.py:166
 msgctxt "@item:inlistbox"
 msgid "Artists"
 msgstr "Artistas"
 
-#: src/koei/main_window.py:164
+#: src/koei/main_window.py:169
 msgctxt "@item:inlistbox"
 msgid "Album artist"
 msgstr "Artista do álbum"
 
-#: src/koei/main_window.py:166
+#: src/koei/main_window.py:171
 msgctxt "@item:inlistbox"
 msgid "Albums"
 msgstr "Álbums"
 
-#: src/koei/main_window.py:167
+#: src/koei/main_window.py:172
 msgctxt "@item:inlistbox"
 msgid "Songs"
 msgstr "Cancións"
 
-#: src/koei/main_window.py:169
+#: src/koei/main_window.py:174
 msgctxt "@item:inlistbox"
 msgid "Playlists"
 msgstr "Listas"
 
-#: src/koei/main_window.py:174
+#: src/koei/main_window.py:179
 msgctxt "@action:button"
 msgid "Apple website"
 msgstr "Web de Apple"
 
-#: src/koei/main_window.py:177
+#: src/koei/main_window.py:182
 msgctxt "@info:tooltip"
 msgid "Show the web player, for example to sign out"
 msgstr "Mostrar o reprodutor web, por exemplo para pechar a sesión"
 
-#: src/koei/main_window.py:197
+#: src/koei/main_window.py:202
 msgctxt "@info:tooltip"
 msgid "Clear the history of played songs"
 msgstr "Borrar o historial de cancións tocadas"
 
-#: src/koei/main_window.py:204 src/koei/main_window.py:557
+#: src/koei/main_window.py:209 src/koei/main_window.py:584
 msgctxt "@info"
 msgid "Connecting to Apple Music…"
 msgstr "Conectando con Apple Music…"
 
-#: src/koei/main_window.py:228
+#: src/koei/main_window.py:247
 msgctxt "@info"
 msgid "Not signed in: only previews of the songs are played."
 msgstr "Sen sesión iniciada: só soan avances das cancións."
 
-#: src/koei/main_window.py:233
+#: src/koei/main_window.py:252
 msgctxt "@action:button"
 msgid "Sign in"
 msgstr "Iniciar sesión"
 
-#: src/koei/main_window.py:291
+#: src/koei/main_window.py:312
 msgctxt "@info:status"
 msgid "Error: %1"
 msgstr "Erro: %1"
 
-#: src/koei/main_window.py:494
+#: src/koei/main_window.py:516
 msgctxt "@item missing component"
 msgid "the Widevine DRM module (see --widevine-path)"
 msgstr "o módulo DRM Widevine (véxase --widevine-path)"
 
-#: src/koei/main_window.py:497
+#: src/koei/main_window.py:519
 msgctxt "@item missing component"
 msgid "the AAC codec in QtWebEngine"
 msgstr "o códec AAC en QtWebEngine"
 
-#: src/koei/main_window.py:504
+#: src/koei/main_window.py:526
 msgctxt "@info:status"
 msgid "Playback needs: %1"
 msgstr "Para reproducir falta: %1"
 
-#: src/koei/main_window.py:527
+#: src/koei/main_window.py:551
 msgctxt "@info"
 msgid "%1 song · Duration: %2"
 msgid_plural "%1 songs · Duration: %2"
 msgstr[0] "%1 canción · Duración: %2"
 msgstr[1] "%1 cancións · Duración: %2"
 
-#: src/koei/main_window.py:556
+#: src/koei/main_window.py:583
 msgctxt "@info"
 msgid "Sign in to see your library."
 msgstr "Inicia sesión para ver a túa biblioteca."
 
-#: src/koei/main_window.py:564
+#: src/koei/main_window.py:591
 msgctxt "@info"
 msgid "The queue is empty."
 msgstr "Non hai nada na cola."
 
-#: src/koei/main_window.py:573
+#: src/koei/main_window.py:600
 msgctxt "@info"
 msgid "You have not played any song yet."
 msgstr "Aínda non tocaches ningunha canción."
 
-#: src/koei/main_window.py:600
-msgctxt "@title"
-msgid "Results for “%1”"
-msgstr "Resultados de «%1»"
+#: src/koei/main_window.py:620
+msgctxt "@info"
+msgid "You have not saved any queue yet."
+msgstr "Aínda non gardaches ningunha cola."
 
-#: src/koei/main_window.py:652
-msgctxt "@info:status"
-msgid "This song is not available in Apple Music."
-msgstr "Esta canción non está dispoñible en Apple Music."
-
-#: src/koei/main_window.py:660
-msgctxt "@info:status"
-msgid "Adding “%1” to the queue…"
-msgstr "Engadindo «%1» á cola…"
-
-#: src/koei/main_window.py:673
-msgctxt "@info:status"
-msgid "Some songs could not be added: %1"
-msgstr "Non se puideron engadir algunhas cancións: %1"
-
-#: src/koei/main_window.py:678
-msgctxt "@info:status"
-msgid "“%1” has no songs to play."
-msgstr "«%1» non ten cancións que reproducir."
-
-#: src/koei/main_window.py:682
-msgctxt "@info:status"
-msgid "Added to the queue: %1"
-msgstr "Engadida á cola: %1"
-
-#: src/koei/main_window.py:687
+#: src/koei/main_window.py:643
 msgctxt "@info:status"
 msgid "%1 song added to the queue"
 msgid_plural "%1 songs added to the queue"
 msgstr[0] "%1 canción engadida á cola"
 msgstr[1] "%1 cancións engadidas á cola"
+
+#: src/koei/main_window.py:672
+msgctxt "@title"
+msgid "Results for “%1”"
+msgstr "Resultados de «%1»"
+
+#: src/koei/main_window.py:725
+msgctxt "@info:status"
+msgid "This song is not available in Apple Music."
+msgstr "Esta canción non está dispoñible en Apple Music."
+
+#: src/koei/main_window.py:733
+msgctxt "@info:status"
+msgid "Adding “%1” to the queue…"
+msgstr "Engadindo «%1» á cola…"
+
+#: src/koei/main_window.py:743
+msgctxt "@info:status"
+msgid "Some songs could not be added: %1"
+msgstr "Non se puideron engadir algunhas cancións: %1"
+
+#: src/koei/main_window.py:748
+msgctxt "@info:status"
+msgid "“%1” has no songs to play."
+msgstr "«%1» non ten cancións que reproducir."
+
+#: src/koei/main_window.py:752
+msgctxt "@info:status"
+msgid "Added to the queue: %1"
+msgstr "Engadida á cola: %1"
 
 #: src/koei/manual.py:32
 msgctxt "@title:window"
@@ -440,7 +450,7 @@ msgctxt "@action:inmenu"
 msgid "One &song"
 msgstr "Unha &canción"
 
-#: src/koei/menus.py:89
+#: src/koei/menus.py:88
 msgctxt "@title:menu"
 msgid "&Queue"
 msgstr "&Cola"
@@ -675,32 +685,144 @@ msgctxt "@action:inmenu"
 msgid "Clear queue"
 msgstr "Baleirar a cola"
 
-#: src/koei/settings_dialog.py:22
+#: src/koei/saved_queues_page.py:32
+msgctxt "@item:inlistbox place of a saved queue"
+msgid "No folder"
+msgstr "Sen cartafol"
+
+#: src/koei/saved_queues_page.py:38 src/koei/saved_queues_page.py:75
+msgctxt "@label:textbox"
+msgid "Name:"
+msgstr "Nome:"
+
+#: src/koei/saved_queues_page.py:44
+msgctxt "@title:window"
+msgid "New Folder"
+msgstr "Cartafol novo"
+
+#: src/koei/saved_queues_page.py:54
+msgctxt "@title:window"
+msgid "Save Queue"
+msgstr "Gardar a cola"
+
+#: src/koei/saved_queues_page.py:59
+msgctxt "@action:button"
+msgid "New folder…"
+msgstr "Cartafol novo…"
+
+#: src/koei/saved_queues_page.py:76
+msgctxt "@label:listbox"
+msgid "Folder:"
+msgstr "Cartafol:"
+
+#: src/koei/saved_queues_page.py:94
+msgctxt "@info"
+msgid "“%1” already exists. Do you want to replace it?"
+msgstr "«%1» xa existe. Queres substituíla?"
+
+#: src/koei/saved_queues_page.py:182
+msgctxt "@info:status"
+msgid "The queues could not be saved: %1"
+msgstr "Non se puideron gardar as colas: %1"
+
+#: src/koei/saved_queues_page.py:191
+msgctxt "@action"
+msgid "Save queue…"
+msgstr "Gardar a cola…"
+
+#: src/koei/saved_queues_page.py:197
+msgctxt "@action"
+msgid "Replace queue"
+msgstr "Substituír a cola"
+
+#: src/koei/saved_queues_page.py:201
+msgctxt "@info:tooltip"
+msgid "Play this queue instead of the current one"
+msgstr "Reproducir esta cola en lugar da actual"
+
+#: src/koei/saved_queues_page.py:203
+msgctxt "@action"
+msgid "Add to queue"
+msgstr "Engadir á cola"
+
+#: src/koei/saved_queues_page.py:207
+msgctxt "@action"
+msgid "New folder…"
+msgstr "Cartafol novo…"
+
+#: src/koei/saved_queues_page.py:209
+msgctxt "@action"
+msgid "Rename…"
+msgstr "Cambiar o nome…"
+
+#: src/koei/saved_queues_page.py:210
+msgctxt "@title:menu"
+msgid "Move to folder"
+msgstr "Mover ao cartafol"
+
+#: src/koei/saved_queues_page.py:215
+msgctxt "@action"
+msgid "Delete"
+msgstr "Borrar"
+
+#: src/koei/saved_queues_page.py:252
+msgctxt "@info:status"
+msgid "Queue saved: %1"
+msgstr "Cola gardada: %1"
+
+#: src/koei/saved_queues_page.py:338
+msgctxt "@title:window"
+msgid "Rename"
+msgstr "Cambiar o nome"
+
+#: src/koei/saved_queues_page.py:353
+msgctxt "@info:status"
+msgid "There is already another “%1” there."
+msgstr "Xa hai outro elemento «%1» aí."
+
+#: src/koei/saved_queues_page.py:365
+msgctxt "@info %2 is the name of a folder"
+msgid "Delete the folder “%2” and the %1 queue that it has?"
+msgid_plural "Delete the folder “%2” and the %1 queues that it has?"
+msgstr[0] "Borrar o cartafol «%2» e a %1 cola que ten?"
+msgstr[1] "Borrar o cartafol «%2» e as %1 colas que ten?"
+
+#: src/koei/saved_queues_page.py:369
+msgctxt "@info"
+msgid "Delete “%1”?"
+msgstr "Borrar «%1»?"
+
+#: src/koei/saved_queues_page.py:371
+msgctxt "@title:window"
+msgid "Delete"
+msgstr "Borrar"
+
+#: src/koei/settings_dialog.py:24
 msgctxt "@title:window"
 msgid "Settings"
 msgstr "Preferencias"
 
-#: src/koei/settings_dialog.py:26
+#: src/koei/settings_dialog.py:28
 msgctxt "@label:spinbox"
 msgid "Played songs to remember:"
 msgstr "Cancións tocadas que se lembran:"
 
-#: src/koei/settings_dialog.py:27
+#: src/koei/settings_dialog.py:29
 msgctxt "@label:spinbox"
 msgid "Searches to remember:"
 msgstr "Buscas que se lembran:"
 
-#: src/koei/settings_dialog.py:31
+#: src/koei/settings_dialog.py:33
 msgctxt "@item:inrange no songs or searches"
 msgid "None"
 msgstr "Ningunha"
 
-#: src/koei/settings_dialog.py:38
+#: src/koei/settings_dialog.py:40
 msgctxt "@option:check"
 msgid "Search for lyrics on the Internet"
 msgstr "Buscar letras en Internet"
 
-#: src/koei/settings_dialog.py:43
+#: src/koei/settings_dialog.py:45
 msgctxt "@info:tooltip"
 msgid ""
 "LRCLIB and NetEase receive the title and the artist of the songs that you "
@@ -709,17 +831,27 @@ msgstr ""
 "LRCLIB e NetEase reciben o título e o artista das cancións que tocas mentres "
 "o panel da canción está visible."
 
-#: src/koei/settings_dialog.py:51
+#: src/koei/settings_dialog.py:54
+msgctxt "@item:inlistbox %1 is a language, in itself"
+msgid "Language of Koei (%1)"
+msgstr "Idioma de Koei (%1)"
+
+#: src/koei/settings_dialog.py:60
+msgctxt "@label:listbox"
+msgid "Translate lyrics to:"
+msgstr "Traducir as letras a:"
+
+#: src/koei/settings_dialog.py:63
 msgctxt "@option:check"
 msgid "Save the queue when closing"
 msgstr "Gardar a cola ao pechar"
 
-#: src/koei/settings_dialog.py:56
+#: src/koei/settings_dialog.py:68
 msgctxt "@option:check"
 msgid "Continue where you left off"
 msgstr "Continuar onde o deixaches"
 
-#: src/koei/settings_dialog.py:61
+#: src/koei/settings_dialog.py:73
 msgctxt "@info:tooltip"
 msgid ""
 "If the music was playing, it goes on when Koei starts. Otherwise, it waits "
@@ -728,150 +860,175 @@ msgstr ""
 "Se a música estaba soando, segue ao arrincar Koei. Se non, espera a que "
 "premas reproducir."
 
-#: src/koei/settings_dialog.py:74
+#: src/koei/settings_dialog.py:86
 msgctxt "@option:check"
 msgid "Stay in the system tray when the window is closed"
 msgstr "Seguir na bandexa do sistema ao pechar a xanela"
 
-#: src/koei/settings_dialog.py:80
+#: src/koei/settings_dialog.py:92
 msgctxt "@info:tooltip"
 msgid "The music goes on. To quit, use the menu of the icon or Ctrl+Q."
 msgstr "A música segue soando. Para saír, usa o menú da icona ou Ctrl+Q."
 
-#: src/koei/song_lyrics.py:135
+#: src/koei/song_lyrics.py:171
 msgctxt "@info"
 msgid "The saved lyrics could not be read: %1"
 msgstr "Non se puido ler a letra gardada: %1"
 
-#: src/koei/song_lyrics.py:221
+#: src/koei/song_lyrics.py:296
+msgctxt "@info"
+msgid "The lyrics could not be translated: %1"
+msgstr "Non se puido traducir a letra: %1"
+
+#: src/koei/song_lyrics.py:299
 msgctxt "@info"
 msgid "The lyrics could not be romanized: %1"
 msgstr "Non se puido romanizar a letra: %1"
 
-#: src/koei/song_panel.py:51
+#: src/koei/song_panel.py:54
 msgctxt "@label"
 msgid "Title"
 msgstr "Título"
 
-#: src/koei/song_panel.py:52
+#: src/koei/song_panel.py:55
 msgctxt "@label"
 msgid "Artist"
 msgstr "Artista"
 
-#: src/koei/song_panel.py:53
+#: src/koei/song_panel.py:56
 msgctxt "@label"
 msgid "Album"
 msgstr "Álbum"
 
-#: src/koei/song_panel.py:54
+#: src/koei/song_panel.py:57
 msgctxt "@label"
 msgid "Album artist"
 msgstr "Artista do álbum"
 
-#: src/koei/song_panel.py:55
+#: src/koei/song_panel.py:58
 msgctxt "@label"
 msgid "Disc"
 msgstr "Disco"
 
-#: src/koei/song_panel.py:56
+#: src/koei/song_panel.py:59
 msgctxt "@label"
 msgid "Track"
 msgstr "Pista"
 
-#: src/koei/song_panel.py:57
+#: src/koei/song_panel.py:60
 msgctxt "@label"
 msgid "Genre"
 msgstr "Xénero"
 
-#: src/koei/song_panel.py:58
+#: src/koei/song_panel.py:61
 msgctxt "@label"
 msgid "Date"
 msgstr "Data"
 
-#: src/koei/song_panel.py:59
+#: src/koei/song_panel.py:62
 msgctxt "@label"
 msgid "Composer"
 msgstr "Compositor"
 
-#: src/koei/song_panel.py:60
+#: src/koei/song_panel.py:63
 msgctxt "@label"
 msgid "Length"
 msgstr "Duración"
 
-#: src/koei/song_panel.py:76
+#: src/koei/song_panel.py:79
 msgctxt "@info:tooltip"
 msgid "Hide the song panel"
 msgstr "Ocultar o panel da canción"
 
-#: src/koei/song_panel.py:125
+#: src/koei/song_panel.py:128
 msgctxt "@title:tab"
 msgid "Details"
 msgstr "Detalles"
 
-#: src/koei/song_panel.py:128
+#: src/koei/song_panel.py:131
 msgctxt "@title:tab"
 msgid "Lyrics"
 msgstr "Letra"
 
-#: src/koei/song_panel.py:131
+#: src/koei/song_panel.py:134
 msgctxt "@action:button"
 msgid "Copy"
 msgstr "Copiar"
 
-#: src/koei/song_panel.py:136
+#: src/koei/song_panel.py:139
 msgctxt "@info:tooltip"
 msgid "Copy"
 msgstr "Copiar"
 
-#: src/koei/song_panel.py:140 src/koei/song_panel.py:280
+#: src/koei/song_panel.py:143 src/koei/song_panel.py:299
 msgctxt "@action:button"
 msgid "Edit"
 msgstr "Editar"
 
-#: src/koei/song_panel.py:143
+#: src/koei/song_panel.py:147
 msgctxt "@action:button"
+msgid "Language"
+msgstr "Idioma"
+
+#: src/koei/song_panel.py:160
+msgctxt "@info:tooltip"
+msgid "Google receives the lyrics to translate them"
+msgstr "Google recibe a letra para traducila"
+
+#: src/koei/song_panel.py:161
+msgctxt "@action:inmenu"
 msgid "Romanize"
 msgstr "Romanizar"
 
-#: src/koei/song_panel.py:149
+#: src/koei/song_panel.py:163
 msgctxt "@info:tooltip"
 msgid "Show Japanese and Korean lyrics in Latin letters"
 msgstr "Mostrar as letras en xaponés e coreano co alfabeto latino"
 
-#: src/koei/song_panel.py:154
+#: src/koei/song_panel.py:173
 msgctxt "@action:button"
 msgid "Search…"
 msgstr "Buscar…"
 
-#: src/koei/song_panel.py:157
+#: src/koei/song_panel.py:176
 msgctxt "@info:tooltip"
 msgid "Look for this song under another name"
 msgstr "Buscar esta canción con outro nome"
 
-#: src/koei/song_panel.py:282
+#: src/koei/song_panel.py:301
 msgctxt "@action:button"
 msgid "Create"
 msgstr "Crear"
 
-#: src/koei/song_panel.py:290
+#: src/koei/song_panel.py:307
+msgctxt "@info:status"
+msgid "Translating…"
+msgstr "Traducindo…"
+
+#: src/koei/song_panel.py:309
 msgctxt "@info"
 msgid "From %1"
 msgstr "De %1"
 
-#: src/koei/song_panel.py:297
+#: src/koei/song_panel.py:320
 msgctxt "@info"
 msgid "Nothing is playing."
 msgstr "Non soa nada."
 
-#: src/koei/song_panel.py:301
+#: src/koei/song_panel.py:324
 msgctxt "@info"
 msgid "Searching for the lyrics…"
 msgstr "Buscando a letra…"
 
-#: src/koei/song_panel.py:303
+#: src/koei/song_panel.py:326
 msgctxt "@info"
 msgid "No lyrics."
 msgstr "Sen letra."
+
+#: src/koei/song_panel.py:340
+msgctxt "@action:inmenu %1 is a language, in itself"
+msgid "Translate (%1)"
+msgstr "Traducir (%1)"
 
 #: src/koei/tray.py:54
 msgctxt "@action:inmenu"
@@ -883,12 +1040,12 @@ msgctxt "@action:inmenu"
 msgid "Show the window"
 msgstr "Mostrar a xanela"
 
-#: src/koei/utils.py:42
+#: src/koei/utils.py:61
 msgctxt "@info number"
 msgid "Disc %1"
 msgstr "Disco %1"
 
-#: src/koei/utils.py:43
+#: src/koei/utils.py:62
 msgctxt "@info number"
 msgid "Track %1"
 msgstr "Pista %1"

@@ -145,12 +145,15 @@ def test_settings_dialog(qtbot, window):
         assert dialog.resume.isEnabled() and dialog.resume.isChecked()
         dialog.keep_queue.setChecked(False)
         assert not dialog.resume.isEnabled()
+        assert dialog.language.currentText() == "Language of Koei (English)"
+        dialog.language.setCurrentIndex(dialog.language.findData("fr"))
         if accept:
             dialog.accept()
         else:
             dialog.reject()
         assert window.searches.limit == expected
         assert window.tray.close_to_tray == accept
+        assert window.lyrics.target_language == ("fr" if accept else "en")
         assert window.session.keep_queue != accept
         assert window.session.resume
     assert window.played.limit == 25

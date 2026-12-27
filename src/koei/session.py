@@ -4,15 +4,10 @@ import json
 import logging
 from pathlib import Path
 
-from PySide6.QtCore import (
-    QIODevice,
-    QObject,
-    QSaveFile,
-    QStandardPaths,
-    QTimer,
-)
+from PySide6.QtCore import QObject, QStandardPaths, QTimer
 
 from .constants import REPEAT_NONE
+from .utils import write_file
 
 # In case the program does not have the chance to save them when it ends.
 SAVE_INTERVAL_MS = 10000
@@ -115,16 +110,11 @@ class Session(QObject):
         session = self._current()
         if not self.keep_queue or not session or session == self.saved:
             return
-        path = session_path()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        file = QSaveFile(str(path))
-        if (file.open(QIODevice.OpenModeFlag.WriteOnly)
-                and file.write(json.dumps(session).encode()) >= 0
-                and file.commit()):
-            self.saved = session
+        error = write_file(session_path(), json.dumps(session))
+        if error:
+            logger.warning("The queue could not be saved: %s", error)
         else:
-            logger.warning("The queue could not be saved: %s",
-                           file.errorString())
+            self.saved = session
 
     def _on_ready(self, _authorized):
         """Restore the queue, also when the page is loaded again."""

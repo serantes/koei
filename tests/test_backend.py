@@ -153,6 +153,27 @@ def test_arrange(qtbot, web, queue):
     assert queue["ids"] == ["4", "1", "3"]
 
 
+@pytest.mark.parametrize("command", ["", "pause", "stop"])
+def test_replace(qtbot, web, queue, command):
+    """Another queue takes the place of the current one and plays."""
+    fill(qtbot, web, queue, ["1", "2", "3"])
+    web.command("jump", 2)
+    if command:
+        web.command(command)
+    web.command("replace", ["i.4", "5"], ["4", "5"])
+    qtbot.waitUntil(lambda: queue["ids"] == ["4", "5"], timeout=TIMEOUT)
+    qtbot.waitUntil(lambda: playing(web, "4"), timeout=TIMEOUT)
+    qtbot.wait(600)
+    assert playing(web, "4") and queue["position"] == 0
+
+
+def test_replace_empty_queue(qtbot, web, queue):
+    """The saved queue also plays if there was none."""
+    web.command("replace", ["1", "2"], ["1", "2"])
+    qtbot.waitUntil(lambda: playing(web, "1"), timeout=TIMEOUT)
+    assert queue == {"position": 0, "ids": ["1", "2"]}
+
+
 def test_remove_current(qtbot, web, queue):
     """Without the current song, the next one plays, and then none."""
     fill(qtbot, web, queue, ["1", "2", "3"])

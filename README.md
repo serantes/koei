@@ -19,9 +19,10 @@ sign in on Apple's website, and Koei never sees or stores your password.
 - Artists, albums, songs, playlists and recently added music of your library.
 - Queue that you can edit: add songs, albums, playlists or whole artists, and
   move or remove songs and albums.
+- Saved queues, organized in folders.
 - Shuffle, repeat, seek and volume.
 - Panel with the current song, its details and its lyrics, which follow the
-  song and can be edited, searched for and romanized.
+  song and can be edited, searched for, translated and romanized.
 - History of the songs played and of the searches.
 - Media keys, desktop widgets and `playerctl`, through
   [MPRIS](https://specifications.freedesktop.org/mpris-spec/latest/).

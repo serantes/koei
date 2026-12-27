@@ -2,7 +2,14 @@
 
 import pytest
 
-from koei.lyrics import japanese, korean, online, romanizer, store
+from koei.lyrics import (
+    japanese,
+    korean,
+    online,
+    romanizer,
+    store,
+    translator,
+)
 from koei.lyrics.text import is_japanese_or_korean, parse
 
 SYNCED = "[00:01.00] One\n[00:03.50] Two"
@@ -40,6 +47,25 @@ def test_romanize():
     assert is_japanese_or_korean("がむしゃら")
     assert not is_japanese_or_korean("你好 hello")
     assert japanese.is_japanese("カ") and korean.romanize("한국") == "hanguk"
+
+
+def test_translate(monkeypatch):
+    """Lines keep their places, and are sent once in short requests."""
+    asked = []
+
+    def ask(text, language):
+        asked.append(text)
+        return text.upper() + f" {language}"
+
+    monkeypatch.setattr(translator, "_ask", ask)
+    monkeypatch.setattr(translator, "MAX_TEXT", 8)
+    texts = ["one", "", "two\nsix", "one", "four"]
+    assert translator.translate(texts, "es") == [
+        "ONE", "", "TWO es\nSIX es", "ONE", "FOUR es"]
+    assert asked == ["one\ntwo", "six", "four"]
+    monkeypatch.setattr(translator, "_ask", lambda *_: "a\nb\nc")
+    with pytest.raises(online.SearchError, match="Google"):
+        translator.translate(["one"], "es")
 
 
 def test_store(tmp_path):

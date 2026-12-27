@@ -181,10 +181,11 @@ def test_menu_in_other_lists(window, backend):
     """The item of another list can be added, and the queue cleared."""
     window.go_to_section("songs")
     backend.reply([make_item(7), make_item(8)])
-    assert set(queue_menu(window)) == {"Clear queue"}
+    assert set(queue_menu(window)) == {"Clear queue", "Save queue…"}
     window.list.setCurrentIndex(window.model.index(1))
     actions = queue_menu(window)
-    assert set(actions) == {"Add to queue", "Play next", "Clear queue"}
+    assert set(actions) == {
+        "Add to queue", "Play next", "Clear queue", "Save queue…"}
     actions["Add to queue"].trigger()
     assert backend.commands[-1] == ("enqueue", ["i.8"], ["8"], False)
     actions["Clear queue"].trigger()
