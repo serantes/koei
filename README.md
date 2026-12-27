@@ -20,6 +20,8 @@ sign in on Apple's website, and Koei never sees or stores your password.
 - Queue that you can edit: add songs, albums, playlists or whole artists, and
   move or remove songs and albums.
 - Shuffle, repeat, seek and volume.
+- Panel with the current song, its details and its lyrics, which follow the
+  song and can be edited, searched for and romanized.
 - History of the songs played and of the searches.
 - Media keys, desktop widgets and `playerctl`, through
   [MPRIS](https://specifications.freedesktop.org/mpris-spec/latest/).
@@ -34,6 +36,8 @@ sign in on Apple's website, and Koei never sees or stores your password.
   does not include it. Koei looks for the one installed by Google Chrome,
   Chromium or Firefox; Firefox downloads it when you play protected content.
 - Optional: dbus-python, for the desktop controls.
+- Optional: the LMDB library, `liblmdb`, to save lyrics and to romanize
+  Japanese. Most distributions have it installed.
 - To install: `msgfmt`, from GNU gettext, and the `venv` module of Python.
 
 Koei is developed on openSUSE Tumbleweed. Other distributions should work, but
@@ -80,6 +84,29 @@ In **Queue**, double-click a song to play it. Drag songs to move them, or use
 the right-click menu or the **Queue** menu, which also move or remove whole
 albums. Select several songs with Ctrl or Shift.
 
+The panel on the right has the cover, the controls, the lyrics and the details of
+the current song. Hide it with F9 or with the button next to the volume, and the
+controls move to a bar at the bottom.
+
+### Lyrics
+
+Koei searches for the lyrics in [LRCLIB](https://lrclib.net) and
+[NetEase](https://music.163.com). **These services receive the title and the
+artist of the songs that you play** while the panel is visible. To avoid it,
+turn off **Search for lyrics on the Internet** in **Settings > Configure Koei**.
+
+- Lyrics with times follow the song. Click on a line to go to that moment. If
+  you scroll them, they stop following the song for 5 seconds.
+- **Edit** changes the lyrics and saves them for that title, artist and album.
+  Lines can start with their time, such as `[01:23.45]`. Delete all the text to
+  go back to the lyrics of the services.
+- **Romanize** shows Japanese and Korean in Latin letters. Many Japanese
+  characters have several readings, so there may be mistakes.
+- **Search…** finds a song that has another name in those services. The title
+  and artist that you choose are kept for that song.
+
+### Histories
+
 The arrow of the search field shows the previous searches, and **History** in
 the sidebar, the songs played. Each has a button that clears it. Both keep 25
 items; to change it, or to record nothing, use **Settings > Configure Koei**.
@@ -93,6 +120,7 @@ items; to change it, or to record nothing, use **Settings > Configure Koei**.
 | Alt+Shift+Up, Alt+Shift+Down | Move the album in the queue |
 | Ctrl+Shift+A | Select the album in the queue |
 | Del, Shift+Del | Remove the selected songs, or the album, from the queue |
+| F9 | Show or hide the song panel |
 | Alt+Left | Go back |
 | Ctrl+Q | Quit |
 
@@ -117,8 +145,8 @@ items; to change it, or to record nothing, use **Settings > Configure Koei**.
 
 ## Data
 
-- `~/.local/share/koei`: the web session. Treat it as private, since it keeps
-  you signed in.
+- `~/.local/share/koei`: the web session, in `web`, and the lyrics and songs that
+  you have saved. Treat it as private, since it keeps you signed in.
 - `~/.config/koei`: volume, window size, and history of songs and searches.
 - `~/.cache/koei`: artwork.
 
@@ -153,6 +181,10 @@ The messages are in English in the code, and the translations in
 `tools/update-translations.sh`, which also explains how to start a language.
 
 ## License
+
+The search, the romanization and the storage of the lyrics come from
+plasmusic-toolbar-lyrics, by the same author. The Japanese dictionary is a
+compact version of IPADIC, with [its own license](src/koei/lyrics/dictionary/COPYING).
 
 Koei is free software under the [GNU General Public License](LICENSE), version
 3 or later.

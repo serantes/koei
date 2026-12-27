@@ -9,7 +9,7 @@ description = "Desktop player for Apple Music subscribers on Linux"
 readme = "README.md"
 requires-python = ">=3.12"
 license = "GPL-3.0-or-later"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "src/koei/lyrics/dictionary/COPYING"]
 authors = [{ name = "Ignacio Serantes" }]
 # Use the PySide6 of the distribution: the QtWebEngine of the PyPI wheels
 # has no AAC support. See README.md.
@@ -42,7 +42,8 @@ include-package-data = false  # Only what package-data lists.
 where = ["src"]
 
 [tool.setuptools.package-data]
-koei = ["images/*", "js/*.js", "locale/*/LC_MESSAGES/*.mo"]
+koei = ["images/*", "js/*.js", "locale/*/LC_MESSAGES/*.mo",
+        "lyrics/dictionary/*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "koei.__version__" }

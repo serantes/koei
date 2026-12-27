@@ -182,5 +182,9 @@ class Backend(QObject):
             self.ready.emit(data["authorized"])
         elif kind == "support":
             self.support_checked.emit(data)
+        elif kind == "resumed":
+            logger.warning("Playback stopped by itself; resuming: %s", data)
+        elif kind == "stuck":
+            self.failed.emit(i18n("The playback cannot continue: %1", data))
         elif kind == "error":
             self.failed.emit(data)

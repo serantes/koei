@@ -8,11 +8,15 @@
     nowPlayingItem: null,
     queue: {
       position: -1, items: [],
+      get nextPlayableItemIndex() {
+        return this.position + 1 < this.items.length ? this.position + 1 : -1;
+      },
       get length() { return this.items.length; },
       splice(start, count, added = []) {
         this.items.splice(start, count, ...added);
       }
     },
+    async seekToTime(time) { this.currentPlaybackTime = time; },
     storefrontId: 'es', isPlaying: false,
     addEventListener() {},
     async play() { this.playbackState = 2; this.isPlaying = true; },
@@ -34,6 +38,11 @@
       // Like the real one, it takes a while and then may start by itself.
       await new Promise(resolve => setTimeout(resolve, 300));
       this.queue.position = index;
+      if (this.broken && this.queue.items[index].id === this.broken) {
+        this.playbackState = 4; this.isPlaying = false;
+        this.nowPlayingItem = null;
+        throw new Error('Cannot play');
+      }
       this.nowPlayingItem = this.queue.items[index];
       if (this.nowPlayingItem.id === 'auto') { await this.play(); }
     },

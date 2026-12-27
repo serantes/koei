@@ -31,9 +31,22 @@
     };
   };
 
+  // The current song also has the fields that only its details show.
+  const describeSong = (item) => {
+    const a = item.attributes || {};
+    return {
+      ...compact(item),
+      albumArtist: a.albumArtistName || '',
+      composer: a.composerName || '',
+      genres: a.genreNames || [],
+      isrc: a.isrc || ''
+    };
+  };
+
   const pushState = () => {
     if (!music) { return; }
-    const item = music.nowPlayingItem ? compact(music.nowPlayingItem) : null;
+    const item = music.nowPlayingItem ? describeSong(music.nowPlayingItem) :
+      null;
     send('state', {
       authorized: !!music.isAuthorized,
       previewOnly: !!music.previewOnly,
@@ -63,12 +76,33 @@
   // undone by the next one.
   let starting = null;
 
+  // Whether the user wants music. MusicKit also stops by itself, for example
+  // when the next song fails to load, and then the playback is resumed.
+  let wantsMusic = false;
+
+  // Milliseconds without progress after which the playback is resumed: when
+  // the player is stopped, and when it says that it is playing or loading.
+  // Each failed attempt adds "delay", and after "attempts" it gives up.
+  const limits = {halted: 6000, stalled: 20000, delay: 5000, attempts: 10};
+  // Seconds of music after which the previous failures are forgotten.
+  const HEALTHY_SECONDS = 10;
+  // Seconds left when a song is considered to be finished.
+  const END_MARGIN = 3;
+
+  const progress = {
+    id: '', time: 0, duration: 0, seconds: 0, moved: 0, checked: 0,
+    failures: 0};
+  let lastError = '';
+
   const newRequest = () => {
+    wantsMusic = true;
+    progress.moved = Date.now();
     starting = {halt: ''};
     return starting;
   };
 
   const halt = (name) => {
+    wantsMusic = false;
     if (starting) { starting.halt = name; }
     return music[name]();
   };
@@ -89,11 +123,89 @@
     }
   };
 
+  // Position of the queue from which to resume, or -1 if it has ended.
+  const resumeIndex = (finished) => {
+    const queue = music.queue;
+    if (finished && music.repeatMode === 1) { return queue.position; }
+    // A song is tried again before going on to the next one.
+    if (finished || progress.failures % 2 === 0) {
+      return queue.nextPlayableItemIndex;
+    }
+    return Math.max(queue.position, 0);
+  };
+
+  const resume = async (state) => {
+    const item = music.queue.items[music.queue.position];
+    const same = !!item && item.id === progress.id;
+    const finished = same && progress.duration > 0 &&
+      progress.duration - progress.time < END_MARGIN;
+    progress.failures += 1;
+    if (progress.failures > limits.attempts) {
+      wantsMusic = false;
+      send('stuck', lastError || 'state ' + state);
+      return;
+    }
+    const index = resumeIndex(finished);
+    send('resumed', {state, finished, index, failures: progress.failures,
+      position: music.queue.position, error: lastError});
+    if (index < 0) {
+      wantsMusic = false;
+      return;
+    }
+    const time = !finished && same && index === music.queue.position ?
+      progress.time : 0;
+    const request = newRequest();
+    try {
+      await begin(request, index);
+      if (time && wantsMusic && !request.halt && !starting) {
+        await music.seekToTime(time);
+      }
+    } catch (error) { lastError = describe(error); }
+  };
+
+  // Resume the playback if it stops without the user asking for it.
+  const watch = () => {
+    const now = Date.now();
+    const state = music.playbackState;
+    const time = finite(music.currentPlaybackTime);
+    // The computer was suspended, so the player needs some time too.
+    if (now - progress.checked > 5000) { progress.moved = now; }
+    progress.checked = now;
+    // What is done in the page itself, when its window is open.
+    if (navigator.userActivation && navigator.userActivation.isActive) {
+      if (state === 2) { wantsMusic = true; }
+      if ((state === 3 || state === 4) && !starting) { wantsMusic = false; }
+    }
+    if (state === 10 && !starting) { wantsMusic = false; }
+    const item = music.nowPlayingItem;
+    if (state === 2 && item &&
+        (time !== progress.time || item.id !== progress.id)) {
+      progress.seconds += item.id === progress.id ?
+        Math.min(Math.max(time - progress.time, 0), 1) : 0;
+      Object.assign(progress, {id: item.id, time, moved: now,
+        duration: finite(music.currentPlaybackDuration)});
+      if (progress.seconds >= HEALTHY_SECONDS) {
+        progress.failures = 0;
+        lastError = '';
+      }
+      return;
+    }
+    if (!wantsMusic || !music.queue.length || navigator.onLine === false) {
+      progress.moved = now;
+      return;
+    }
+    const halted = !starting && [0, 3, 4, 5].includes(state);
+    const limit = (halted ? limits.halted : limits.stalled) +
+      progress.failures * limits.delay;
+    if (now - progress.moved >= limit) {
+      progress.moved = now;
+      progress.seconds = 0;
+      resume(state);
+    }
+  };
+
   // Songs added in each request.
   const CHUNK = 100;
-  // Playback states in which the whole queue has been played.
-  const FINISHED = [5, 10];
-
   // Add songs with playNext or playLater. A single unknown song makes the
   // whole request fail, so the others are then added in smaller groups.
   const addSongs = async (method, ids, catalogIds, errors) => {
@@ -132,7 +244,9 @@
 
   const enqueue = async (ids, catalogIds, next) => {
     const first = music.queue.length;
-    const idle = !first || FINISHED.includes(music.playbackState);
+    // Between two songs the state is also 5, for a moment.
+    const idle = !first || music.playbackState === 10 ||
+      (music.playbackState === 5 && !wantsMusic);
     const errors = [];
     let request = idle ? newRequest() : null;
     await addGroups(
@@ -148,18 +262,27 @@
     if (errors.length) { throw errors.pop(); }
   };
 
+  const skip = (name) => {
+    wantsMusic = true;
+    progress.moved = Date.now();
+    return music[name]();
+  };
+
   // Additions wait for the previous ones, to keep their order.
   let adding = Promise.resolve();
 
   const commands = {
     play: () => {
+      wantsMusic = true;
+      progress.failures = 0;
+      progress.moved = Date.now();
       if (starting) { starting.halt = ''; }
       return music.play();
     },
     pause: () => halt('pause'),
     stop: () => halt('stop'),
-    next: () => music.skipToNextItem(),
-    previous: () => music.skipToPreviousItem(),
+    next: () => skip('skipToNextItem'),
+    previous: () => skip('skipToPreviousItem'),
     seek: (seconds) => music.seekToTime(seconds),
     volume: (value) => { music.volume = value; },
     shuffle: (enabled) => { music.shuffleMode = enabled ? 1 : 0; },
@@ -199,6 +322,7 @@
   };
 
   window.__player = {
+    limits,
     command: async (name, args) => {
       try {
         if (!music) { throw new Error('MusicKit is not ready'); }
@@ -249,9 +373,14 @@
     if (!music) { return; }
     clearInterval(timer);
     events.forEach(name => music.addEventListener(name, pushState));
+    music.addEventListener('mediaPlaybackError', (error) => {
+      lastError = describe(error);
+    });
+    // Otherwise MusicKit stops after each song if it doubts the session.
+    music.continuous = true;
     send('ready', {authorized: !!music.isAuthorized});
     pushState();
     checkSupport();
-    setInterval(pushState, 500);
+    setInterval(() => { pushState(); watch(); }, 500);
   }, 300);
 })();

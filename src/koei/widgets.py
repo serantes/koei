@@ -14,8 +14,8 @@ from PySide6.QtWidgets import (
     QStyledItemDelegate,
 )
 
-from .constants import SONG_TYPES
-from .utils import format_time, join_details
+from .constants import PLAYING_SONG_TYPE, SONG_TYPES
+from .utils import format_time, join_details, song_numbers
 
 ROW_HEIGHT = 56
 THUMBNAIL_SIZE = 44
@@ -108,9 +108,18 @@ class ItemDelegate(QStyledItemDelegate):
         font.setBold(False)
         painter.setFont(font)
         painter.setOpacity(0.7)
-        self._draw_line(
-            painter, QRect(left, rect.top() + half, width, half),
-            join_details(item))
+        second = QRect(left, rect.top() + half, width, half)
+        details = join_details(item)
+        if item["type"] in (PLAYING_SONG_TYPE, *SONG_TYPES):
+            # The numbers are always seen, even if the names do not fit.
+            numbers = song_numbers(item)
+            if details and numbers:
+                numbers = f" · {numbers}"
+            metrics = painter.fontMetrics()
+            space = max(width - metrics.horizontalAdvance(numbers), 0)
+            details = metrics.elidedText(
+                details, Qt.TextElideMode.ElideRight, space) + numbers
+        self._draw_line(painter, second, details)
         painter.restore()
 
     @staticmethod

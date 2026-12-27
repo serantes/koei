@@ -27,6 +27,9 @@ def configure_chromium(widevine_path):
     flags = [
         os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", ""),
         # This program has its own MPRIS service.
+        # The page that plays the music is always hidden.
+        "--disable-background-timer-throttling",
+        "--disable-renderer-backgrounding",
         "--disable-features=HardwareMediaKeyHandling,MediaSessionService",
     ]
     if widevine_path:

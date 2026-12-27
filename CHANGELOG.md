@@ -9,6 +9,9 @@ First version.
 - Browse artists, albums, songs, playlists and recently added music.
 - Queue that can be edited, with songs, albums, playlists or whole artists.
 - Shuffle, repeat, seek and volume.
+- Panel with the cover, the controls, the details and the lyrics of the song.
+- Lyrics that follow the song, can be edited, and are romanized if they are in
+  Japanese or Korean.
 - History of the songs played and of the searches, with a configurable size.
 - Desktop controls through MPRIS.
 - Splash screen while the player loads.

@@ -165,3 +165,76 @@ def test_remove_current(qtbot, web, queue):
     qtbot.waitUntil(lambda: not queue["ids"], timeout=TIMEOUT)
     assert not web.is_playing() and queue["position"] == -1
     fill(qtbot, web, queue, ["4"])
+
+
+def run_until(qtbot, web, songs, script):
+    """Play some songs, and then run a script in the page."""
+    web.page.runJavaScript(
+        "Object.assign(__player.limits, "
+        "{halted: 1000, stalled: 2000, delay: 0, attempts: 4})")
+    web.command("enqueue", songs, songs, False)
+    qtbot.waitUntil(web.is_playing, timeout=TIMEOUT)
+    web.page.runJavaScript(
+        "music.currentPlaybackDuration = 100; music.currentPlaybackTime = 50;")
+    qtbot.waitUntil(lambda: web.state["position"] == 50, timeout=TIMEOUT)
+    qtbot.wait(700)
+    web.page.runJavaScript(script)
+
+
+def playing(web, song):
+    """Return whether a song is sounding."""
+    item = web.state["item"]
+    return web.state["playback"] == 2 and bool(item) and item["id"] == song
+
+
+def test_resume_after_the_end(qtbot, web):
+    """The next song plays if the player stops at the end of one."""
+    run_until(qtbot, web, ["1", "2"], "music.currentPlaybackTime = 99;")
+    qtbot.waitUntil(lambda: web.state["position"] == 99, timeout=TIMEOUT)
+    qtbot.wait(700)
+    web.page.runJavaScript("music.stop()")
+    qtbot.waitUntil(lambda: playing(web, "2"), timeout=TIMEOUT)
+
+
+@pytest.mark.parametrize("script", ["music.stop()", "music.pause()", ""])
+def test_resume_in_the_middle(qtbot, web, script):
+    """A song that stops or stalls goes on from the same point."""
+    run_until(qtbot, web, ["1", "2"],
+              "window.jumps = 0; const change = music.changeToMediaAtIndex;"
+              "music.changeToMediaAtIndex = function (index) {"
+              "  jumps += 1; this.currentPlaybackTime = 0;"
+              "  return change.call(this, index); };" + script)
+    jumps = []
+
+    def resumed():
+        web.page.runJavaScript("jumps", jumps.append)
+        return bool(jumps) and jumps[-1] == 1 and playing(web, "1") and (
+            web.state["position"] == 50)
+
+    qtbot.waitUntil(resumed, timeout=TIMEOUT)
+
+
+def test_skip_a_broken_song(qtbot, web):
+    """A song that cannot be played does not stop the rest."""
+    run_until(qtbot, web, ["1", "2", "3"],
+              "music.broken = '2'; music.changeToMediaAtIndex(1);")
+    qtbot.waitUntil(lambda: playing(web, "3"), timeout=TIMEOUT)
+
+
+def test_give_up(qtbot, web):
+    """After several failures the user is told."""
+    with qtbot.waitSignal(web.failed, timeout=TIMEOUT) as failed:
+        run_until(qtbot, web, ["1"],
+                  "music.broken = '1'; music.changeToMediaAtIndex(0);"
+                  "Object.defineProperty(music.queue, "
+                  "'nextPlayableItemIndex', {value: 0});")
+    assert failed.args == ["The playback cannot continue: Cannot play"]
+
+
+@pytest.mark.parametrize("command", ["stop", "pause"])
+def test_halted_by_the_user(qtbot, web, command):
+    """What the user stops is not resumed."""
+    run_until(qtbot, web, ["1", "2"], "")
+    web.command(command)
+    qtbot.wait(4000)
+    assert not web.is_playing()

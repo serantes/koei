@@ -81,6 +81,8 @@ def settings():
     settings = QSettings(APP_NAME, APP_NAME)
     assert settings.fileName().startswith(_home.name)
     settings.clear()
+    # The tests that need the online services use fake ones.
+    settings.setValue("lyrics/online", False)
     return settings
 
 

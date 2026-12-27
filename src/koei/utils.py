@@ -4,6 +4,7 @@ import re
 import unicodedata
 
 from .constants import ALBUM_TYPES
+from .i18n import i18n
 
 
 def format_time(seconds):
@@ -27,6 +28,17 @@ def join_details(item):
     year = item.get("released", "")[:4] if item["type"] in ALBUM_TYPES else ""
     return " · ".join(
         text for text in (item["artist"], item["album"], year) if text)
+
+
+def song_numbers(item):
+    """Return the disc and the track of a song, with at least two digits.
+
+    The songs of older histories do not have them.
+    """
+    disc, track = item.get("disc"), item.get("track")
+    return " · ".join(filter(None, (
+        i18n("Disc %1", disc) if disc else "",
+        i18n("Track %1", f"{track:02}") if track else "")))
 
 
 def matches(term, text):

@@ -77,6 +77,12 @@ class Menus:
             icon="edit-clear-history")
 
         menu = bar.addMenu(i18n("Se&ttings"))
+        self.panel = self._add(
+            menu, i18n("Show the song &panel"),
+            lambda: window.show_panel(self.panel.isChecked()), "F9",
+            "view-media-lyrics")
+        self.panel.setCheckable(True)
+        menu.addSeparator()
         self._add(menu, i18n("&Configure Koei…"), self._configure,
                   QKeySequence.StandardKey.Preferences, "configure")
 
@@ -112,7 +118,8 @@ class Menus:
 
     def _configure(self):
         dialog = SettingsDialog(
-            self.window.played, self.window.searches, self.window)
+            self.window.played, self.window.searches, self.window.lyrics,
+            self.window)
         dialog.exec()
         dialog.deleteLater()
 

@@ -135,7 +135,8 @@ def test_menus(window, backend):
 def test_settings_dialog(qtbot, window):
     """The limits only change when the dialog is accepted."""
     for accept, expected in ((False, 25), (True, 5)):
-        dialog = SettingsDialog(window.played, window.searches, window)
+        dialog = SettingsDialog(
+            window.played, window.searches, window.lyrics, window)
         qtbot.addWidget(dialog)
         dialog.limits[window.searches].setValue(5)
         if accept:

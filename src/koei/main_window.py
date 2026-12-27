@@ -40,7 +40,9 @@ from .menus import Menus
 from .model import ItemModel
 from .player_bar import PlayerBar
 from .queue_editor import QueueEditor
-from .utils import matches
+from .song_lyrics import SongLyrics
+from .song_panel import SongPanel
+from .utils import format_time, matches
 from .widgets import ItemDelegate, ItemList, SearchBox
 
 DEFAULT_VOLUME = 80
@@ -108,7 +110,7 @@ class MainWindow(QMainWindow):
         self.authorized = None
         self.signing_in = False
         self.setWindowTitle(APP_TITLE)
-        self.resize(1000, 700)
+        self.resize(1200, 760)
 
         self.back_button = QToolButton()
         self.back_button.setIcon(QIcon.fromTheme(
@@ -159,6 +161,9 @@ class MainWindow(QMainWindow):
         self.clear_played_button = self._clear_button(
             i18n("Clear the history of played songs"), self.played)
         self.clear_played_button.hide()
+        self.queue_summary = QLabel()
+        self.queue_summary.setTextFormat(Qt.TextFormat.PlainText)
+        self.queue_summary.hide()
         self.message = QLabel(i18n("Connecting to Apple Music…"))
         self.message.setTextFormat(Qt.TextFormat.PlainText)
         self.message.setWordWrap(True)
@@ -195,17 +200,23 @@ class MainWindow(QMainWindow):
         heading_layout = QHBoxLayout()
         heading_layout.addWidget(self.heading, 1)
         heading_layout.addWidget(self.clear_played_button)
+        heading_layout.addWidget(self.queue_summary)
         content_layout.addLayout(heading_layout)
         content_layout.addWidget(self.message)
         content_layout.addWidget(self.list, 1)
-        splitter = QSplitter()
+        volume = self.settings.value("volume", DEFAULT_VOLUME, int)
+        self.lyrics = SongLyrics(backend, self.settings, self)
+        self.panel = SongPanel(backend, self.artwork, volume, self.lyrics)
+        self.splitter = splitter = QSplitter()
         splitter.addWidget(self.sidebar)
         splitter.addWidget(content)
+        splitter.addWidget(self.panel)
         splitter.setStretchFactor(1, 1)
-        splitter.setSizes([200, 800])
-        self.player = PlayerBar(
-            backend, self.artwork,
-            self.settings.value("volume", DEFAULT_VOLUME, int))
+        splitter.setSizes([180, 660, 360])
+        splitter.setCollapsible(2, False)
+        self.player = PlayerBar(backend, self.artwork, volume)
+        for controls in (self.player, self.panel.controls):
+            controls.panel_toggled.connect(self.show_panel)
 
         central = QWidget()
         layout = QVBoxLayout(central)
@@ -229,6 +240,10 @@ class MainWindow(QMainWindow):
             lambda text: self.statusBar().showMessage(
                 i18n("Error: %1", text), 8000))
 
+        sizes = self.settings.value("splitter")
+        if sizes:
+            splitter.restoreState(sizes)
+        self.show_panel(self.settings.value("panel", True, bool))
         geometry = self.settings.value("geometry")
         if geometry:
             self.restoreGeometry(geometry)
@@ -237,8 +252,19 @@ class MainWindow(QMainWindow):
         """Save the settings and quit, even if the web window is open."""
         self.settings.setValue("volume", self.player.volume.value())
         self.settings.setValue("geometry", self.saveGeometry())
+        self.settings.setValue("splitter", self.splitter.saveState())
         super().closeEvent(event)
         QApplication.quit()
+
+    def show_panel(self, visible):
+        """Show the panel of the song, which replaces the bar, or hide it."""
+        self.settings.setValue("panel", visible)
+        self.panel.setVisible(visible)
+        self.player.setVisible(not visible)
+        self.lyrics.set_active(visible)
+        self.menus.panel.setChecked(visible)
+        for controls in (self.player, self.panel.controls):
+            controls.panel_button.setChecked(visible)
 
     def show_web(self):
         """Show the window of the web player."""
@@ -329,6 +355,7 @@ class MainWindow(QMainWindow):
 
     def _on_queue(self, queue):
         self.queue = queue
+        self._show_summary()
         if self.section == QUEUE_SECTION:
             if queue["items"] != self.model.items:
                 position = self.list.verticalScrollBar().value()
@@ -371,6 +398,16 @@ class MainWindow(QMainWindow):
             else QAbstractItemView.SelectionMode.SingleSelection)
         self._mark_current()
         self.queue_editor.set_active(in_queue)
+        self._show_summary()
+
+    def _show_summary(self):
+        """Show how many songs the queue has and how long they are."""
+        items = self.queue["items"]
+        self.queue_summary.setVisible(
+            self.section == QUEUE_SECTION and bool(items))
+        self.queue_summary.setText(i18n(
+            "Songs: %1 · Duration: %2", len(items),
+            format_time(sum(item["duration"] for item in items))))
 
     def _open_section(self, name):
         self._set_section(name)

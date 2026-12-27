@@ -1,0 +1,300 @@
+"""Panel with the current song, its controls, its lyrics and its details."""
+
+from html import escape
+
+from PySide6.QtCore import QDate, QLocale, Qt
+from PySide6.QtGui import QGuiApplication, QIcon
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QStackedWidget,
+    QTabBar,
+    QTextEdit,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from .i18n import i18n
+from .lyrics_widgets import (
+    LyricsEditor,
+    LyricsView,
+    SongPicker,
+    error_label,
+    show_error,
+)
+from .player_bar import PlayerControls
+from .utils import format_time
+from .widgets import ElidedLabel
+
+MIN_WIDTH = 320
+# Part of the height that the cover may take, to leave space for the lyrics.
+COVER_HEIGHT = 0.34
+# The same while the lyrics are edited or searched for.
+SMALL_COVER_HEIGHT = 0.15
+VOLUME_ICON_SIZE = 16
+
+
+def format_date(text):
+    """Return a date in the format of the user, or as it is."""
+    date = QDate.fromString(text, Qt.DateFormat.ISODate)
+    if not date.isValid():
+        return text
+    return QLocale().toString(date, QLocale.FormatType.ShortFormat)
+
+
+def song_details(item):
+    """Return the labels and values of what is known about a song."""
+    rows = (
+        (i18n("Title"), item["title"]),
+        (i18n("Artist"), item["artist"]),
+        (i18n("Album"), item["album"]),
+        (i18n("Album artist"), item.get("albumArtist")),
+        (i18n("Disc"), item.get("disc")),
+        (i18n("Track"), item.get("track")),
+        (i18n("Genre"), ", ".join(item.get("genres", []))),
+        (i18n("Date"), format_date(item.get("released", ""))),
+        (i18n("Composer"), item.get("composer")),
+        (i18n("Length"),
+         format_time(item["duration"]) if item["duration"] else ""),
+        ("ISRC", item.get("isrc")))
+    return [(label, str(value)) for label, value in rows if value]
+
+
+class SongControls(PlayerControls):
+    """Controls in a column, under the cover."""
+
+    cover_pixels = 600
+
+    def __init__(self, backend, artwork, volume, parent=None):
+        super().__init__(backend, artwork, volume, parent)
+        for label in (self.title, self.subtitle):
+            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.panel_button.setToolTip(i18n("Hide the song panel"))
+        times = QHBoxLayout()
+        times.addWidget(self.elapsed)
+        times.addStretch()
+        times.addWidget(self.total)
+        volume_row = QHBoxLayout()
+        volume_row.addWidget(self._volume_icon("audio-volume-low"))
+        volume_row.addWidget(self.volume, 1)
+        volume_row.addWidget(self._volume_icon("audio-volume-high"))
+        volume_row.addWidget(self.panel_button)
+        buttons = QHBoxLayout()
+        for button in (self.shuffle_button, self.previous_button,
+                       self.play_button, self.next_button,
+                       self.repeat_button):
+            buttons.addStretch()
+            buttons.addWidget(button)
+        buttons.addStretch()
+        self.play_button.setIconSize(self.play_button.iconSize() * 1.6)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self.cover)
+        layout.addWidget(self.title)
+        layout.addWidget(self.subtitle)
+        layout.addWidget(self.position)
+        layout.addLayout(times)
+        layout.addLayout(volume_row)
+        layout.addLayout(buttons)
+
+    @staticmethod
+    def _volume_icon(name):
+        label = QLabel()
+        label.setPixmap(QIcon.fromTheme(name).pixmap(VOLUME_ICON_SIZE))
+        return label
+
+    def _show_total(self, state):
+        """Show the time that is left."""
+        left = max(int(state["duration"]) - int(state["position"]), 0)
+        self.total.setText(f"-{format_time(left)}")
+
+
+class SongPanel(QWidget):
+    """Panel with the current song, its lyrics and its details."""
+
+    def __init__(self, backend, artwork, volume, lyrics, parent=None):
+        super().__init__(parent)
+        self.backend = backend
+        self.lyrics = lyrics
+        self.details = []
+        self.setMinimumWidth(MIN_WIDTH)
+        self.controls = SongControls(backend, artwork, volume)
+
+        self.tabs = QTabBar()
+        self.tabs.setExpanding(True)
+        self.tabs.setDrawBase(False)
+        self.tabs.addTab(
+            QIcon.fromTheme("view-media-lyrics"), i18n("Lyrics"))
+        self.tabs.addTab(QIcon.fromTheme("documentinfo"), i18n("Details"))
+        self.copy_button = self._button("edit-copy", i18n("Copy"))
+        if not self.copy_button.icon().isNull():
+            self.copy_button.setToolButtonStyle(
+                Qt.ToolButtonStyle.ToolButtonIconOnly)
+        self.copy_button.setToolTip(i18n("Copy"))
+        self.copy_button.clicked.connect(self._copy)
+
+        self.edit_button = self._button("document-edit", i18n("Edit"))
+        self.romanize_button = self._button("draw-text", i18n("Romanize"))
+        self.romanize_button.setCheckable(True)
+        self.romanize_button.setToolTip(
+            i18n("Show Japanese and Korean lyrics in Latin letters"))
+        self.romanize_button.clicked.connect(lyrics.set_romanized)
+        self.search_button = self._button("edit-find", i18n("Search…"))
+        self.search_button.setToolTip(
+            i18n("Look for this song under another name"))
+        self.source = ElidedLabel()
+        self.source.setAlignment(
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.error = error_label()
+        self.message = QLabel()
+        self.message.setTextFormat(Qt.TextFormat.PlainText)
+        self.message.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.message.setWordWrap(True)
+        self.view = LyricsView()
+        self.view.line_clicked.connect(self._seek)
+        self.lyrics_page = self._create_lyrics_page()
+        self.details_view = QTextEdit()
+        self.details_view.setReadOnly(True)
+        self.details_view.setFrameShape(QTextEdit.Shape.NoFrame)
+        self.editor = LyricsEditor(lyrics)
+        self.picker = SongPicker(lyrics)
+        self.edit_button.clicked.connect(
+            lambda: self._open_tool(self.editor))
+        self.search_button.clicked.connect(
+            lambda: self._open_tool(self.picker))
+        # What the tab of the lyrics shows: they, their editor or the search.
+        self.lyrics_tool = self.lyrics_page
+        self.pages = QStackedWidget()
+        for page in (self.lyrics_page, self.details_view, self.editor,
+                     self.picker):
+            self.pages.addWidget(page)
+        for tool in (self.editor, self.picker):
+            tool.closed.connect(self._close_tool)
+        self.tabs.currentChanged.connect(self._show_page)
+
+        tab_row = QHBoxLayout()
+        tab_row.addWidget(self.tabs, 1)
+        tab_row.addWidget(self.copy_button)
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.controls)
+        layout.addLayout(tab_row)
+        layout.addWidget(self.pages, 1)
+
+        lyrics.changed.connect(self._show_lyrics)
+        lyrics.line_changed.connect(self.view.set_line)
+        backend.state_changed.connect(self._on_state)
+        self._show_lyrics()
+
+    def resizeEvent(self, event):
+        """Make the cover as big as possible."""
+        super().resizeEvent(event)
+        self._resize_cover()
+
+    def _resize_cover(self):
+        part = (COVER_HEIGHT if self.pages.currentWidget() in (
+            self.lyrics_page, self.details_view) else SMALL_COVER_HEIGHT)
+        margins = self.layout().contentsMargins()
+        self.controls.cover.setFixedHeight(min(
+            self.width() - margins.left() - margins.right(),
+            int(self.height() * part)))
+
+    def _button(self, icon, text):
+        button = QToolButton()
+        button.setIcon(QIcon.fromTheme(icon))
+        button.setText(text)
+        button.setToolButtonStyle(
+            Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        button.setAutoRaise(True)
+        return button
+
+    def _create_lyrics_page(self):
+        page = QWidget()
+        buttons = QHBoxLayout()
+        buttons.addWidget(self.edit_button)
+        buttons.addWidget(self.romanize_button)
+        buttons.addWidget(self.search_button)
+        buttons.addWidget(self.source, 1)
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addLayout(buttons)
+        layout.addWidget(self.error)
+        layout.addWidget(self.message, 1)
+        layout.addWidget(self.view, 1)
+        return page
+
+    def _open_tool(self, tool):
+        self.lyrics_tool = tool
+        self._show_page()
+        tool.open()
+
+    def _close_tool(self):
+        self.lyrics_tool = self.lyrics_page
+        self._show_page()
+
+    def _show_page(self, _index=0):
+        self.pages.setCurrentWidget(
+            self.details_view if self.tabs.currentIndex()
+            else self.lyrics_tool)
+        self._resize_cover()
+        self._update_copy()
+
+    def _text_to_copy(self):
+        if self.tabs.currentIndex():
+            return "\n".join(
+                f"{label}: {value}" for label, value in self.details)
+        if self.lyrics_tool is self.editor:
+            return self.editor.edit.toPlainText()
+        return self.lyrics.lyrics.text
+
+    def _copy(self):
+        QGuiApplication.clipboard().setText(self._text_to_copy())
+
+    def _update_copy(self):
+        self.copy_button.setEnabled(bool(self._text_to_copy()))
+
+    def _seek(self, line):
+        times = self.lyrics.lyrics.times
+        if 0 <= line < len(times):
+            self.backend.command("seek", times[line])
+
+    def _show_lyrics(self):
+        state = self.lyrics
+        has_song = state.song is not None
+        self.edit_button.setEnabled(has_song)
+        self.edit_button.setText(i18n("Edit") if state.text or not has_song
+                                 else i18n("Create"))
+        self.romanize_button.setEnabled(state.can_romanize)
+        self.romanize_button.setChecked(
+            state.romanized and state.can_romanize)
+        self.search_button.setVisible(state.online)
+        self.search_button.setEnabled(has_song)
+        self.source.set_full_text(
+            i18n("From %1", state.source) if state.source else "")
+        show_error(self.error, state.store_error)
+        self.view.set_lyrics(state.lyrics.lines, bool(state.lyrics.times))
+        self.view.set_line(state.line)
+        self.view.setVisible(bool(state.lyrics.lines))
+        self.message.setVisible(not state.lyrics.lines)
+        if not has_song:
+            text = i18n("Nothing is playing.")
+        elif state.search_error:
+            text = i18n("The search failed: %1", state.search_error)
+        elif state.searching:
+            text = i18n("Searching for the lyrics…")
+        else:
+            text = i18n("No lyrics.")
+        self.message.setText(text)
+        self._update_copy()
+
+    def _on_state(self, state):
+        item = state["item"]
+        details = song_details(item) if item else []
+        if details == self.details:
+            return
+        self.details = details
+        self.details_view.setHtml("<table cellpadding='4'>" + "".join(
+            f"<tr><td align='right' style='white-space: nowrap'>"
+            f"<b>{escape(label)}</b></td><td>{escape(value)}</td></tr>"
+            for label, value in details) + "</table>")
+        self._update_copy()
