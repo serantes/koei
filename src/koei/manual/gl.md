@@ -58,10 +58,11 @@ Fai dobre clic nunha canción para engadila ao final da cola. Para engadir un
 álbum, unha lista ou un artista, ou para escoller o sitio, fai clic dereito nel
 ou usa o menú **Cola**:
 
+- **Substituír a cola** reprodúceo en lugar da cola, da que se quitan as cancións.
 - **Engadir á cola** pono ao final.
 - **Reproducir a continuación** pono xusto despois da canción actual.
 
-Un artista engade todos os seus álbums e sinxelos, e as dúas opcións déixanche
+Un artista engade todos os seus álbums e sinxelos, e todas as opcións déixanche
 escoller se vai primeiro o máis antigo ou o máis recente.
 
 ### Cambiar a cola

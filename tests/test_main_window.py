@@ -290,13 +290,16 @@ def test_album_songs_order(window, backend):
 
 
 def test_item_menu(qtbot, window, backend):
-    """The menu of an item adds it to the queue in both ways."""
+    """The menu of an item replaces the queue with it, or adds it."""
     backend.reply([make_item(1)])
     menu = QMenu()
     qtbot.addWidget(menu)
     window._fill_item_menu(menu, window.model.items[0])
-    add, following = menu.actions()
-    assert [add.text(), following.text()] == ["Add to queue", "Play next"]
+    replace, add, following = menu.actions()
+    assert [action.text() for action in menu.actions()] == [
+        "Replace queue", "Add to queue", "Play next"]
+    replace.trigger()
+    assert backend.commands[-1] == ("replace", ["i.1"], ["1"])
     add.trigger()
     assert backend.commands[-1] == ("enqueue", ["i.1"], ["1"], False)
     following.trigger()

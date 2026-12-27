@@ -184,8 +184,11 @@ def test_menu_in_other_lists(window, backend):
     assert set(queue_menu(window)) == {"Clear queue", "Save queue…"}
     window.list.setCurrentIndex(window.model.index(1))
     actions = queue_menu(window)
-    assert set(actions) == {
-        "Add to queue", "Play next", "Clear queue", "Save queue…"}
+    assert list(actions) == [
+        "Replace queue", "Add to queue", "Play next", "Clear queue",
+        "Save queue…"]
+    actions["Replace queue"].trigger()
+    assert backend.commands[-1] == ("replace", ["i.8"], ["8"])
     actions["Add to queue"].trigger()
     assert backend.commands[-1] == ("enqueue", ["i.8"], ["8"], False)
     actions["Clear queue"].trigger()
@@ -199,14 +202,16 @@ def test_menu_without_a_queue(window, backend):
     assert not queue_menu(window)
 
 
-@pytest.mark.parametrize(("text", "following", "expected"), [
-    ("Add to queue, oldest first", False, ["i.1", "i.2"]),
-    ("Add to queue, newest first", False, ["i.2", "i.1"]),
-    ("Play next, oldest first", True, ["i.1", "i.2"]),
-    ("Play next, newest first", True, ["i.2", "i.1"])])
+@pytest.mark.parametrize(("text", "command", "options", "expected"), [
+    ("Replace queue, oldest first", "replace", (), ["i.1", "i.2"]),
+    ("Replace queue, newest first", "replace", (), ["i.2", "i.1"]),
+    ("Add to queue, oldest first", "enqueue", (False,), ["i.1", "i.2"]),
+    ("Add to queue, newest first", "enqueue", (False,), ["i.2", "i.1"]),
+    ("Play next, oldest first", "enqueue", (True,), ["i.1", "i.2"]),
+    ("Play next, newest first", "enqueue", (True,), ["i.2", "i.1"])])
 @pytest.mark.parametrize("in_bar", [True, False])
 def test_order_of_an_artist(
-        qtbot, window, backend, text, following, expected, in_bar):
+        qtbot, window, backend, text, command, options, expected, in_bar):
     """Both menus let the user choose which albums of an artist go first."""
     window.go_to_section("artists")
     backend.reply([make_item(1, type="artists", href="/v1/x/artists/1")])
@@ -220,7 +225,9 @@ def test_order_of_an_artist(
         qtbot.addWidget(menu)
         window._fill_item_menu(menu, window.model.items[0])
         actions = {action.text(): action for action in menu.actions()}
-        assert len(actions) == 4
+        assert len(actions) == 6
+    assert list(actions)[:2] == [
+        "Replace queue, oldest first", "Replace queue, newest first"]
     backend.requests.clear()
     actions[text].trigger()
     backend.reply([
@@ -230,7 +237,7 @@ def test_order_of_an_artist(
     for path, _params, reply in backend.requests[1:]:
         reply({"items": [make_item(int(path.split("/")[-2]))], "next": ""})
     assert backend.commands[-1] == (
-        "enqueue", expected, [song[2:] for song in expected], following)
+        command, expected, [song[2:] for song in expected], *options)
 
 
 def drawn_texts(window, monkeypatch):

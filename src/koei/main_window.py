@@ -44,7 +44,13 @@ from .i18n import i18nc, i18ncp
 from .menus import Menus
 from .model import ItemModel
 from .player_bar import PlayerBar
-from .queue_editor import QueueEditor, enqueue_options
+from .queue_editor import (
+    AT_END,
+    FOLLOWING,
+    REPLACE,
+    QueueEditor,
+    enqueue_options,
+)
 from .saved_queues_page import SavedQueuesPage
 from .session import Session
 from .song_lyrics import SongLyrics
@@ -701,20 +707,20 @@ class MainWindow(QMainWindow):
         menu.popup(self.list.viewport().mapToGlobal(point))
 
     def _fill_item_menu(self, menu, item):
-        for text, icon, following, newest in enqueue_options(
+        for text, icon, place, newest in enqueue_options(
                 item["type"] in ARTIST_TYPES):
             menu.addAction(
                 QIcon.fromTheme(icon), text,
-                lambda following=following, newest=newest:
-                self.enqueue(item, following, newest))
+                lambda place=place, newest=newest:
+                self.enqueue(item, place, newest))
 
-    def enqueue(self, item, following=False, newest=False):
+    def enqueue(self, item, place=AT_END, newest=False):
         """Add a song, or all those of another item, to the queue.
 
         Args:
             item: What to add.
-            following: Whether to play it after the current song, instead of
-                at the end of the queue.
+            place: AT_END of the queue, FOLLOWING the current song, or
+                REPLACE to play it instead of the queue.
             newest: Whether the albums of an artist go from the newest to the
                 oldest, instead of from the oldest to the newest.
         """
@@ -735,8 +741,10 @@ class MainWindow(QMainWindow):
             )
 
         def on_songs(songs, errors):
-            if songs:
-                self._send_songs("enqueue", songs, following)
+            if songs and place == REPLACE:
+                self._send_songs("replace", songs)
+            elif songs:
+                self._send_songs("enqueue", songs, place == FOLLOWING)
             if errors:
                 text = i18nc(
                     "@info:status",

@@ -56,11 +56,12 @@ Double-click a song to add it to the end of the queue. To add an album, a
 playlist or an artist, or to choose the place, right-click it or use the
 **Queue** menu:
 
+- **Replace queue** plays it instead of the queue, whose songs are removed.
 - **Add to queue** puts it at the end.
 - **Play next** puts it right after the current song.
 
-An artist adds all its albums and singles, and both options let you choose
-whether the oldest or the newest go first.
+An artist adds all its albums and singles, and all the options let you
+choose whether the oldest or the newest go first.
 
 ### Changing the queue
 

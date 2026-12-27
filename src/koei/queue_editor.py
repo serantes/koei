@@ -8,6 +8,10 @@ from PySide6.QtGui import QAction, QIcon, QKeySequence
 from .constants import ARTIST_TYPES
 from .i18n import i18nc
 
+# Where the songs go: instead of the queue, at its end, or after the current
+# song.
+REPLACE, AT_END, FOLLOWING = "replace", "end", "following"
+
 
 def album_rows(items, row):
     """Return the rows of the album around one, without gaps."""
@@ -32,41 +36,33 @@ def moved(count, rows, target):
 def enqueue_options(is_artist):
     """Return the ways of adding an item to the queue.
 
-    Each one has its text, its icon, whether the item is played after the
-    current song, and whether the newest albums of an artist go first.
+    Each one has its text, its icon, the place where the item goes, and
+    whether the newest albums of an artist go first.
     """
-    append, following = "media-playlist-append", "go-next"
-    if not is_artist:
-        return [
-            (i18nc("@action:inmenu", "Add to queue"), append, False, False),
-            (i18nc("@action:inmenu", "Play next"), following, True, False),
-        ]
-    return [
-        (
-            i18nc("@action:inmenu", "Add to queue, oldest first"),
-            append,
-            False,
-            False,
-        ),
-        (
-            i18nc("@action:inmenu", "Add to queue, newest first"),
-            append,
-            False,
-            True,
-        ),
-        (
-            i18nc("@action:inmenu", "Play next, oldest first"),
-            following,
-            True,
-            False,
-        ),
-        (
-            i18nc("@action:inmenu", "Play next, newest first"),
-            following,
-            True,
-            True,
-        ),
-    ]
+    icons = {
+        REPLACE: "media-playback-start", AT_END: "media-playlist-append",
+        FOLLOWING: "go-next"}
+    if is_artist:
+        options = [
+            (i18nc("@action:inmenu", "Replace queue, oldest first"),
+             REPLACE, False),
+            (i18nc("@action:inmenu", "Replace queue, newest first"),
+             REPLACE, True),
+            (i18nc("@action:inmenu", "Add to queue, oldest first"),
+             AT_END, False),
+            (i18nc("@action:inmenu", "Add to queue, newest first"),
+             AT_END, True),
+            (i18nc("@action:inmenu", "Play next, oldest first"),
+             FOLLOWING, False),
+            (i18nc("@action:inmenu", "Play next, newest first"),
+             FOLLOWING, True)]
+    else:
+        options = [
+            (i18nc("@action:inmenu", "Replace queue"), REPLACE, False),
+            (i18nc("@action:inmenu", "Add to queue"), AT_END, False),
+            (i18nc("@action:inmenu", "Play next"), FOLLOWING, False)]
+    return [(text, icons[place], place, newest)
+            for text, place, newest in options]
 
 
 class QueueEditor(QObject):
@@ -221,9 +217,9 @@ class QueueEditor(QObject):
                 action.setEnabled(can_add)
         self.clear_action.setEnabled(bool(self.parent().queue["items"]))
 
-    def _enqueue(self, following, newest):
+    def _enqueue(self, place, newest):
         self.parent().enqueue(
-            self._items()[self.view.currentIndex().row()], following, newest)
+            self._items()[self.view.currentIndex().row()], place, newest)
 
     def _clear(self):
         items = self.parent().queue["items"]
