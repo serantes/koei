@@ -121,7 +121,7 @@ class Menus:
     def _configure(self):
         dialog = SettingsDialog(
             self.window.played, self.window.searches, self.window.lyrics,
-            self.window.tray, self.window)
+            self.window.tray, self.window.session, self.window)
         dialog.exec()
         dialog.deleteLater()
 

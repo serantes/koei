@@ -88,7 +88,9 @@ albums. Select several songs with Ctrl or Shift. The **Queue** menu can also add
 the selected item of the other lists, and clear the queue.
 
 When Koei is closed it saves the queue, and the next time it goes on from the
-same point. If the music was paused, it waits for you to press play.
+same point. If the music was paused, it waits for you to press play. In
+**Settings > Configure Koei**, turn off **Continue where you left off** to always
+wait, or **Save the queue when closing** to start with an empty queue.
 
 The panel on the right has two tabs: **Details**, with the cover, the controls and
 the details of the current song, and **Lyrics**. Hide it with F9 or with the

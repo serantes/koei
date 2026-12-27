@@ -239,7 +239,7 @@ class MainWindow(QMainWindow):
         self.played.changed.connect(self._on_played_changed)
 
         backend.ready.connect(self._on_ready)
-        self.session = Session(backend, self)
+        self.session = Session(backend, self.settings, self)
         backend.state_changed.connect(self._on_state)
         backend.queue_changed.connect(self._on_queue)
         backend.support_checked.connect(self._on_support)

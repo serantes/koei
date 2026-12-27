@@ -16,6 +16,8 @@ from .constants import REPEAT_NONE
 
 # In case the program does not have the chance to save them when it ends.
 SAVE_INTERVAL_MS = 10000
+KEEP_SETTING = "session/keepQueue"
+RESUME_SETTING = "session/resume"
 
 logger = logging.getLogger(__name__)
 
@@ -26,19 +28,23 @@ def session_path():
         QStandardPaths.StandardLocation.AppDataLocation), "queue.json")
 
 
+def parse_session(session):
+    """Check a session and return it, or None if it has no songs."""
+    songs = [(str(song["id"]), str(song["catalogId"]))
+             for song in session["songs"]]
+    if not songs:
+        return None
+    return {
+        "songs": songs, "position": int(session["position"]),
+        "time": float(session["time"]), "playing": bool(session["playing"]),
+        "repeat": int(session["repeat"]),
+        "authorized": session["authorized"]}
+
+
 def load_session():
     """Return the saved session, or None if there is none."""
     try:
-        session = json.loads(session_path().read_text("utf-8"))
-        songs = [(str(song["id"]), str(song["catalogId"]))
-                 for song in session["songs"]]
-        if not songs:
-            return None
-        return {
-            "songs": songs, "position": int(session["position"]),
-            "time": float(session["time"]), "playing": session["playing"],
-            "repeat": int(session["repeat"]),
-            "authorized": session["authorized"]}
+        return parse_session(json.loads(session_path().read_text("utf-8")))
     except FileNotFoundError:
         return None
     except (OSError, ValueError, TypeError, KeyError):
@@ -47,11 +53,20 @@ def load_session():
 
 
 class Session(QObject):
-    """Saves the queue of the player and restores it when it starts."""
+    """Saves the queue of the player and restores it when it starts.
 
-    def __init__(self, backend, parent=None):
+    Attributes:
+        keep_queue: Whether the queue is saved for the next time.
+        resume: Whether the music goes on when the program starts, if it was
+            playing. Otherwise, the restored queue waits for the user.
+    """
+
+    def __init__(self, backend, settings, parent=None):
         super().__init__(parent)
         self.backend = backend
+        self.settings = settings
+        self.keep_queue = settings.value(KEEP_SETTING, True, bool)
+        self.resume = settings.value(RESUME_SETTING, True, bool)
         self.queue = {"position": -1, "items": []}
         self.saved = None
         self.waiting = None
@@ -64,13 +79,28 @@ class Session(QObject):
         timer.timeout.connect(self.save)
         timer.start()
 
-    def save(self):
-        """Save the session, if it has changed."""
+    def set_options(self, keep_queue, resume):
+        """Change what is done the next time that the program starts."""
+        self.keep_queue, self.resume = keep_queue, resume
+        self.settings.setValue(KEEP_SETTING, keep_queue)
+        self.settings.setValue(RESUME_SETTING, resume)
+        if keep_queue:
+            self.save()
+            return
+        self.saved = None
+        try:
+            session_path().unlink(missing_ok=True)
+        except OSError:
+            logger.warning("The saved queue could not be removed",
+                           exc_info=True)
+
+    def _current(self):
+        """Return the session as it is now, or None if it is not known."""
         state = self.backend.state
         if not self.has_queue or not state:
-            return
+            return None
         item = state["item"]
-        session = {
+        return {
             "songs": [{"id": song["id"],
                        "catalogId": song["catalogId"] or song["id"]}
                       for song in self.queue["items"]],
@@ -79,7 +109,11 @@ class Session(QObject):
             "playing": self.backend.is_playing(),
             "repeat": state["repeat"],
             "authorized": state["authorized"]}
-        if session == self.saved:
+
+    def save(self):
+        """Save the session, if it has changed and the user wants it."""
+        session = self._current()
+        if not self.keep_queue or not session or session == self.saved:
             return
         path = session_path()
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -94,9 +128,16 @@ class Session(QObject):
 
     def _on_ready(self, _authorized):
         """Restore the queue, also when the page is loaded again."""
-        self.save()
+        session = self._current()
+        if session:
+            # The program goes on, so the options do not matter.
+            self.save()
+            self.waiting = parse_session(session)
+        elif not self.waiting and self.keep_queue:
+            self.waiting = load_session()
+            if self.waiting and not self.resume:
+                self.waiting["playing"] = False
         self.has_queue = False
-        self.waiting = load_session()
 
     def _on_state(self, state):
         session = self.waiting
@@ -112,7 +153,7 @@ class Session(QObject):
             self.backend.command("repeat", session["repeat"])
         self.backend.command(
             "restore", ids, catalog_ids, session["position"],
-            session["time"], bool(session["playing"]))
+            session["time"], session["playing"])
 
     def _on_queue(self, queue):
         self.queue = queue

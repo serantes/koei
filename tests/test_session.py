@@ -62,6 +62,43 @@ def test_close_and_start(backend, start, playback, playing):
     assert ("repeat", 2) in backend.commands
 
 
+def test_without_resuming(backend, start):
+    """The queue comes back at the same point, but does not play."""
+    window = start()
+    window.session.set_options(True, False)
+    play(backend)
+    window.close()
+    start()
+    assert restored(backend) == [(*SONGS, 1, 65, False)]
+
+
+def test_without_saving(backend, start, session_path):
+    """The queue is forgotten, also the one that was already saved."""
+    window = start()
+    play(backend)
+    window.session.save()
+    assert session_path.exists()
+    window.session.set_options(False, True)
+    assert not session_path.exists()
+    window.close()
+    assert not session_path.exists()
+    window = start()
+    assert not restored(backend)
+    play(backend)
+    window.session.set_options(True, True)
+    assert load_session()
+
+
+def test_page_loaded_again(backend, start):
+    """The queue survives in the same run, whatever the options."""
+    window = start()
+    window.session.set_options(False, False)
+    play(backend)
+    backend.ready.emit(True)
+    backend.set_state()
+    assert restored(backend) == [(*SONGS, 1, 65, True)]
+
+
 def test_empty_start_does_not_forget(backend, start, session_path):
     """Closing before the queue is restored keeps the saved one."""
     window = start()

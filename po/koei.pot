@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: koei\n"
 "Report-Msgid-Bugs-To: https://github.com/serantes/koei/issues\n"
-"POT-Creation-Date: 2026-12-27 08:31+0100\n"
+"POT-Creation-Date: 2026-12-27 08:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -485,37 +485,51 @@ msgstr ""
 msgid "Clear queue"
 msgstr ""
 
-#: src/koei/settings_dialog.py:21
+#: src/koei/settings_dialog.py:22
 msgid "Settings"
 msgstr ""
 
-#: src/koei/settings_dialog.py:25
+#: src/koei/settings_dialog.py:26
 msgid "Played songs to remember:"
 msgstr ""
 
-#: src/koei/settings_dialog.py:26
+#: src/koei/settings_dialog.py:27
 msgid "Searches to remember:"
 msgstr ""
 
-#: src/koei/settings_dialog.py:29
+#: src/koei/settings_dialog.py:30
 msgid "None"
 msgstr ""
 
-#: src/koei/settings_dialog.py:34
+#: src/koei/settings_dialog.py:35
 msgid "Search for lyrics on the Internet"
 msgstr ""
 
-#: src/koei/settings_dialog.py:36
+#: src/koei/settings_dialog.py:37
 msgid ""
 "LRCLIB and NetEase receive the title and the artist of the songs that you "
 "play, while the song panel is visible."
 msgstr ""
 
 #: src/koei/settings_dialog.py:42
+msgid "Save the queue when closing"
+msgstr ""
+
+#: src/koei/settings_dialog.py:45
+msgid "Continue where you left off"
+msgstr ""
+
+#: src/koei/settings_dialog.py:47
+msgid ""
+"If the music was playing, it goes on when Koei starts. Otherwise, it waits "
+"for you to press play."
+msgstr ""
+
+#: src/koei/settings_dialog.py:56
 msgid "Stay in the system tray when the window is closed"
 msgstr ""
 
-#: src/koei/settings_dialog.py:44
+#: src/koei/settings_dialog.py:58
 msgid "The music goes on. To quit, use the menu of the icon or Ctrl+Q."
 msgstr ""
 

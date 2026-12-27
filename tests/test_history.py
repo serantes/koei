@@ -137,15 +137,20 @@ def test_settings_dialog(qtbot, window):
     for accept, expected in ((False, 25), (True, 5)):
         dialog = SettingsDialog(
             window.played, window.searches, window.lyrics, window.tray,
-            window)
+            window.session, window)
         qtbot.addWidget(dialog)
         dialog.limits[window.searches].setValue(5)
         assert not dialog.close_to_tray.isChecked()
         dialog.close_to_tray.setChecked(True)
+        assert dialog.resume.isEnabled() and dialog.resume.isChecked()
+        dialog.keep_queue.setChecked(False)
+        assert not dialog.resume.isEnabled()
         if accept:
             dialog.accept()
         else:
             dialog.reject()
         assert window.searches.limit == expected
         assert window.tray.close_to_tray == accept
+        assert window.session.keep_queue != accept
+        assert window.session.resume
     assert window.played.limit == 25

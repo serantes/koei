@@ -14,9 +14,10 @@ from .i18n import i18n
 
 
 class SettingsDialog(QDialog):
-    """Changes the histories, the search of lyrics and the system tray."""
+    """Changes how the program starts and closes, and what it remembers."""
 
-    def __init__(self, played, searches, lyrics, tray, parent=None):
+    def __init__(
+            self, played, searches, lyrics, tray, session, parent=None):
         super().__init__(parent)
         self.setWindowTitle(i18n("Settings"))
         self.limits = {}
@@ -37,6 +38,19 @@ class SettingsDialog(QDialog):
             "songs that you play, while the song panel is visible."))
         self.online.setChecked(lyrics.online)
         form.addRow(self.online)
+        self.session = session
+        self.keep_queue = QCheckBox(i18n("Save the queue when closing"))
+        self.keep_queue.setChecked(session.keep_queue)
+        form.addRow(self.keep_queue)
+        self.resume = QCheckBox(i18n("Continue where you left off"))
+        self.resume.setToolTip(i18n(
+            "If the music was playing, it goes on when Koei starts. "
+            "Otherwise, it waits for you to press play."))
+        self.resume.setChecked(session.resume)
+        # Without the queue there is nothing to continue.
+        self.resume.setEnabled(session.keep_queue)
+        self.keep_queue.toggled.connect(self.resume.setEnabled)
+        form.addRow(self.resume)
         self.tray = tray
         self.close_to_tray = QCheckBox(
             i18n("Stay in the system tray when the window is closed"))
@@ -59,5 +73,7 @@ class SettingsDialog(QDialog):
         for history, spin in self.limits.items():
             history.set_limit(spin.value())
         self.lyrics.set_online(self.online.isChecked())
+        self.session.set_options(
+            self.keep_queue.isChecked(), self.resume.isChecked())
         self.tray.set_close_to_tray(self.close_to_tray.isChecked())
         super().accept()
