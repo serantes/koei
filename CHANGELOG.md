@@ -14,6 +14,8 @@ First version.
 - Queues can be saved, in a tree of folders, to play them again.
 - Shuffle, repeat, seek and volume.
 - Panel with the cover, the controls, the details and the lyrics of the song.
+- Search on the Internet for the text selected in the details of the song, with
+  DuckDuckGo and other search engines.
 - Lyrics of Apple Music, or of LRCLIB and NetEase, that are cached, follow the song and can be edited, translated to the
   language that you choose, or romanized if they are in Japanese or Korean.
 - History of the songs played and of the searches, with a configurable size.

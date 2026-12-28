@@ -138,7 +138,8 @@ preferencias.
 O panel ten dúas lapelas:
 
 - **Detalles**: a portada, o progreso, o volume, os controis e os datos da
-  canción.
+  canción. Selecciona un texto e abre o seu menú co botón dereito: **Buscar**
+  búscao no navegador, co buscador que elixas.
 - **Letra**: a letra da canción.
 
 Ocúltao ou móstrao con F9 ou co botón que hai xunto ás lapelas. Cando os seus

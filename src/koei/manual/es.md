@@ -138,7 +138,8 @@ las preferencias.
 El panel tiene dos pestañas:
 
 - **Detalles**: la carátula, el progreso, el volumen, los controles y los datos
-  de la canción.
+  de la canción. Selecciona un texto y abre su menú con el botón derecho:
+  **Buscar** lo busca en el navegador, con el buscador que elijas.
 - **Letra**: la letra de la canción.
 
 Ocúltalo o muéstralo con F9 o con el botón que hay junto a las pestañas. Cuando

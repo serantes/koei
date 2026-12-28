@@ -133,7 +133,8 @@ changed in the settings.
 The panel has two tabs:
 
 - **Details**: the cover, the progress, the volume, the controls and the details
-  of the song.
+  of the song. Select a text and open its menu with the right button: **Search**
+  looks for it in the browser, with the search engine that you choose.
 - **Lyrics**: the lyrics of the song.
 
 Hide it or show it with F9 or with the button next to the tabs. When its controls

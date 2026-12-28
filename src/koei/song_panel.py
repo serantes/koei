@@ -11,7 +11,6 @@ from PySide6.QtWidgets import (
     QMenu,
     QStackedWidget,
     QTabBar,
-    QTextEdit,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -30,6 +29,7 @@ from .lyrics_widgets import (
 from .player_bar import PlayerControls
 from .song_lyrics import ROMANIZE, TRANSLATE
 from .utils import format_time
+from .web_search import SearchableTextView
 from .widgets import ElidedLabel
 
 MIN_WIDTH = 320
@@ -199,9 +199,8 @@ class SongPanel(QWidget):
         self.view = LyricsView()
         self.view.line_clicked.connect(self._seek)
         self.lyrics_page = self._create_lyrics_page()
-        self.details_view = QTextEdit()
-        self.details_view.setReadOnly(True)
-        self.details_view.setFrameShape(QTextEdit.Shape.NoFrame)
+        self.details_view = SearchableTextView()
+        self.details_view.setFrameShape(SearchableTextView.Shape.NoFrame)
         self.details_page = QWidget()
         details_layout = QVBoxLayout(self.details_page)
         details_layout.setContentsMargins(0, 0, 0, 0)
