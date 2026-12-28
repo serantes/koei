@@ -260,10 +260,10 @@ Koei, mediante MPRIS. Fai falta dbus-python.
 
 ## Os teus datos
 
-- `~/.local/share/koei`: a sesión web, en `web`, a cola, en `queue.json`, as
+- `~/.local/share/iserantes/koei`: a sesión web, en `web`, a cola, en `queue.json`, as
   colas gardadas, en `saved_queues.json`, e as letras e cancións que gardaches. Trátaa como privada, porque mantén a túa sesión
   iniciada.
-- `~/.config/koei`: as preferencias e o historial de cancións e buscas.
-- `~/.cache/koei`: as portadas.
+- `~/.config/iserantes/koei`: as preferencias e o historial de cancións e buscas.
+- `~/.cache/iserantes/koei`: as portadas.
 
 Borra estes cartafoles para comezar de cero.

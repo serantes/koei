@@ -7,7 +7,7 @@ from conftest import make_item
 from PySide6.QtCore import QSettings
 
 from koei import song_lyrics
-from koei.constants import APP_NAME
+from koei.constants import ORGANIZATION, SETTINGS_NAME
 from koei.lyrics import online, store
 from koei.lyrics.text import parse
 from koei.lyrics.ttml import to_lrc
@@ -55,7 +55,7 @@ def asked(monkeypatch):
 @pytest.fixture
 def start(qtbot, backend, asked):
     """Return a function that starts the lyrics as a new run would."""
-    settings = QSettings(APP_NAME, APP_NAME)
+    settings = QSettings(ORGANIZATION, SETTINGS_NAME)
     settings.setValue("lyrics/online", True)
     running = []
 
@@ -132,7 +132,8 @@ def test_turned_off_while_asking(qtbot, monkeypatch, backend, asked, start):
     waiting = []
     monkeypatch.setattr(
         backend, "request_lyrics", lambda _id, reply: waiting.append(reply))
-    lyrics = SongLyrics(backend, QSettings(APP_NAME, APP_NAME), backend)
+    lyrics = SongLyrics(
+        backend, QSettings(ORGANIZATION, SETTINGS_NAME), backend)
     lyrics.set_active(True)
     backend.set_state(playback=2, item=make_item(1))
     qtbot.waitUntil(lambda: bool(waiting))

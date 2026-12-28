@@ -26,10 +26,11 @@ from PySide6.QtWidgets import (
 from .album_years import AlbumYears
 from .artwork import ArtworkLoader
 from .constants import (
-    APP_NAME,
     APP_TITLE,
     ARTIST_TYPES,
+    ORGANIZATION,
     PLAYING_SONG_TYPE,
+    SETTINGS_NAME,
     SONG_TYPES,
     STATE_PLAYING,
 )
@@ -121,7 +122,7 @@ class MainWindow(QMainWindow):
     def __init__(self, backend):
         super().__init__()
         self.backend = backend
-        self.settings = QSettings(APP_NAME, APP_NAME)
+        self.settings = QSettings(ORGANIZATION, SETTINGS_NAME)
         self.played = History(
             self.settings, "played",
             lambda song: song["catalogId"] or song["id"], self)

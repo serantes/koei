@@ -6,6 +6,7 @@ import pytest
 
 from koei import chromium, i18n
 from koei.app import parse_args
+from koei.lyrics import store
 from koei.utils import artwork_url, format_time, join_details
 
 
@@ -60,3 +61,11 @@ def test_parse_args():
     """The default address is Apple's."""
     assert parse_args([]).url == "https://music.apple.com/"
     assert parse_args(["--debug"]).debug
+
+
+def test_user_directories(settings):
+    """The settings and the lyrics are in the folder of the organization."""
+    assert settings.fileName() == os.path.join(
+        os.environ["XDG_CONFIG_HOME"], "iserantes", "koei", "koei.conf")
+    assert store.DATA_DIR == os.path.join(
+        os.environ["XDG_DATA_HOME"], "iserantes", "koei")

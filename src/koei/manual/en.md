@@ -255,10 +255,10 @@ MPRIS. It needs dbus-python.
 
 ## Your data
 
-- `~/.local/share/koei`: the web session, in `web`, the queue, in `queue.json`,
+- `~/.local/share/iserantes/koei`: the web session, in `web`, the queue, in `queue.json`,
   the saved queues, in `saved_queues.json`, and the lyrics and songs that you have saved. Treat it as private, since it
   keeps you signed in.
-- `~/.config/koei`: the settings and the history of songs and searches.
-- `~/.cache/koei`: the artwork.
+- `~/.config/iserantes/koei`: the settings and the history of songs and searches.
+- `~/.cache/iserantes/koei`: the artwork.
 
 Delete these directories to start again from scratch.

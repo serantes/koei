@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QApplication
 from . import __version__
 from .backend import Backend
 from .chromium import WIDEVINE_LIBRARY, configure_chromium, find_widevine
-from .constants import APP_NAME, APP_TITLE
+from .constants import APP_NAME, APP_TITLE, ORGANIZATION
 from .i18n import i18nc
 from .main_window import MainWindow
 from .splash import SplashScreen
@@ -105,6 +105,7 @@ def main():
 
     configure_chromium(args.widevine_path or find_widevine())
     app = QApplication(sys.argv[:1])
+    app.setOrganizationName(ORGANIZATION)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(__version__)
     app.setApplicationDisplayName(APP_TITLE)

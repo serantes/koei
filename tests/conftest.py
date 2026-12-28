@@ -14,7 +14,11 @@ import pytest  # noqa: E402
 from PySide6.QtCore import QObject, QSettings, Signal  # noqa: E402
 
 from koei import saved_queues, session  # noqa: E402
-from koei.constants import APP_NAME, STATES_PLAYING  # noqa: E402
+from koei.constants import (  # noqa: E402
+    ORGANIZATION,
+    SETTINGS_NAME,
+    STATES_PLAYING,
+)
 from koei.discs import forget_discs  # noqa: E402
 
 
@@ -88,7 +92,7 @@ class FakeBackend(QObject):
 @pytest.fixture(autouse=True)
 def settings():
     """Return the settings, which are empty at the start of each test."""
-    settings = QSettings(APP_NAME, APP_NAME)
+    settings = QSettings(ORGANIZATION, SETTINGS_NAME)
     assert settings.fileName().startswith(_home.name)
     settings.clear()
     # The tests that need the online services use fake ones.

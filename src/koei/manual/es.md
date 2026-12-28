@@ -261,10 +261,10 @@ también controlan Koei, mediante MPRIS. Hace falta dbus-python.
 
 ## Tus datos
 
-- `~/.local/share/koei`: la sesión web, en `web`, la cola, en `queue.json`, las
+- `~/.local/share/iserantes/koei`: la sesión web, en `web`, la cola, en `queue.json`, las
   colas guardadas, en `saved_queues.json`, y las letras y canciones que has guardado. Trátala como privada, porque mantiene tu
   sesión iniciada.
-- `~/.config/koei`: las preferencias y el historial de canciones y búsquedas.
-- `~/.cache/koei`: las carátulas.
+- `~/.config/iserantes/koei`: las preferencias y el historial de canciones y búsquedas.
+- `~/.cache/iserantes/koei`: las carátulas.
 
 Borra estas carpetas para empezar de cero.

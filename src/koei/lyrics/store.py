@@ -17,12 +17,13 @@ import json
 import os
 import unicodedata
 
+from ..constants import APP_NAME, ORGANIZATION
 from . import lmdb_database
 
 DATA_HOME = (
     os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
 )
-DATA_DIR = os.path.join(DATA_HOME, "koei")
+DATA_DIR = os.path.join(DATA_HOME, ORGANIZATION, APP_NAME)
 LYRICS_DIR = os.path.join(DATA_DIR, "lyrics")
 CHOICES_DIR = os.path.join(DATA_DIR, "choices")
 TRANSLATIONS_DIR = os.path.join(DATA_DIR, "translations")

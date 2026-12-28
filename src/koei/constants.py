@@ -2,6 +2,10 @@
 
 APP_NAME = "koei"
 APP_TITLE = "Koei"
+# Folder that the configuration and the data share with other programs.
+ORGANIZATION = "iserantes"
+# The slash puts the settings in a folder of their own inside ORGANIZATION.
+SETTINGS_NAME = f"{APP_NAME}/{APP_NAME}"
 
 # Playback states.
 STATES_PLAYING = (1, 2, 6, 8, 9)
