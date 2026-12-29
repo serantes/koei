@@ -234,7 +234,9 @@ usar otro, ábrelo con la variable `LANGUAGE`, por ejemplo `LANGUAGE=gl koei`.
 | Ctrl+Q | Salir |
 
 Las teclas multimedia, los elementos gráficos del escritorio y `playerctl`
-también controlan Koei, mediante MPRIS. Hace falta dbus-python.
+también controlan Koei, mediante MPRIS. Hace falta dbus-python. MPRIS también les da la
+letra de la canción, con sus tiempos si los tiene; las nuevas solo se buscan mientras
+el panel está visible.
 
 ## Opciones de la línea de órdenes
 

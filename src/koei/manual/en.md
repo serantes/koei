@@ -228,7 +228,8 @@ To use another one, start it with the variable `LANGUAGE`, for example
 | Ctrl+Q | Quit |
 
 The media keys, the desktop widgets and `playerctl` also control Koei, through
-MPRIS. It needs dbus-python.
+MPRIS. It needs dbus-python. MPRIS also gives them the lyrics of the song, with their
+times if they have them; new ones are only searched for while the panel is visible.
 
 ## Command line options
 

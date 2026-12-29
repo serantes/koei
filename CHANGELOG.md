@@ -19,7 +19,7 @@ First version.
 - Lyrics of Apple Music, or of LRCLIB and NetEase, that are cached, follow the song and can be edited, translated to the
   language that you choose, or romanized if they are in Japanese or Korean.
 - History of the songs played and of the searches, with a configurable size.
-- Desktop controls through MPRIS.
+- Desktop controls through MPRIS, which also gives the lyrics of the song.
 - Icon in the system tray, where the window can be hidden.
 - Splash screen while the player loads.
 - Interface and manual in English, Spanish and Galician.

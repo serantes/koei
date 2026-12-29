@@ -125,7 +125,7 @@ def main():
 
     backend = Backend(args.url, args.user_agent, args.debug)
     window = MainWindow(backend)
-    mpris = Mpris(bus, backend, window) if bus else None
+    mpris = Mpris(bus, backend, window, window.lyrics) if bus else None
     kwin = (KWinWatcher(bus, window)
             if bus and app.platformName() == "wayland" else None)
     splash.wait_for(backend.ready, window)

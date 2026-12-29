@@ -6,6 +6,7 @@ import sys
 
 import pytest
 from conftest import make_item
+from PySide6.QtCore import QObject, Signal
 
 dbus = pytest.importorskip("dbus")
 if not shutil.which("dbus-daemon"):
@@ -33,6 +34,13 @@ class FakeWindow:
         return lambda: self.calls.append(name)
 
 
+class FakeLyrics(QObject):
+    """Lyrics of the current song."""
+
+    changed = Signal()
+    text = ""
+
+
 @pytest.fixture
 def address():
     """Return the address of a private bus."""
@@ -51,7 +59,7 @@ def mpris(address, backend):
     bus = BusConnection(address, mainloop=DBusGMainLoop())
     bus.set_exit_on_disconnect(False)
     assert not raise_running_instance(bus)
-    service = Mpris(bus, backend, FakeWindow())
+    service = Mpris(bus, backend, FakeWindow(), FakeLyrics())
     yield service
     service.remove_from_connection()
     # The name is released when its last reference goes, so before closing.
@@ -72,6 +80,40 @@ def test_properties(mpris, backend):
     assert mpris.Get(ROOT_INTERFACE, "DesktopEntry") == "koei"
     with pytest.raises(dbus.exceptions.DBusException):
         mpris.Get(PLAYER_INTERFACE, "Unknown")
+
+
+def test_lyrics(mpris, backend, monkeypatch):
+    """The lyrics are in the metadata and are announced when they arrive."""
+    announced, jumps = [], []
+    monkeypatch.setattr(
+        mpris, "PropertiesChanged",
+        lambda _interface, changed, _invalidated: announced.append(changed))
+    monkeypatch.setattr(mpris, "Seeked", jumps.append)
+    backend.set_state(
+        playback=2, item=make_item(1), position=100, duration=200)
+    assert "xesam:asText" not in mpris.Get(PLAYER_INTERFACE, "Metadata")
+    announced.clear()
+    mpris.lyrics.text = "[00:01.00]One\r\n[00:02.00]Two\0"
+    mpris.lyrics.changed.emit()
+    mpris.lyrics.changed.emit()
+    assert [list(changed) for changed in announced] == [["Metadata"]]
+    text = "[00:01.00]One\n[00:02.00]Two"
+    assert announced[0]["Metadata"]["xesam:asText"] == text
+    assert mpris.Get(PLAYER_INTERFACE, "Metadata")["xesam:asText"] == text
+
+    # The lyrics may announce the next song before the state does.
+    def on_state(_state):
+        mpris.lyrics.text = ""
+        mpris.lyrics.changed.emit()
+
+    backend.state_changed.disconnect(mpris._on_state)
+    backend.state_changed.connect(on_state)
+    backend.state_changed.connect(mpris._on_state)
+    backend.set_state(item=make_item(2), position=0)
+    assert "xesam:asText" not in announced[-1]["Metadata"]
+    assert not jumps
+    backend.set_state(item=make_item(2), position=50)
+    assert jumps == [50_000_000]
 
 
 def test_commands(mpris, backend):

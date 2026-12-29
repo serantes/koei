@@ -233,7 +233,8 @@ outro, ábreo coa variable `LANGUAGE`, por exemplo `LANGUAGE=es koei`.
 | Ctrl+Q | Saír |
 
 As teclas multimedia, os trebellos do escritorio e `playerctl` tamén controlan
-Koei, mediante MPRIS. Fai falta dbus-python.
+Koei, mediante MPRIS. Fai falta dbus-python. MPRIS tamén lles dá a letra da
+canción, cos seus tempos se os ten; as novas só se buscan mentres o panel está visible.
 
 ## Opcións da liña de ordes
 
