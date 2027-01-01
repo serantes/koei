@@ -10,6 +10,9 @@ __pycache__/
 # Compiled from po/ by tools/update-translations.sh and setup.py.
 /src/koei/locale/
 
+# Files for build.opensuse.org and the script that prepares them.
+/_*
+
 # Editor and desktop files.
 .directory
 .vscode/

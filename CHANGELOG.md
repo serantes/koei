@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 - Unreleased
+## 0.3.0
 
 - Search for everything at once, with the best results of each type, and get
   suggestions while you write.
