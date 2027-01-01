@@ -4,7 +4,7 @@ import json
 
 import pytest
 from conftest import make_item
-from PySide6.QtCore import QModelIndex, QPointF, Qt
+from PySide6.QtCore import QLocale, QModelIndex, QPointF, Qt
 from PySide6.QtGui import QDrag
 from PySide6.QtWidgets import QAbstractItemView, QInputDialog, QMessageBox
 
@@ -21,6 +21,14 @@ def tree(model, folder=ROOT):
     """Return the names of the tree; the folders are pairs."""
     return [(index.data(), tree(model, index)) if model.is_folder(index)
             else index.data() for index in model.children(folder)]
+
+
+@pytest.fixture
+def no_language():
+    """Leave Qt without a language, as in the build services."""
+    QLocale.setDefault(QLocale.c())
+    yield
+    QLocale.setDefault(QLocale.system())
 
 
 @pytest.fixture
@@ -75,6 +83,11 @@ def test_order_and_file(model):
     songs = again.songs(again.queues(ROOT)[0])
     assert [song["id"] for song in songs] == ["i.1", "i.2"]
     assert songs[0]["type"] == "songs"
+
+
+def test_order_without_a_language(no_language, model):
+    """The numbers of the names are compared in any case."""
+    assert tree(model)[1:] == ["mix 2", "Mix 10"]
 
 
 def test_save_again(model):

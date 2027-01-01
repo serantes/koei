@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <title>Fake player</title>
 <script>
+  // The tests do not need a network, but Chromium tells the page if there is
+  // none, and then Koei waits for it.
+  Object.defineProperty(navigator, 'onLine', {value: true});
+
   // Stands in for the web player: the small part of MusicKit that Koei uses.
   const music = {
     isAuthorized: true, playbackState: 0, currentPlaybackTime: 0,

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from PySide6.QtCore import (
     QCollator,
+    QLocale,
     QModelIndex,
     QStandardPaths,
     Qt,
@@ -76,6 +77,9 @@ class SavedQueuesModel(QStandardItemModel):
         self.songs_by_id = {}
         self.next_id = 0
         self.collator = QCollator()
+        if self.collator.locale().language() == QLocale.Language.C:
+            # Qt does not compare the numbers of the names in this one.
+            self.collator.setLocale(QLocale(QLocale.Language.English))
         self.collator.setNumericMode(True)
         self.collator.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         self._load()
