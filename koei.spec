@@ -82,6 +82,8 @@ export PYTHONDONTWRITEBYTECODE=1
 export QT_QPA_PLATFORM=offscreen
 # Chromium cannot create its sandbox in every build environment
 export QTWEBENGINE_DISABLE_SANDBOX=1
+# The build service leaves Mesa out, and Chromium aborts if there is no EGL
+export QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu
 python3 -m pytest -p no:cacheprovider -o pythonpath=
 
 %files
@@ -94,5 +96,5 @@ python3 -m pytest -p no:cacheprovider -o pythonpath=
 %{_datadir}/icons/hicolor/*/apps/koei.*
 
 %changelog
-* Fri Jan 01 2027 Ignacio Serantes <kde@aynoa.es> - 0.3.0
+* Fri Jan 01 2027 Ignacio Serantes <kde@aynoa.net> - 0.3.0
 - Initial package.
