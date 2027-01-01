@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence
 
 from koei import i18n, manual
@@ -126,7 +127,7 @@ def test_unknown_language(monkeypatch):
 
 
 def test_manual_window(qtbot, backend):
-    """The Help menu opens the manual, and its list goes to each section."""
+    """The Help menu opens the manual, and its tree goes to each section."""
     window = MainWindow(backend)
     qtbot.addWidget(window)
     help_menu = next(action.menu() for action in window.menuBar().actions()
@@ -140,12 +141,65 @@ def test_manual_window(qtbot, backend):
     assert isinstance(manual_window, ManualWindow)
     assert manual_window.isVisible()
     sections = manual_window.sections
-    assert sections.count() == len(headings(MANUAL_DIR / "en.md")) - 1
+    assert sections.topLevelItemCount() == 1
+    title = sections.topLevelItem(0)
+    assert title.text(0) == "Koei Manual"
+    assert title.isExpanded()
+    levels = headings(MANUAL_DIR / "en.md")
+    assert title.childCount() == levels.count("## ")
+    inner = [title.child(row).childCount()
+             for row in range(title.childCount())]
+    assert sum(inner) == levels.count("### ") > 0
     bar = manual_window.text.verticalScrollBar()
-    sections.setCurrentRow(3)
+    sections.setCurrentItem(title.child(3))
     first = bar.value()
-    sections.setCurrentRow(8)
+    sections.setCurrentItem(title.child(8))
     assert bar.value() > first > 0
     # Only one window is opened.
     action.trigger()
     assert window.menus.manual is manual_window
+
+
+@needs_msgfmt
+@pytest.mark.parametrize("catalog", LANGUAGES, indirect=True)
+def test_manual_search(qtbot, catalog):
+    """Enter goes to each match, whatever its accents, and starts again."""
+    window = ManualWindow()
+    qtbot.addWidget(window)
+    window.show()
+    qtbot.waitUntil(lambda: window.focusWidget() is window.search)
+    total = window.text.document().toPlainText().lower().count("álbum")
+    assert total > 2
+
+    def match():
+        cursor = window.text.textCursor()
+        assert cursor.selectedText().lower() == "álbum"
+        assert window.text.viewport().rect().contains(
+            window.text.cursorRect())
+        return cursor.selectionStart()
+
+    def press_enter():
+        qtbot.keyClick(window.search, Qt.Key.Key_Return)
+        return match()
+
+    qtbot.keyClicks(window.search, "ALBUM")
+    found = [press_enter() for _ in range(total)]
+    assert found == sorted(set(found))
+    assert press_enter() == found[0]
+    window.find_previous()
+    assert match() == found[-1]
+    window.find_previous()
+    assert match() == found[-2]
+    # What is not in the manual does not move it.
+    window.search.setText("no such text")
+    window.find_next()
+    assert match() == found[-2]
+    # The search goes on from the section that is chosen.
+    title = window.sections.topLevelItem(0)
+    section = title.child(title.childCount() // 2)
+    window.sections.setCurrentItem(section)
+    assert window.text.textCursor().block().text() == section.text(0)
+    start = window.text.textCursor().position()
+    window.search.setText("album")
+    assert press_enter() == min(
+        position for position in found if position >= start)

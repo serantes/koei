@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: koei\n"
 "Report-Msgid-Bugs-To: https://github.com/serantes/koei/issues\n"
-"POT-Creation-Date: 2027-01-01 17:58+0100\n"
+"POT-Creation-Date: 2027-01-01 20:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -668,9 +668,24 @@ msgctxt "@action:inmenu"
 msgid "Nothing can be done with the selection"
 msgstr ""
 
-#: src/koei/manual.py:32
+#: src/koei/manual.py:44
 msgctxt "@title:window"
 msgid "Koei Manual"
+msgstr ""
+
+#: src/koei/manual.py:48
+msgctxt "@info:placeholder"
+msgid "Search the manual, then Enter"
+msgstr ""
+
+#: src/koei/manual.py:54
+msgctxt "@action:button match"
+msgid "Previous"
+msgstr ""
+
+#: src/koei/manual.py:55
+msgctxt "@action:button match"
+msgid "Next"
 msgstr ""
 
 #: src/koei/menus.py:23

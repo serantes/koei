@@ -18,6 +18,7 @@
 - Shortcuts for the volume, to mute and to move in the song, and a button to
   mute.
 - Sleep timer, for some minutes or until the end of the song.
+- The manual can be searched, and its sections are shown as a tree.
 - The searches ignore signs and the words that join names, so that `acdc` and
   `guns and roses` find their artists, and look at the composers of the songs.
   If nothing has all the words, they show what Apple Music finds.
