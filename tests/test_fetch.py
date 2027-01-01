@@ -12,11 +12,11 @@ def make_album(number, released=""):
                      href=f"/v1/catalog/es/albums/{number}")
 
 
-def collect(backend, item, newest=False):
+def collect(backend, *items, newest=False):
     """Start a search and return the list where its result will be."""
     results = []
     collect_songs(
-        backend, item, lambda *result: results.append(result), newest)
+        backend, items, lambda *result: results.append(result), newest)
     return results
 
 
@@ -90,6 +90,36 @@ def test_artist_newest_first(backend):
             make_item(number * 10, track=1)], "next": ""})
     assert ids(results[0][0]) == ["i.30", "i.31", "i.20", "i.21", "i.10",
                                   "i.11"]
+
+
+def test_several_items(backend):
+    """Their songs are in the order of the items, also if one fails."""
+    song, other = make_item(1), make_item(2)
+    artist, playlist = (
+        make_item(number, type=kind, href=f"/v1/x/{kind}/{number}")
+        for number, kind in ((3, "artists"), (4, "playlists")))
+    results = collect(
+        backend, song, artist, make_album(5), other, playlist, make_album(6))
+    assert [path for path, *_rest in backend.requests] == [
+        "/v1/x/artists/3/albums"]
+    backend.reply([make_album(8, "2001"), make_album(7, "1999")])
+    requests = {path.split("/")[-2]: reply
+                for path, _params, reply in backend.requests[1:]}
+    assert list(requests) == ["7", "8", "5", "4", "6"]
+    for number in ("4", "5", "7", "8"):
+        requests[number]({
+            "items": [make_item(int(number) * 10)], "next": ""})
+    assert not results
+    requests["6"]({"error": "Timeout"})
+    songs, errors = results[0]
+    assert ids(songs) == ["i.1", "i.70", "i.80", "i.50", "i.2", "i.40"]
+    assert errors == ["Timeout"]
+
+
+def test_item_without_address(backend):
+    """It has no songs, and it does not stop the others."""
+    results = collect(backend, make_item(1, type="albums"), make_item(2))
+    assert ids(results[0][0]) == ["i.2"]
 
 
 def test_artist_error(backend):

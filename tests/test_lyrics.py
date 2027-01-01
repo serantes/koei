@@ -7,6 +7,7 @@ import pytest
 from koei.lyrics import (
     japanese,
     korean,
+    lmdb_database,
     online,
     romanizer,
     store,
@@ -106,6 +107,15 @@ def test_too_many_requests(monkeypatch):
     fails("500")
     fails("500")
     assert len(asked) == 6
+
+
+def test_library_is_looked_for_once():
+    """Each song reads several files of lyrics, and finding it is slow."""
+    try:
+        library = lmdb_database.load_library()
+    except lmdb_database.DatabaseError:
+        pytest.skip("The system does not have the LMDB library.")
+    assert lmdb_database.load_library() is library
 
 
 def test_store(tmp_path):

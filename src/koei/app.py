@@ -5,17 +5,18 @@ import logging
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QLibraryInfo, QLocale, QTranslator
+from PySide6.QtCore import QLibraryInfo, QLocale, QSettings, QTranslator
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
 
 from . import __version__
 from .backend import Backend
 from .chromium import WIDEVINE_LIBRARY, configure_chromium, find_widevine
-from .constants import APP_NAME, APP_TITLE, ORGANIZATION
+from .constants import APP_NAME, APP_TITLE, ORGANIZATION, SETTINGS_NAME
 from .i18n import i18nc
 from .main_window import MainWindow
 from .splash import SplashScreen
+from .utils import read_cache_size
 
 try:
     import dbus
@@ -123,7 +124,9 @@ def main():
     splash = SplashScreen(IMAGES_DIR / "splash.jpeg")
     splash.show_now()
 
-    backend = Backend(args.url, args.user_agent, args.debug)
+    backend = Backend(
+        args.url, args.user_agent, args.debug,
+        read_cache_size(QSettings(ORGANIZATION, SETTINGS_NAME)))
     window = MainWindow(backend)
     mpris = Mpris(bus, backend, window, window.lyrics) if bus else None
     kwin = (KWinWatcher(bus, window)

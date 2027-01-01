@@ -8,6 +8,7 @@ from .constants import APP_TITLE, REPEAT_ALL, REPEAT_NONE, REPEAT_ONE
 from .i18n import i18nc
 from .manual import ManualWindow
 from .settings_dialog import SettingsDialog
+from .sleep_timer import SleepButton, SleepMenu
 
 
 class Menus:
@@ -63,6 +64,28 @@ class Menus:
             "Ctrl+Right",
             "media-skip-forward",
         )
+        self._add(
+            menu, i18nc("@action:inmenu", "Go &back 5 seconds"),
+            lambda: window.controls().step_position(False),
+            "Ctrl+Shift+Left", "media-seek-backward")
+        self._add(
+            menu, i18nc("@action:inmenu", "Go &forward 5 seconds"),
+            lambda: window.controls().step_position(True),
+            "Ctrl+Shift+Right", "media-seek-forward")
+        menu.addSeparator()
+        self._add(
+            menu, i18nc("@action:inmenu", "&Increase volume"),
+            lambda: window.controls().step_volume(1), "Ctrl+Up",
+            "audio-volume-high")
+        self._add(
+            menu, i18nc("@action:inmenu", "&Decrease volume"),
+            lambda: window.controls().step_volume(-1), "Ctrl+Down",
+            "audio-volume-low")
+        self.mute = self._add(
+            menu, i18nc("@action:inmenu", "&Mute"),
+            lambda: window.controls().toggle_mute(), "Ctrl+M",
+            "audio-volume-muted")
+        self.mute.setCheckable(True)
         menu.addSeparator()
         self.shuffle = self._add(
             menu, i18nc("@action:inmenu", "S&huffle"),
@@ -84,10 +107,21 @@ class Menus:
             action.setCheckable(True)
             group.addAction(action)
             self.repeat[mode] = action
+        menu.addSeparator()
+        self.sleep_menu = SleepMenu(window.sleep_timer, menu)
+        menu.addMenu(self.sleep_menu)
+        self.sleep_button = SleepButton(window.sleep_timer, self.sleep_menu)
+        window.statusBar().addPermanentWidget(self.sleep_button)
 
         menu = bar.addMenu(i18nc("@title:menu", "&Queue"))
         window.queue_editor.fill_main_menu(menu)
         menu.addAction(window.saved_queues.save_action)
+
+        self.selection = bar.addMenu(i18nc("@title:menu", "&Selection"))
+        # It depends on what is selected.
+        window.fill_selection_menu(self.selection)
+        self.selection.aboutToShow.connect(
+            lambda: window.fill_selection_menu(self.selection))
 
         menu = bar.addMenu(i18nc("@title:menu", "&Go"))
         self.back = self._add(
@@ -105,6 +139,11 @@ class Menus:
             "Ctrl+F",
             "edit-find",
         )
+        self.reload = self._add(
+            menu, i18nc("@action:inmenu", "&Reload the list"),
+            window.model.reload, QKeySequence.StandardKey.Refresh,
+            "view-refresh")
+        self.reload.setEnabled(False)
         menu.addSeparator()
         for name, label in window.section_labels.items():
             self._add(menu, label,
@@ -114,13 +153,13 @@ class Menus:
         self.clear_played = self._add(
             menu,
             i18nc("@action:inmenu", "Clear &played songs"),
-            window.played.clear,
+            lambda: window.clear_history(window.played),
             icon="edit-clear-history",
         )
         self.clear_searches = self._add(
             menu,
             i18nc("@action:inmenu", "Clear &searches"),
-            window.searches.clear,
+            lambda: window.clear_history(window.searches),
             icon="edit-clear-history",
         )
 
@@ -184,6 +223,7 @@ class Menus:
         )
         self.play.setIcon(QIcon.fromTheme(
             "media-playback-pause" if playing else "media-playback-start"))
+        self.mute.setChecked(not state["volume"])
         self.shuffle.setChecked(state["shuffle"])
         if state["repeat"] in self.repeat:
             self.repeat[state["repeat"]].setChecked(True)
@@ -191,7 +231,8 @@ class Menus:
     def _configure(self):
         dialog = SettingsDialog(
             self.window.played, self.window.searches, self.window.lyrics,
-            self.window.tray, self.window.session, self.window)
+            self.window.tray, self.window.session, self.window.settings,
+            self.window)
         dialog.exec()
         dialog.deleteLater()
 

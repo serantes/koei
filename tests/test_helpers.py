@@ -6,8 +6,14 @@ import pytest
 
 from koei import chromium, i18n
 from koei.app import parse_args
+from koei.constants import CACHE_SETTING
 from koei.lyrics import store
-from koei.utils import artwork_url, format_time, join_details
+from koei.utils import (
+    artwork_url,
+    format_time,
+    join_details,
+    read_cache_size,
+)
 
 
 @pytest.mark.parametrize(("seconds", "text"), [
@@ -30,6 +36,15 @@ def test_join_details():
     assert join_details({**song, "album": ""}) == "A"
     album = {**song, "type": "albums", "album": "", "released": "1997-05-21"}
     assert join_details(album) == "A · 1997"
+
+
+@pytest.mark.parametrize(("saved", "size"), [
+    (None, 500), (800, 800), (0, 50), (10**9, 2000), ("x", 50)])
+def test_read_cache_size(settings, saved, size):
+    """A value that would not work is replaced by the nearest one."""
+    if saved is not None:
+        settings.setValue(CACHE_SETTING, saved)
+    assert read_cache_size(settings) == size
 
 
 def test_i18n_placeholders(monkeypatch):

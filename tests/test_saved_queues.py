@@ -176,7 +176,7 @@ def test_play(window, backend):
     songs = (["i.1", "i.2"], ["1", "i.2"])
     assert backend.commands[-1] == ("replace", *songs)
     page.add_action.trigger()
-    assert backend.commands[-1] == ("enqueue", *songs, False)
+    assert backend.commands[-1] == ("enqueue", *songs, "end")
 
 
 def test_open_and_go_back(window, backend):
@@ -185,11 +185,15 @@ def test_open_and_go_back(window, backend):
     assert window.list.isHidden() and not page.isHidden()
     page._activate(select(window, "Mix 10"))
     assert page.isHidden() and not window.list.isHidden()
-    assert window.heading.text() == "Mix 10"
+    assert window.heading.full_text == "Mix 10"
     window._activate(window.model.index(0))
-    assert backend.commands[-1] == ("enqueue", ["i.1"], ["1"], False)
+    assert backend.commands[-1] == ("enqueue", ["i.1"], ["1"], "end")
+    assert window.focusWidget() is window.list
     window.go_back()
     assert window.list.isHidden() and not page.isHidden()
+    # The keys go on from the same queue.
+    assert window.focusWidget() is page.tree
+    assert page._selected().data() == "Mix 10"
     assert not window.back_button.isEnabled()
     page._activate(select(window, "Mix 10"))
     window.go_to_section("albums")

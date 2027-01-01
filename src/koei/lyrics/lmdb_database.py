@@ -5,6 +5,7 @@ separately, while the library is usually there: Plasma indexes files with it.
 """
 
 import ctypes
+import functools
 import glob
 import os
 
@@ -45,8 +46,13 @@ class _Value(ctypes.Structure):
         )
 
 
+@functools.cache
 def load_library(name=LIBRARY_NAME, patterns=LIBRARY_PATTERNS):
-    """Load the LMDB library, whatever its name in this distribution."""
+    """Load the LMDB library, whatever its name in this distribution.
+
+    It is only looked for once, since there are thousands of files in its
+    folder.
+    """
     candidates = [name]
     for pattern in patterns:
         candidates += sorted(glob.glob(pattern))

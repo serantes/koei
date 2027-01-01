@@ -3,6 +3,7 @@
 import json
 import logging
 import os
+import time
 import uuid
 from importlib import resources
 
@@ -16,10 +17,30 @@ from PySide6.QtWebEngineCore import (
 )
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
-from .constants import APP_NAME, APP_TITLE, STATES_PLAYING
+from .constants import (
+    APP_NAME,
+    APP_TITLE,
+    DEFAULT_CACHE_SIZE,
+    MAX_SUGGESTIONS,
+    STATE_NONE,
+    STATES_PLAYING,
+)
 from .i18n import i18nc
 
 REQUEST_TIMEOUT_MS = 20000
+# Waits before loading the page again when it fails; the last one is repeated.
+RETRY_DELAYS_MS = (2000, 5000, 10000, 20000, 30000)
+# Time for the page to load, and for its player to start afterwards.
+LOAD_TIMEOUT_MS = 120000
+START_TIMEOUT_MS = 30000
+# The bridge says something several times in this time.
+SILENCE_MS = 2000
+# The page is not loaded again if it ends more times than these, unless it had
+# been working for a while.
+MAX_CRASHES = 5
+HEALTHY_SECONDS = 300
+# What Apple answers when it limits the requests.
+BUSY_ERROR = "Too Many Requests"
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +87,27 @@ class PlayerPage(QWebEnginePage):
 
 
 class PlayerView(QWebEngineView):
-    """Window of the web player, which goes on playing when it is closed."""
+    """Window of the web player, which goes on playing when it is closed.
+
+    The pictures of its page are only loaded while it is seen, because they
+    take half of the memory.
+    """
+
+    def load_pictures(self, enabled):
+        """Load the pictures of the page, also the previous ones, or stop."""
+        # The sign-in windows have their own settings, since they are seen.
+        self.settings().setAttribute(
+            QWebEngineSettings.WebAttribute.AutoLoadImages, enabled)
+
+    def showEvent(self, event):
+        """Load the pictures that will be seen."""
+        super().showEvent(event)
+        self.load_pictures(True)
+
+    def hideEvent(self, event):
+        """Stop loading pictures."""
+        super().hideEvent(event)
+        self.load_pictures(False)
 
     def closeEvent(self, event):
         """Let the window be hidden, but keep the page.
@@ -79,25 +120,68 @@ class PlayerView(QWebEngineView):
 
 
 class Backend(QObject):
-    """Controls MusicKit in the web player."""
+    """Controls MusicKit in the web player.
+
+    Signals:
+        ready: The player has started, also when its page is loaded again, and
+            whether the user is signed in.
+        page_lost: There is no player until the next "ready". The state is
+            still the last one.
+        trouble: Why there is no player, until the next "ready".
+        state_changed: State of the playback.
+        queue_changed: Songs and position of the queue.
+        restored: The queue of the previous session is ready. It has the
+            positions of the songs that are "missing", because Apple has not
+            given them, and the "error".
+        support_checked: What the playback needs, and whether it is available.
+        failed: Error for the user.
+    """
 
     ready = Signal(bool)
+    page_lost = Signal()
+    trouble = Signal(str)
     state_changed = Signal(dict)
     queue_changed = Signal(dict)
+    restored = Signal(dict)
     support_checked = Signal(dict)
     failed = Signal(str)
 
-    def __init__(self, url, user_agent="", debug=False, parent=None):
+    def __init__(self, url, user_agent="", debug=False,
+                 cache_size=DEFAULT_CACHE_SIZE, parent=None):
+        """Create the page of the web player and load it.
+
+        Args:
+            url: Address of the web player.
+            user_agent: Identification of the browser, or "" for that of Qt.
+            debug: Whether the messages of the page are written.
+            cache_size: MB of disk for what the page downloads.
+            parent: Parent object.
+        """
         super().__init__(parent)
+        self.url = QUrl(url)
         self.state = {}
         self.pending = {}
         self.next_id = 0
+        self.has_player = False
+        self.ready_time = 0
+        # Whether there is a page, and whether its bridge has said something
+        # since it was loaded.
+        self.is_loaded = False
+        self.was_heard = False
+        self.failed_loads = 0
+        self.crashes = 0
+        self.check_timer = QTimer(self, singleShot=True)
+        self.check_timer.timeout.connect(self._check_page)
+        self.retry_timer = QTimer(self, singleShot=True)
+        self.retry_timer.timeout.connect(self._load)
 
         # A named profile keeps the session between runs.
         self.profile = QWebEngineProfile(APP_NAME)
         self.profile.setPersistentStoragePath(os.path.join(
             QStandardPaths.writableLocation(
                 QStandardPaths.StandardLocation.AppDataLocation), "web"))
+        # Only now, because a change breaks the downloads in progress.
+        self.profile.setHttpCacheMaximumSize(cache_size * 2**20)
         attributes = QWebEngineSettings.WebAttribute
         settings = self.profile.settings()
         settings.setAttribute(attributes.PluginsEnabled, True)
@@ -116,7 +200,10 @@ class Backend(QObject):
         self.view.resize(1100, 800)
         self.page = PlayerPage(self.profile, prefix, debug, self.view)
         self.page.message_received.connect(self._on_message)
+        self.page.loadFinished.connect(self._on_load_finished)
+        self.page.renderProcessTerminated.connect(self._on_crash)
         self.view.setPage(self.page)
+        self.view.load_pictures(False)
 
         script = QWebEngineScript()
         script.setName("bridge")
@@ -126,7 +213,7 @@ class Backend(QObject):
             QWebEngineScript.InjectionPoint.DocumentCreation)
         script.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
         self.page.scripts().insert(script)
-        self.page.load(QUrl(url))
+        self._load()
 
     def _add_script(self, name, source):
         """Run a script in every frame of every page, pop-ups included."""
@@ -165,11 +252,38 @@ class Backend(QObject):
         """
         self._ask("lyrics", (song_id,), callback)
 
+    def request_suggestions(self, term, callback):
+        """Ask for the searches that start like a term.
+
+        The callback receives a dictionary with "terms", or with "error".
+        """
+        self._ask("suggestions", ({
+            "term": term, "kinds": "terms", "limit": MAX_SUGGESTIONS},),
+            callback)
+
+    def write(self, method, path, params, content, callback):
+        """Change something in the account of the user.
+
+        Args:
+            method: HTTP method.
+            path: Path of the request.
+            params: Parameters of the address.
+            content: What is sent, or None.
+            callback: Function that receives the reply, like that of
+                request(). It may not have any item.
+        """
+        self._ask("write", (method, path, params, content), callback)
+
     def _ask(self, function, args, callback):
         """Call a function of the bridge that sends a reply."""
         self.next_id += 1
         request_id = self.next_id
         self.pending[request_id] = callback
+        if not self.has_player:
+            QTimer.singleShot(0, self, lambda: self._finish(
+                request_id,
+                {"error": i18nc("@info", "The web player is not ready")}))
+            return
         self.page.runJavaScript(
             f"window.__player && window.__player.{function}("
             f"{', '.join(map(json.dumps, (request_id, *args)))})")
@@ -183,16 +297,103 @@ class Backend(QObject):
 
     def shutdown(self):
         """Destroy the pages before their profile, as Qt requires."""
+        self.check_timer.stop()
+        self.retry_timer.stop()
+        self.page.loadFinished.disconnect(self._on_load_finished)
+        self.page.renderProcessTerminated.disconnect(self._on_crash)
         self.page.close_popups()
         shiboken6.delete(self.view)
         shiboken6.delete(self.profile)
+
+    def _load(self):
+        self.retry_timer.stop()
+        self.is_loaded = self.was_heard = False
+        self.page.load(self.url)
+        self.check_timer.start(LOAD_TIMEOUT_MS)
+
+    def _load_later(self, failures, reason):
+        """Load the page again after a while, which grows with the failures."""
+        self.check_timer.stop()
+        self._lose_page()
+        self.retry_timer.start(
+            RETRY_DELAYS_MS[min(failures, len(RETRY_DELAYS_MS)) - 1])
+        self.trouble.emit(reason)
+
+    def _on_load_finished(self, is_loaded):
+        # The user can also go to other pages in the window of the web player.
+        self.is_loaded, self.was_heard = is_loaded, False
+        if is_loaded:
+            self.check_timer.start(START_TIMEOUT_MS)
+        elif self.has_player:
+            # Perhaps it is still there, if the page that failed was another.
+            self.check_timer.start(SILENCE_MS)
+        else:
+            self._on_unreachable()
+
+    def _check_page(self):
+        """Load the page of the player again if there is no player in it."""
+        if self.was_heard:
+            return
+        if self.is_loaded and self.view.isVisible():
+            # The user is reading it.
+            self.check_timer.start(START_TIMEOUT_MS)
+            return
+        self._on_unreachable()
+
+    def _on_unreachable(self):
+        self.failed_loads += 1
+        self._load_later(self.failed_loads, i18nc(
+            "@info", "Apple Music cannot be reached. Trying again…"))
+
+    def _on_crash(self, status, code):
+        logger.warning("The web player has ended: %s, %s", status.name, code)
+        if (self.has_player
+                and time.monotonic() - self.ready_time > HEALTHY_SECONDS):
+            self.crashes = 0
+        self.crashes += 1
+        self._load_later(self.crashes, i18nc(
+            "@info", "The web player has stopped. Starting it again…"))
+        if self.crashes > MAX_CRASHES:
+            self.retry_timer.stop()
+            self.trouble.emit(i18nc(
+                "@info", "The web player keeps stopping. Close Koei and start "
+                "it again."))
+
+    def _lose_page(self):
+        """Tell that there is no player, if there was one."""
+        if not self.has_player:
+            return
+        self.has_player = False
+        self.page_lost.emit()
+        self._fail_pending()
+        if self.state:
+            self.state = {
+                **self.state, "playback": STATE_NONE, "canUndo": False,
+                "canRedo": False}
+            self.state_changed.emit(self.state)
 
     def _finish(self, request_id, reply):
         callback = self.pending.pop(request_id, None)
         if callback:
             callback(reply)
 
+    def _fail_pending(self):
+        """Answer the requests that were made to the previous page."""
+        for request_id in list(self.pending):
+            self._finish(
+                request_id, {"error": i18nc("@info", "The page was reloaded")})
+
+    @staticmethod
+    def _explain(error):
+        """Return an error for the user."""
+        if error == BUSY_ERROR:
+            return i18nc(
+                "@info", "Apple Music has received too many requests. Try "
+                "again in a few minutes.")
+        return error
+
     def _on_message(self, text):
+        self.was_heard = True
         message = json.loads(text)
         kind, data = message["kind"], message["data"]
         if kind == "state":
@@ -201,15 +402,18 @@ class Backend(QObject):
         elif kind == "queue":
             self.queue_changed.emit(data)
         elif kind == "reply":
+            if "error" in data:
+                data["error"] = self._explain(data["error"])
             self._finish(data["id"], data)
         elif kind == "ready":
-            # The page was loaded again, so older requests get no reply.
-            for request_id in list(self.pending):
-                self._finish(
-                    request_id,
-                    {"error": i18nc("@info", "The page was reloaded")},
-                )
+            self.retry_timer.stop()
+            self.has_player = True
+            self.ready_time = time.monotonic()
+            self.failed_loads = 0
+            self._fail_pending()
             self.ready.emit(data["authorized"])
+        elif kind == "restored":
+            self.restored.emit(data)
         elif kind == "support":
             self.support_checked.emit(data)
         elif kind == "resumed":
@@ -219,4 +423,4 @@ class Backend(QObject):
                 i18nc("@info", "The playback cannot continue: %1", data)
             )
         elif kind == "error":
-            self.failed.emit(data)
+            self.failed.emit(self._explain(data))

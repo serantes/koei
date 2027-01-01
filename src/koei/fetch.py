@@ -17,8 +17,11 @@ def following_request(reply, params):
     return parts.path, {**params, **dict(parse_qsl(parts.query))}
 
 
-def fetch_all(backend, path, params, callback):
-    """Request every page; callback receives the items and an error or ''."""
+def fetch_all(backend, path, params, callback, limit=None):
+    """Request every page; callback receives the items and an error or ''.
+
+    With a limit, no more pages are requested once there are that many items.
+    """
     items = []
 
     def on_reply(params, reply):
@@ -27,7 +30,7 @@ def fetch_all(backend, path, params, callback):
             return
         items.extend(reply["items"])
         request = following_request(reply, params)
-        if request:
+        if request and (limit is None or len(items) < limit):
             ask(*request)
         else:
             callback(items, "")
@@ -71,63 +74,83 @@ def content_order(item):
     return None  # The order of a playlist is its own.
 
 
-def collect_songs(backend, item, callback, newest=False):
-    """Find the songs of an item, in the order in which they are queued.
+def collect_songs(backend, items, callback, newest=False):
+    """Find the songs of some items, in the order in which they are queued.
 
     Args:
         backend: Where the requests are made.
-        item: Song, album, artist or playlist.
+        items: Songs, albums, artists and playlists.
         callback: Function that receives the songs that can be played and the
             list of errors.
         newest: Whether the albums of an artist go from the newest to the
             oldest, instead of from the oldest to the newest.
     """
-    if item["type"] in SONG_TYPES:
-        callback([item], [])
-        return
     params = {"limit": PAGE_LIMIT}
-    if item["type"] not in ARTIST_TYPES:
-        _collect_from([item], backend, params, callback)
-        return
-
-    def on_albums(albums, error):
-        if error:
-            callback([], [error])
-        else:
-            arrange = newest_first if newest else oldest_first
-            _collect_from(arrange(albums), backend, params, callback)
-
-    fetch_all(backend, content_path(item), params, on_albums)
-
-
-def _collect_from(sources, backend, params, callback):
-    """Join the songs of several albums, or of a playlist, in order."""
-    sources = [source for source in sources if source["href"]]
-    if not sources:
-        callback([], [])
-        return
-    found = {}
+    arrange = newest_first if newest else oldest_first
     errors = []
-    waiting = iter(enumerate(sources))
+
+    def on_albums(albums):
+        sources = []
+        for item in items:
+            sources += (arrange(albums[item["id"]])
+                        if item["type"] in ARTIST_TYPES else [item])
+        _fetch_each(
+            backend, [source for source in sources
+                      if source["type"] not in SONG_TYPES],
+            params, errors, lambda songs: on_songs(sources, songs))
+
+    def on_songs(sources, contents):
+        songs = []
+        for source in sources:
+            if source["type"] in SONG_TYPES:
+                songs.append(source)
+                continue
+            order = content_order(source)
+            found = contents[source["id"]]
+            songs += order(found) if order else found
+        callback([song for song in songs
+                  if song["type"] in SONG_TYPES and song["playable"]], errors)
+
+    _fetch_each(
+        backend, [item for item in items if item["type"] in ARTIST_TYPES],
+        params, errors, on_albums)
+
+
+def _fetch_each(backend, items, params, errors, callback):
+    """Request the contents of several items, some of them at the same time.
+
+    Args:
+        backend: Where the requests are made.
+        items: Items whose contents are requested.
+        params: Parameters of the requests.
+        errors: List to which those of the requests are added.
+        callback: Function that receives the contents of each item, by its
+            identifier.
+    """
+    found = {item["id"]: [] for item in items}
+    paths = {item["id"]: content_path(item) for item in items if item["href"]}
+    if not paths:
+        callback(found)
+        return
+    waiting = iter(list(paths.items()))
+    missing = set(paths)
 
     def ask():
-        number, source = next(waiting, (None, None))
-        if source is None:
-            return
-        fetch_all(backend, content_path(source), params,
-                  lambda songs, error: on_songs(number, songs, error))
+        item_id, path = next(waiting, (None, None))
+        if path:
+            fetch_all(backend, path, params,
+                      lambda contents, error: on_contents(
+                          item_id, contents, error))
 
-    def on_songs(number, songs, error):
+    def on_contents(item_id, contents, error):
         if error:
             errors.append(error)
-        order = content_order(sources[number])
-        found[number] = order(songs) if order else songs
-        if len(found) < len(sources):
+        found[item_id] = contents
+        missing.discard(item_id)
+        if missing:
             ask()
-            return
-        callback([song for number in range(len(sources))
-                  for song in found[number]
-                  if song["type"] in SONG_TYPES and song["playable"]], errors)
+        else:
+            callback(found)
 
     for _request in range(MAX_REQUESTS):
         ask()

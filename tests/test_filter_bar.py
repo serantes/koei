@@ -125,6 +125,7 @@ def test_only_the_needed_pages(window, backend):
 
 def test_search_results_are_limited(window, backend):
     """A filter without matches does not go through a whole catalog."""
+    window.search_type.setCurrentIndex(window.search_type.findData("songs"))
     window.search.setText("song")
     window._search()
     window.filter_bar.field.setText("nothing")
@@ -136,7 +137,7 @@ def test_search_results_are_limited(window, backend):
 
 
 def test_opened_album(window, backend):
-    """An album is not filtered, and Back filters its list again."""
+    """An album is not filtered, and the list is when going back to it."""
     window.go_to_section("albums")
     albums = [make_item(
         number, type="library-albums", title=title, href=f"/v1/x/{number}")
@@ -148,8 +149,7 @@ def test_opened_album(window, backend):
     assert window.list.visible_rows() == [0, 1, 2]
     window.go_back()
     assert window.filter_bar.field.text() == "sol"
-    backend.reply(albums)
-    assert window.list.visible_rows() == [1]
+    assert window.list.visible_rows() == window.list.selected_rows() == [1]
 
 
 @pytest.fixture

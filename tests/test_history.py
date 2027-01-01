@@ -3,10 +3,12 @@
 import pytest
 from conftest import make_item
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QMessageBox
 
 from koei.history import History
 from koei.main_window import HISTORY_SECTION, MainWindow
 from koei.settings_dialog import SettingsDialog
+from koei.utils import read_cache_size
 
 
 @pytest.fixture
@@ -63,16 +65,20 @@ def test_played_songs(window, backend):
     assert window.sidebar.currentItem().text() == "History"
     assert not window.clear_played_button.isHidden()
     window._activate(window.model.index(1))
-    assert backend.commands[-1] == (
-        "enqueue", ["i.1"], ["1"], False)
+    assert backend.commands[-1] == ("enqueue", ["i.1"], ["1"], "end")
     play(backend, 3)
     assert window.model.items[0]["id"] == "i.3"
 
 
-def test_clear_played_songs(window, backend):
+def test_clear_played_songs(window, backend, confirm):
     """The history is emptied, and the current song does not come back."""
     play(backend, 1)
     window.go_to_section(HISTORY_SECTION)
+    confirm["answer"] = QMessageBox.StandardButton.No
+    window.clear_played_button.click()
+    window.menus.clear_played.trigger()
+    assert confirm["asked"] == 2 and window.model.rowCount() == 1
+    confirm["answer"] = QMessageBox.StandardButton.Yes
     window.clear_played_button.click()
     play(backend, 1)
     assert window.played.items == []
@@ -95,7 +101,7 @@ def test_history_after_restart(qtbot, window, backend):
     assert other.search.text() == ""
 
 
-def test_search_history(qtbot, window, backend):
+def test_search_history(qtbot, window, backend, confirm):
     """Each search is done once, and can be repeated from the list."""
     for term in ("One", "Two", "One"):
         count = len(backend.requests)
@@ -109,10 +115,33 @@ def test_search_history(qtbot, window, backend):
     box.activated.emit(1)
     assert backend.requests[-1][1]["term"] == "Two"
     assert box.itemText(0) == "Two"
+    confirm["answer"] = QMessageBox.StandardButton.No
     window.clear_searches_button.click()
+    assert box.count() == 2
+    confirm["answer"] = QMessageBox.StandardButton.Yes
+    window.menus.clear_searches.trigger()
     assert box.count() == 0
     assert window.search.text() == "Two"
     assert not window.clear_searches_button.isEnabled()
+
+
+def test_leaving_the_search(qtbot, window, backend):
+    """It is not repeated, so the first click on a result is not lost."""
+    window.show()
+    window.activateWindow()
+    window.search_box.setFocus()
+    qtbot.waitUntil(window.search_box.hasFocus)
+    qtbot.keyClicks(window.search_box, "One")
+    qtbot.keyClick(window.search_box, Qt.Key.Key_Return)
+    backend.reply([make_item(n, type="songs") for n in range(3)])
+    count = len(backend.requests)
+    row = window.model.index(1)
+    qtbot.mouseClick(
+        window.list.viewport(), Qt.MouseButton.LeftButton,
+        pos=window.list.visualRect(row).center())
+    assert window.list.hasFocus()
+    assert window.list.selected_rows() == [1]
+    assert len(backend.requests) == count
 
 
 def test_menus(window, backend):
@@ -137,7 +166,7 @@ def test_settings_dialog(qtbot, window):
     for accept, expected in ((False, 25), (True, 5)):
         dialog = SettingsDialog(
             window.played, window.searches, window.lyrics, window.tray,
-            window.session, window)
+            window.session, window.settings, window)
         qtbot.addWidget(dialog)
         dialog.limits[window.searches].setValue(5)
         assert not dialog.close_to_tray.isChecked()
@@ -147,6 +176,8 @@ def test_settings_dialog(qtbot, window):
         assert not dialog.resume.isEnabled()
         assert dialog.language.currentText() == "Language of Koei (English)"
         dialog.language.setCurrentIndex(dialog.language.findData("fr"))
+        assert dialog.cache_size.text() == "500 MB"
+        dialog.cache_size.setValue(800)
         if accept:
             dialog.accept()
         else:
@@ -155,5 +186,6 @@ def test_settings_dialog(qtbot, window):
         assert window.tray.close_to_tray == accept
         assert window.lyrics.target_language == ("fr" if accept else "en")
         assert window.session.keep_queue != accept
+        assert read_cache_size(window.settings) == (800 if accept else 500)
         assert window.session.resume
     assert window.played.limit == 25

@@ -2,13 +2,18 @@
 
 import time
 
-from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt, Signal
+from PySide6.QtCore import (
+    QEasingCurve,
+    QEvent,
+    QPropertyAnimation,
+    Qt,
+    Signal,
+)
 from PySide6.QtGui import (
     QIcon,
     QKeySequence,
     QPainter,
     QPalette,
-    QShortcut,
     QTextBlockFormat,
     QTextCharFormat,
     QTextCursor,
@@ -223,6 +228,7 @@ class LyricsEditor(QWidget):
         super().__init__(parent)
         self.lyrics = lyrics
         self.song = None
+        self.original = ""
         self.title = ElidedLabel()
         save_button = QPushButton(
             QIcon.fromTheme("document-save"), i18nc("@action:button", "Save"))
@@ -230,7 +236,7 @@ class LyricsEditor(QWidget):
         cancel_button = QPushButton(
             QIcon.fromTheme("dialog-cancel"), i18nc("@action:button", "Cancel")
         )
-        cancel_button.clicked.connect(self.closed)
+        cancel_button.clicked.connect(self.cancel)
         self.error = error_label()
         self.edit = QPlainTextEdit()
         self.edit.setTabChangesFocus(True)
@@ -251,8 +257,21 @@ class LyricsEditor(QWidget):
         layout.addLayout(buttons)
         layout.addWidget(self.error)
         layout.addWidget(self.edit, 1)
-        QShortcut(QKeySequence.StandardKey.Save, self, self.save,
-                  context=Qt.ShortcutContext.WidgetWithChildrenShortcut)
+
+    def event(self, event):
+        """Keep the key that saves, which the window uses for the queue."""
+        if (event.type() == QEvent.Type.ShortcutOverride
+                and event.matches(QKeySequence.StandardKey.Save)):
+            event.accept()
+            return True
+        return super().event(event)
+
+    def keyPressEvent(self, event):
+        """Save the lyrics with the usual key."""
+        if event.matches(QKeySequence.StandardKey.Save):
+            self.save()
+        else:
+            super().keyPressEvent(event)
 
     def open(self):
         """Edit the lyrics of the current song."""
@@ -260,7 +279,20 @@ class LyricsEditor(QWidget):
         self.title.set_full_text(self.song["title"])
         show_error(self.error, "")
         self.edit.setPlainText(self.lyrics.text)
+        self.original = self.edit.toPlainText()
         self.edit.setFocus()
+
+    def cancel(self):
+        """Close the editor, unless the user wants to keep the changes."""
+        if self.edit.toPlainText() != self.original:
+            answer = QMessageBox.question(
+                self, i18nc("@title:window", "Discard Changes"),
+                i18nc("@info", "The lyrics of “%1” have changes that are not "
+                      "saved. Do you want to discard them?",
+                      self.song["title"]))
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+        self.closed.emit()
 
     def save(self):
         """Save the text; without any, forget what was saved."""

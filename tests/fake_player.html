@@ -4,37 +4,80 @@
   // Stands in for the web player: the small part of MusicKit that Koei uses.
   const music = {
     isAuthorized: true, playbackState: 0, currentPlaybackTime: 0,
-    currentPlaybackDuration: 0, volume: 1, shuffleMode: 0, repeatMode: 0,
+    currentPlaybackDuration: 0, volume: 1, repeatMode: 0,
     nowPlayingItem: null,
     queue: {
-      position: -1, items: [],
+      // Like the real one, the list is always another, with the same songs,
+      // and the position does not follow the song when others are added.
+      position: -1, songs: [],
+      get items() { return [...this.songs]; },
       get nextPlayableItemIndex() {
-        return this.position + 1 < this.items.length ? this.position + 1 : -1;
+        return this.position + 1 < this.songs.length ? this.position + 1 : -1;
       },
-      get length() { return this.items.length; },
+      get length() { return this.songs.length; },
       splice(start, count, added = []) {
-        this.items.splice(start, count, ...added);
+        this.songs.splice(start, count, ...added);
       }
+    },
+    isShuffled: 0,
+    get shuffleMode() { return this.isShuffled; },
+    set shuffleMode(mode) {
+      if (mode === this.isShuffled) { return; }
+      // The current song goes first, and the others backwards.
+      const {items, position} = this.queue;
+      const [current] = position < 0 ? [] : items.splice(position, 1);
+      this.queue.songs = mode ?
+        [current, ...items.reverse()].filter(Boolean) : this.ordered;
+      if (mode) { this.ordered = this.queue.items; }
+      this.queue.position = this.queue.songs.indexOf(current);
+      this.isShuffled = mode;
     },
     _mediaItemPlayback: {playOptions: new Map()},
     async seekToTime(time) { this.currentPlaybackTime = time; },
     storefrontId: 'es', isPlaying: false,
-    addEventListener() {},
+    listeners: [],
+    addEventListener(...listener) { this.listeners.push(listener); },
+    tell(event) {
+      this.listeners.forEach(([name, listen]) => name === event && listen());
+    },
+    // The tests change it to make requests about some songs fail. It returns
+    // 'network', or the status with which Apple refuses to answer.
+    refuse: () => '',
+    requests: [],
     async play() { this.playbackState = 2; this.isPlaying = true; },
-    async pause() { this.playbackState = 3; this.isPlaying = false; },
+    async pause() {
+      // Like the real one, it does nothing if the song waits for the network.
+      if (this.playbackState === 8) { return; }
+      this.playbackState = 3; this.isPlaying = false;
+    },
     async stop() {
       this.playbackState = 0; this.isPlaying = false;
       this.nowPlayingItem = null;
     },
-    async insert(index, songs) {
+    async insert(findIndex, songs) {
       await new Promise(resolve => setTimeout(resolve, 100));
-      const unknown = songs.filter(id => id.startsWith('i.'));
-      if (unknown.length) { throw new Error('NOT_FOUND: ' + unknown); }
-      this.queue.items.splice(index, 0, ...songs.map(id => ({
+      this.requests.push(songs);
+      const refusal = this.refuse(songs);
+      if (refusal === 'network') { throw new Error('No network'); }
+      // The real one also says that it does not find them if it is refused.
+      const unknown = refusal ? songs : songs.filter(
+        id => id.startsWith('i.') || this.hidden === id);
+      if (unknown.length) {
+        throw new Error('[mk-007] NOT_FOUND; One or more items could not ' +
+          'be resolved: ' + unknown.join(', '));
+      }
+      // Like the real one, it only adds once a song that is repeated.
+      const added = songs.filter((id, i) => songs.lastIndexOf(id) === i);
+      this.queue.splice(findIndex(), 0, added.map(id => ({
         id, type: 'song', attributes: {name: 'Song ' + id}})));
     },
-    playLater({songs}) { return this.insert(this.queue.length, songs); },
-    playNext({songs}) { return this.insert(this.queue.position + 1, songs); },
+    playLater({songs}) {
+      return this.insert(() => this.queue.length, songs);
+    },
+    playNext({songs}) {
+      return this.insert(() => this.queue.position + 1, songs);
+    },
+    playAt(index, {songs}) { return this.insert(() => index, songs); },
     async changeToMediaAtIndex(index) {
       // Like the real one, it takes a while and then may start by itself.
       await new Promise(resolve => setTimeout(resolve, 300));
@@ -52,11 +95,81 @@
       if (this.nowPlayingItem.id === 'auto') { await this.play(); }
     },
     api: {
-      async music(path, params) {
+      // What Apple answers when it does not want to, also with its status.
+      problem: (status, code, title) => ({data: {errors: [
+        {title, detail: 'More about it', status, code}]}}),
+      // The changes in the account, and what Apple answers to them.
+      writes: [],
+      written: {ok: true, status: 202, text: ''},
+      client: {
+        createRequest: (path, options) => ({
+          async send() {
+            music.api.writes.push([path, options]);
+            const {ok, status, text} = music.api.written;
+            return {ok, status, text: async () => text};
+          }
+        })
+      },
+      async music(path, params = {}) {
+        if (params.ids) {
+          const ids = params.ids.split(',');
+          const refusal = music.refuse(ids);
+          if (refusal === 'network') { throw new Error('No network'); }
+          if (refusal === '429') {
+            return this.problem('429', '42900', 'Too Many Requests');
+          }
+          if (path.startsWith('/v1/me/') && !music.isAuthorized) {
+            return this.problem('403', '40300', 'Forbidden');
+          }
+          return {data: {data: ids.filter(id => !id.startsWith('i.')).map(
+            id => ({id, type: 'songs', attributes: {name: 'Song ' + id}}))}};
+        }
         if (path === '/v1/catalog/es/songs/1/lyrics') {
           return {data: {data: [{attributes: {ttml: '<tt/>'}}]}};
         }
-        if (path === '/fail' || path.endsWith('/lyrics')) { throw new Error('Not found'); }
+        if (path.endsWith('/lyrics') || path === '/empty') {
+          return this.problem('404', '40403', 'No related resources');
+        }
+        if (path === '/fail') { throw new Error('Not found'); }
+        if (path === '/refused') {
+          return this.problem('500', '50001', 'Upstream Service Error');
+        }
+        if (path.endsWith('/suggestions')) {
+          return {data: {results: {suggestions: [
+            {kind: 'terms', searchTerm: params.term + ' one'},
+            {kind: 'topResults', content: {}},
+            {kind: 'terms', searchTerm: params.term + ' two'}]}}};
+        }
+        if (path.endsWith('/charts')) {
+          return {data: {results: {songs: [{
+            chart: 'most-played', next: '/charts?offset=100',
+            data: [{id: '1', type: 'songs', attributes: {name: 'Hit',
+              contentRating: 'explicit'}}]}]}}};
+        }
+        if (params.types && params.types.includes(',')) {
+          const group = (type) => ({next: '/more', data: [
+            {id: type, type, attributes: {name: params.term}}]});
+          return {data: {
+            results: {albums: group('albums'), songs: group('songs')},
+            meta: {results: {order: ['songs', 'artists', 'albums']}}}};
+        }
+        if (params.meta === 'sorts') {
+          return {data: {
+            data: [{id: 'l.1', type: 'library-albums', attributes: {
+              name: 'Mine', dateAdded: '2024-05-06T07:08:09Z', canEdit: true,
+              inLibrary: true, personalRating: 1}}],
+            meta: {total: 1, currentSort: params.sort || 'name', sorts: [
+              {name: 'name', displayName: 'Title'},
+              {name: '-dateAdded', displayName: 'Recently Added'}]}}};
+        }
+        if (path === '/v1/me/library/artists') {
+          return {data: {data: [
+            {id: 'r.1', type: 'library-artists', attributes: {name: 'One'},
+              relationships: {catalog: {data: [{id: '1', type: 'artists',
+                attributes: {name: 'One', artwork: {url: 'picture'}}}]}}},
+            {id: 'r.2', type: 'library-artists', attributes: {name: 'Two'},
+              relationships: {catalog: {data: []}}}]}};
+        }
         return {data: {results: {songs: {
           data: [{id: path, type: 'songs', attributes: {name: params.term}}],
           next: '/next?offset=25'}}}};

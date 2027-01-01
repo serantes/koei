@@ -11,23 +11,26 @@ from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
     QLabel,
-    QListWidget,
-    QListWidgetItem,
     QMainWindow,
     QMenu,
+    QMessageBox,
     QPushButton,
     QSplitter,
     QStyle,
+    QTabBar,
     QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
+from .account import Account
+from .additions import AT_END, REPLACE, QueueAdder
 from .album_years import AlbumYears
 from .artwork import ArtworkLoader
 from .constants import (
     APP_TITLE,
-    ARTIST_TYPES,
+    DEFAULT_VOLUME,
+    HEADER_TYPE,
     ORGANIZATION,
     PLAYING_SONG_TYPE,
     SETTINGS_NAME,
@@ -35,53 +38,68 @@ from .constants import (
     STATE_PLAYING,
 )
 from .discs import learn_discs
-from .fetch import (
-    PAGE_LIMIT,
-    collect_songs,
-    content_order,
-    content_path,
-)
+from .fetch import PAGE_LIMIT
 from .filter_bar import FilterBar, matches_item
 from .history import History
 from .i18n import i18nc, i18ncp
+from .item_menu import ItemMenu
 from .menus import Menus
 from .model import ItemModel
+from .places import Page, Place, chart_pages, find_related, item_pages
 from .player_bar import PlayerBar
-from .queue_editor import (
-    AT_END,
-    FOLLOWING,
-    REPLACE,
-    QueueEditor,
-    enqueue_options,
-)
+from .playlist_dialog import PlaylistDialog
+from .queue_editor import QueueEditor
 from .saved_queues_page import SavedQueuesPage
+from .search import (
+    ALBUM_ARTIST,
+    CATALOG_SEARCH,
+    EVERYTHING,
+    FILTERED_TYPES,
+    LIBRARY_SEARCH,
+    SEARCH_LIMIT,
+    TYPES,
+    SearchFilter,
+    find_artist_albums,
+    in_groups,
+    type_label,
+)
 from .session import Session
+from .sleep_timer import SleepTimer
 from .song_lyrics import SongLyrics
 from .song_panel import SongPanel
+from .sorting import SortBox
+from .suggestions import Suggestions
 from .tray import TrayIcon
-from .utils import format_time, matches_artist, matches_song, matches_title
-from .widgets import ItemDelegate, ItemList, SearchBox
+from .utils import format_time
+from .widgets import (
+    ElidedLabel,
+    ItemDelegate,
+    ItemList,
+    SearchBox,
+    Sidebar,
+)
 
-DEFAULT_VOLUME = 80
-SEARCH_LIMIT = 25
+# Time that the messages of the status bar are shown.
+STATUS_MS = 5000
 RECENT_LIMIT = 25
 # Results of a search after which a filter does not ask for more by itself.
 MAX_FILTERED_RESULTS = 500
+# Pages of a search of the catalog after which all the results are shown, if
+# none is what the user asks for. The best ones are always in the first pages.
+CATALOG_PATIENCE = 2
 
 QUEUE_SECTION = "queue"
 SAVED_SECTION = "saved"
 SEARCH_SECTION = "search"
 RECENT_SECTION = "recent"
 HISTORY_SECTION = "history"
-ALBUM_ARTIST = "albumartist"
+CHARTS_SECTION = "charts"
+# What is opened from the others, such as the songs of an album.
+OPENED_SECTION = "opened"
 
-# Whether a result is what the search asks for. The API looks for the words in
-# all the fields, so the other results are discarded.
-SEARCH_FILTERS = {
-    "songs": matches_song,
-    "albums": matches_title,
-    ALBUM_ARTIST: matches_artist,
-}
+# Keys with which the mouse selects several items.
+SELECTION_KEYS = (
+    Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier)
 
 
 def library_sections():
@@ -91,7 +109,8 @@ def library_sections():
         "artists": (
             i18nc("@title section", "Artists"),
             "/v1/me/library/artists",
-            page,
+            # Only the artists of the catalog have pictures.
+            {**page, "include": "catalog"},
         ),
         "albums": (
             i18nc("@title section", "Albums"),
@@ -128,7 +147,12 @@ class MainWindow(QMainWindow):
             lambda song: song["catalogId"] or song["id"], self)
         self.searches = History(self.settings, "searches", str.casefold, self)
         self.last_played = ""
-        self.artwork = ArtworkLoader(self)
+        self.adder = QueueAdder(backend, self)
+        self.adder.message.connect(self.show_status)
+        self.account = Account(backend, self)
+        self.account.message.connect(self.show_status)
+        self.item_menu = ItemMenu(self, self.account)
+        self.artwork = ArtworkLoader(backend, self)
         self.sections = library_sections()
         labels = {name: label for name, (label, _path, _params)
                   in self.sections.items()}
@@ -138,13 +162,21 @@ class MainWindow(QMainWindow):
             **labels,
             HISTORY_SECTION: i18nc("@title section", "History"),
             RECENT_SECTION: recent,
+            CHARTS_SECTION: i18nc("@title section", "Charts"),
             QUEUE_SECTION: i18nc("@title section", "Queue"),
             SAVED_SECTION: i18nc("@title section", "Saved queues"),
         }
         self.queue = {"position": -1, "items": []}
         self.section = RECENT_SECTION
+        # Lists that are open, one for each tab, the one that is shown, and how
+        # many have been opened.
+        self.pages = []
+        self.shown_tab = 0
+        self.openings = 0
         self.back_stack = []
-        self.location = None
+        # Search that is open, if it needs the player or the account of the
+        # user.
+        self.waiting_search = None
         self.is_ready = False
         self.authorized = None
         self.signing_in = False
@@ -174,19 +206,19 @@ class MainWindow(QMainWindow):
         )
         self.search_type = QComboBox()
         self.search_type.addItem(
-            i18nc("@item:inlistbox", "Artists"), "artists"
-        )
-        self.search_type.addItem(
-            i18nc("@item:inlistbox", "Album artist"), ALBUM_ARTIST
-        )
-        self.search_type.addItem(i18nc("@item:inlistbox", "Albums"), "albums")
-        self.search_type.addItem(i18nc("@item:inlistbox", "Songs"), "songs")
-        self.search_type.addItem(
-            i18nc("@item:inlistbox", "Playlists"), "playlists"
-        )
-        self._choose_search_type("songs")
+            i18nc("@item:inlistbox what to search for", "Everything"),
+            EVERYTHING)
+        for kind in TYPES:
+            self.search_type.addItem(type_label(kind), kind)
+        self.search_type.insertItem(
+            self.search_type.findData("albums"),
+            i18nc("@item:inlistbox", "Album artist"), ALBUM_ARTIST)
         for combo in (self.search_scope, self.search_type):
             combo.activated.connect(self._search)
+        self.suggestions = Suggestions(
+            backend, self.search_box,
+            lambda: self.search_scope.currentData() == "catalog", self)
+        self.suggestions.chosen.connect(self._search)
         web_button = QPushButton(i18nc("@action:button", "Apple website"))
         web_button.setToolTip(
             i18nc(
@@ -195,33 +227,49 @@ class MainWindow(QMainWindow):
         )
         web_button.clicked.connect(self.show_web)
 
-        self.sidebar = QListWidget()
-        for name, label in self.section_labels.items():
-            self._add_section(name, label)
-        self._select_section(self.section)
-        self.sidebar.itemClicked.connect(
-            lambda item: self._open_section(
-                item.data(Qt.ItemDataRole.UserRole)))
+        self.sidebar = Sidebar(self.section_labels)
+        self.sidebar.select(self.section)
+        self.sidebar.opened.connect(self._open_section)
 
-        self.heading = QLabel()
+        self.heading = ElidedLabel()
         font = self.heading.font()
         font.setPointSize(font.pointSize() + 4)
         font.setBold(True)
         self.heading.setFont(font)
-        self.heading.setTextFormat(Qt.TextFormat.PlainText)
         self.clear_played_button = self._clear_button(
             i18nc("@info:tooltip", "Clear the history of played songs"),
             self.played,
         )
         self.clear_played_button.hide()
+        self.reload_button = QToolButton()
+        self.reload_button.setIcon(QIcon.fromTheme(
+            "view-refresh", self.style().standardIcon(
+                QStyle.StandardPixmap.SP_BrowserReload)))
+        self.reload_button.setToolTip(
+            i18nc("@info:tooltip", "Load this list again"))
+        self.reload_button.hide()
+        self.sort_box = SortBox(self.settings)
+        self.sort_box.chosen.connect(
+            lambda: self._open_section(self.section))
         self.queue_summary = QLabel()
         self.queue_summary.setTextFormat(Qt.TextFormat.PlainText)
         self.queue_summary.hide()
         self.message = QLabel(i18nc("@info", "Connecting to Apple Music…"))
         self.message.setTextFormat(Qt.TextFormat.PlainText)
         self.message.setWordWrap(True)
+        self.retry_button = QPushButton(i18nc("@action:button", "Retry"))
+        self.retry_button.hide()
+        self.tabs = QTabBar()
+        self.tabs.setExpanding(False)
+        self.tabs.setDrawBase(False)
+        self.tabs.hide()
+        self.tabs.currentChanged.connect(self._open_tab)
         self.model = ItemModel(backend, self)
+        self.reload_button.clicked.connect(self.model.reload)
+        self.retry_button.clicked.connect(self.model.retry)
         self.model.status_changed.connect(self._on_model_status)
+        self.model.can_retry.connect(self._on_can_retry)
+        self.model.sorts_changed.connect(self.sort_box.set_orders)
         self.delegate = ItemDelegate(self.artwork, self)
         self.album_years = AlbumYears(backend, self)
         self.album_years.changed.connect(
@@ -230,8 +278,10 @@ class MainWindow(QMainWindow):
         self.list.setModel(self.model)
         self.list.setItemDelegate(self.delegate)
         self.list.activated.connect(self._activate)
+        self.list.clicked.connect(self._on_clicked)
         self.list.customContextMenuRequested.connect(self._show_item_menu)
-        self.queue_editor = QueueEditor(backend, self.list, self)
+        self.queue_editor = QueueEditor(backend, self.list, self.adder, self)
+        self.queue_editor.message.connect(self.show_status)
         self.filter_bar = FilterBar(self.settings)
         self.filter_bar.changed.connect(self._apply_filter)
         self.is_filter_valid = True
@@ -240,10 +290,10 @@ class MainWindow(QMainWindow):
         self.saved_queues.hide()
         self.saved_queues.opened.connect(self._show_saved_songs)
         self.saved_queues.replace_requested.connect(
-            lambda songs: self._send_songs("replace", songs))
-        self.saved_queues.add_requested.connect(self._add_saved_songs)
-        self.saved_queues.message.connect(
-            lambda text: self.statusBar().showMessage(text, 5000))
+            partial(self.adder.add, place=REPLACE))
+        self.saved_queues.add_requested.connect(
+            partial(self.adder.add, place=AT_END))
+        self.saved_queues.message.connect(self.show_status)
         self.saved_queues.model.changed.connect(self._show_saved_message)
         self.saved_queues.hidden_selected.connect(self.filter_bar.field.clear)
         self.save_queue_button = QToolButton()
@@ -254,6 +304,9 @@ class MainWindow(QMainWindow):
         self.artwork.loaded.connect(
             lambda _url: self.list.viewport().update())
 
+        self.trouble = QLabel()
+        self.trouble.setTextFormat(Qt.TextFormat.PlainText)
+        self.trouble.hide()
         self.notice = QWidget()
         notice_layout = QHBoxLayout(self.notice)
         notice_layout.addWidget(
@@ -281,17 +334,24 @@ class MainWindow(QMainWindow):
         content_layout = QVBoxLayout(content)
         heading_layout = QHBoxLayout()
         heading_layout.addWidget(self.heading, 1)
+        heading_layout.addWidget(self.sort_box)
+        heading_layout.addWidget(self.reload_button)
         heading_layout.addWidget(self.clear_played_button)
         heading_layout.addWidget(self.queue_summary)
         heading_layout.addWidget(self.save_queue_button)
+        message_layout = QHBoxLayout()
+        message_layout.addWidget(self.message, 1)
+        message_layout.addWidget(self.retry_button)
         content_layout.addLayout(heading_layout)
-        content_layout.addWidget(self.message)
+        content_layout.addWidget(self.tabs)
+        content_layout.addLayout(message_layout)
         content_layout.addWidget(self.list, 1)
         content_layout.addWidget(self.saved_queues, 1)
         content_layout.addWidget(self.filter_bar)
         volume = self.settings.value("volume", DEFAULT_VOLUME, int)
         self.lyrics = SongLyrics(backend, self.settings, self)
-        self.panel = SongPanel(backend, self.artwork, volume, self.lyrics)
+        self.panel = SongPanel(
+            backend, self.artwork, self.account, volume, self.lyrics)
         self.splitter = splitter = QSplitter()
         splitter.addWidget(self.sidebar)
         splitter.addWidget(content)
@@ -299,19 +359,25 @@ class MainWindow(QMainWindow):
         splitter.setStretchFactor(1, 1)
         splitter.setSizes([180, 660, 360])
         splitter.setCollapsible(2, False)
-        self.player = PlayerBar(backend, self.artwork, volume)
+        self.player = PlayerBar(
+            backend, self.artwork, self.account, volume)
         for controls in (self.player, self.panel.controls):
             controls.panel_toggled.connect(self.show_panel)
+            controls.menu_requested.connect(self._show_song_menu)
         self.panel.tabs.currentChanged.connect(self._show_bar)
 
         central = QWidget()
         layout = QVBoxLayout(central)
         layout.addLayout(top)
+        layout.addWidget(self.trouble)
         layout.addWidget(self.notice)
         layout.addWidget(splitter, 1)
         layout.addWidget(self.player)
         self.setCentralWidget(central)
 
+        self.sleep_timer = SleepTimer(backend, self)
+        self.sleep_timer.finished.connect(lambda: self.show_status(i18nc(
+            "@info:status", "The sleep timer has paused the music."), 0))
         self.menus = Menus(self)
         self.tray = TrayIcon(self)
         self.search_box.set_terms(self.searches.items)
@@ -321,8 +387,11 @@ class MainWindow(QMainWindow):
 
         backend.ready.connect(self._on_ready)
         self.session = Session(backend, self.settings, self)
+        backend.page_lost.connect(self._on_page_lost)
+        backend.trouble.connect(self._show_trouble)
         backend.state_changed.connect(self._on_state)
         backend.queue_changed.connect(self._on_queue)
+        backend.restored.connect(self._on_restored)
         backend.support_checked.connect(self._on_support)
         backend.failed.connect(self._on_failed)
 
@@ -394,8 +463,18 @@ class MainWindow(QMainWindow):
         self.raise_()
         self.activateWindow()
 
+    def show_status(self, text, duration=STATUS_MS):
+        """Show a text in the status bar for a while, or always with 0."""
+        self.statusBar().showMessage(text, duration)
+
+    def controls(self):
+        """Return the playback controls that are seen."""
+        return (self.panel.controls if self.player.isHidden()
+                else self.player)
+
     def _save(self):
-        self.settings.setValue("volume", self.player.volume.value())
+        # Without sound, the next time would look like an error.
+        self.settings.setValue("volume", self.player.audible_volume)
         self.settings.setValue("geometry", self.saveGeometry())
         self.settings.setValue("splitter", self.splitter.saveState())
         self.session.save()
@@ -428,18 +507,57 @@ class MainWindow(QMainWindow):
 
     def go_to_section(self, name):
         """Open a section and select it in the sidebar."""
-        self._select_section(name)
+        self.sidebar.select(name)
         self._open_section(name)
 
     def go_back(self):
-        """Return to the list from which the current one was opened."""
-        if self.back_stack:
-            self.back_stack.pop()()
+        """Return to the list from which the current one was opened.
+
+        It is not asked for again, and it is as the user left it.
+        """
+        if not self.back_stack:
+            return
+        place = self.back_stack.pop()
         self._update_back()
+        if place.reopen:
+            place.reopen()
+            return
+        self._set_section(place.section)
+        if place.pages:
+            self._show_pages(place.title, place.pages, place.tab)
+        elif place.section == SAVED_SECTION:
+            self._show_saved_queues()
+            self.saved_queues.tree.setFocus()
+        else:
+            # What they have may be something else now.
+            if place.section == QUEUE_SECTION:
+                self._show_queue()
+                self.queue_editor.restore_selection(place.selected)
+            else:
+                self._show_history()
+                self.list.select_rows([
+                    row for row, item in enumerate(self.model.items)
+                    if item["id"] in place.selected])
+        self.filter_bar.field.setText(place.filter_text)
+        if place.pages:
+            page = place.pages[place.tab]
+            self.list.return_to(page.row, page.position)
+        else:
+            self.list.move_to(place.position)
 
     def _update_back(self):
         self.back_button.setEnabled(bool(self.back_stack))
         self.menus.back.setEnabled(bool(self.back_stack))
+
+    def clear_history(self, history):
+        """Clear the played songs or the searches, if the user agrees."""
+        answer = QMessageBox.question(
+            self, i18nc("@title:window", "Clear History"),
+            i18nc("@info", "Do you want to clear the history of played songs?")
+            if history is self.played
+            else i18nc("@info", "Do you want to clear the search history?"))
+        if answer == QMessageBox.StandardButton.Yes:
+            history.clear()
 
     def _clear_button(self, tooltip, history):
         button = QToolButton()
@@ -450,21 +568,13 @@ class MainWindow(QMainWindow):
         button.setIcon(icon)
         button.setToolTip(tooltip)
         button.setEnabled(bool(history.items))
-        button.clicked.connect(history.clear)
+        button.clicked.connect(lambda: self.clear_history(history))
         history.changed.connect(
             lambda: button.setEnabled(bool(history.items)))
         return button
 
-    def _select_section(self, name):
-        self.sidebar.setCurrentRow(list(self.section_labels).index(name))
-
     def _choose_search_type(self, kind):
         self.search_type.setCurrentIndex(self.search_type.findData(kind))
-
-    def _add_section(self, name, label):
-        item = QListWidgetItem(label)
-        item.setData(Qt.ItemDataRole.UserRole, name)
-        self.sidebar.addItem(item)
 
     def _show_message(self, text):
         self.status_text = text
@@ -472,9 +582,21 @@ class MainWindow(QMainWindow):
 
     def _update_message(self):
         """Show what is known about the list, or else about its filter."""
-        text = self.status_text or self._filter_text()
+        text = self.status_text or self._filter_text() or self._notice_text()
         self.message.setText(text)
         self.message.setVisible(bool(text))
+
+    def _notice_text(self):
+        """Return what the user has to know about what the list shows."""
+        count = self.session.missing_count
+        if self.section == QUEUE_SECTION and count:
+            return i18ncp(
+                "@info",
+                "%1 song of the queue could not be loaded. Koei will try it "
+                "again the next time that it starts.",
+                "%1 songs of the queue could not be loaded. Koei will try "
+                "them again the next time that it starts.", count)
+        return self.model.notice
 
     def _filter_text(self):
         """Return why the filter shows nothing, or "" if it does."""
@@ -505,34 +627,144 @@ class MainWindow(QMainWindow):
         self._update_message()
 
     def _on_model_status(self, text):
+        can_reload = self.model.source is not None
+        self.reload_button.setVisible(can_reload)
+        self.menus.reload.setEnabled(can_reload)
+        self.retry_button.setVisible(self.model.has_failed)
         self._load_filtered()
         self._show_message(text)
+
+    def _on_can_retry(self):
+        # Otherwise, it is asked for when the user gets there.
+        if self.list.is_at_end():
+            self.model.fetchMore()
 
     def _load_filtered(self):
         """Ask for more items if those that pass the filter are few.
 
         The list only does it when its last row is seen, and it may be hidden.
         """
+        is_search = bool(self.pages) and self.pages[self.shown_tab].path in (
+            CATALOG_SEARCH, LIBRARY_SEARCH)
         if (self.list.accept and self.model.canFetchMore()
-                and not (self.section == SEARCH_SECTION
+                and not (is_search
                          and len(self.model.items) >= MAX_FILTERED_RESULTS)
                 and self.list.is_at_end()):
             self.model.fetchMore()
 
-    def _push_back(self, function):
-        """Make Back call a function and filter again as now.
+    def _leave(self, row=-1):
+        """Make Back return to the list that is open.
 
-        The filter is removed, because what is opened is another list.
+        Args:
+            row: Number of the item from which another list is opened.
         """
-        text = self.filter_bar.field.text()
-
-        def go_back():
-            function()
-            self.filter_bar.field.setText(text)
-
-        self.back_stack.append(go_back)
-        self.filter_bar.field.clear()
+        place = Place(
+            self.section, self.heading.full_text, self.pages, self.shown_tab,
+            self.filter_bar.field.text())
+        if self.pages:
+            self._keep_page(self.pages[self.shown_tab], row)
+        elif self.section in (QUEUE_SECTION, HISTORY_SECTION):
+            place.selected = self.queue_editor.selected_ids()
+            place.position = self.list.verticalScrollBar().value()
+        elif self.section != SAVED_SECTION:
+            place.reopen = self.waiting_search or partial(
+                self.go_to_section, self.section)
+        self.back_stack.append(place)
         self._update_back()
+        self._set_section(OPENED_SECTION)
+
+    def _keep_page(self, page, row=-1):
+        """Remember how a list is before showing another one."""
+        rows = self.list.selected_rows()
+        page.row = row if row >= 0 or not rows else rows[0]
+        page.position = self.list.verticalScrollBar().value()
+        page.contents = self.model.contents()
+
+    def _show_pages(self, title, pages, tab=0):
+        """Show a list, or several ones with a tab for each."""
+        self.heading.set_full_text(title)
+        self.pages = pages
+        self.tabs.blockSignals(True)
+        while self.tabs.count():
+            self.tabs.removeTab(0)
+        for page in pages:
+            self.tabs.addTab(page.label)
+        self.tabs.setCurrentIndex(tab)
+        self.tabs.blockSignals(False)
+        self.tabs.setVisible(len(pages) > 1)
+        self.shown_tab = tab
+        self._show_page(pages[tab])
+
+    def _show_page(self, page):
+        if page.contents:
+            self.model.restore(page.contents)
+        elif page.path:
+            self.model.load(page.path, page.params, **page.options)
+        else:
+            self.model.set_items(page.items)
+
+    def _open_tab(self, tab):
+        """Show the list of another tab, as it was left."""
+        self._keep_page(self.pages[self.shown_tab])
+        self.shown_tab = tab
+        self.openings += 1
+        self.filter_bar.field.clear()
+        page = self.pages[tab]
+        was_open = page.contents is not None
+        self._show_page(page)
+        if was_open:
+            self.list.return_to(page.row, page.position)
+
+    def open_item(self, item, row=-1):
+        """Show the contents of an album, a playlist or an artist.
+
+        Args:
+            item: What to open.
+            row: Its number in the list, if it is there.
+        """
+        self._leave(row)
+        self._show_pages(item["title"], item_pages(item))
+        self.list.setFocus()
+
+    def go_to(self, item, relation):
+        """Open the album or the artists of a song, or those of an album.
+
+        Args:
+            item: Song or album.
+            relation: "albums" or "artists".
+        """
+        loading = i18nc("@info:status", "Loading…")
+        self.show_status(loading, 0)
+        openings = self.openings
+
+        def on_found(items, error):
+            if self.statusBar().currentMessage() == loading:
+                self.statusBar().clearMessage()
+            if openings != self.openings:
+                return  # The user has gone somewhere else.
+            if error:
+                self.show_status(
+                    i18nc("@info:status", "Could not load: %1", error))
+            elif not items:
+                self.show_status(
+                    i18nc("@info:status", "Apple Music does not have it."))
+            elif len(items) == 1 or relation == "albums":
+                self.open_item(items[0])
+            else:
+                self._leave()
+                self._show_pages(
+                    i18nc("@title", "Artists of “%1”", item["title"]),
+                    [Page(items=items)])
+
+        find_related(self.backend, item, relation, on_found)
+
+    def add_to_playlist(self, items):
+        """Add the songs of some items to the playlist that is chosen."""
+        dialog = PlaylistDialog(self.account, self)
+        dialog.exec()
+        if dialog.playlist:
+            self.account.add_to_playlist(items, dialog.playlist)
+        dialog.deleteLater()
 
     def _sign_in(self):
         self.signing_in = True
@@ -540,8 +772,24 @@ class MainWindow(QMainWindow):
 
     def _on_ready(self, _authorized):
         self.is_ready = True
-        self.authorized = None
+        self.trouble.hide()
         self.backend.command("volume", self.player.volume.value() / 100)
+        self._repeat_search()
+        if self.section == CHARTS_SECTION and not self.pages:
+            self._open_section(CHARTS_SECTION)
+
+    def _on_page_lost(self):
+        self.is_ready = False
+
+    def _show_trouble(self, text):
+        self.trouble.setText(text)
+        self.trouble.show()
+
+    def _on_restored(self, _result):
+        # If nothing has arrived, it does not seem to be loading any longer.
+        if self.section == QUEUE_SECTION and not self.queue["items"]:
+            self._show_queue()
+        self._update_message()
 
     def _on_state(self, state):
         if state["authorized"] != self.authorized:
@@ -552,6 +800,9 @@ class MainWindow(QMainWindow):
                 self.backend.view.hide()
             if self.section in self.sections:
                 self._open_section(self.section)
+            elif self.section == QUEUE_SECTION and not self.queue["items"]:
+                self._show_queue()
+            self._repeat_search()
         item = state["item"]
         current_id = item["id"] if item else ""
         if current_id != self.last_played and (
@@ -607,9 +858,6 @@ class MainWindow(QMainWindow):
     def _on_failed(self, error):
         self.statusBar().showMessage(
             i18nc("@info:status", "Error: %1", error), 8000)
-        if self.section == QUEUE_SECTION and not self.queue["items"]:
-            # Perhaps the queue could not be restored.
-            self._show_queue()
 
     def _mark_current(self):
         """Highlight the song that is being played."""
@@ -643,16 +891,20 @@ class MainWindow(QMainWindow):
             )
 
     def _set_section(self, name):
+        """Prepare the window for a list, without the previous one."""
         self.filter_bar.field.clear()
         self.section = name
+        self.openings += 1
+        self.pages = []
+        self.shown_tab = 0
+        self.waiting_search = None
+        self.tabs.hide()
+        self.sort_box.set_section(name)
         self.clear_played_button.setVisible(name == HISTORY_SECTION)
         in_queue = name == QUEUE_SECTION
         self.save_queue_button.setVisible(in_queue)
         self._show_tree(name == SAVED_SECTION)
         self.delegate.album_years = self.album_years if in_queue else None
-        self.list.setSelectionMode(
-            QAbstractItemView.SelectionMode.ExtendedSelection if in_queue
-            else QAbstractItemView.SelectionMode.SingleSelection)
         self._mark_current()
         self.queue_editor.set_active(in_queue)
         self._show_summary()
@@ -692,30 +944,37 @@ class MainWindow(QMainWindow):
         if name == SAVED_SECTION:
             self._show_saved_queues()
             return
-        label, path, params = self.sections[name]
-        if self.authorized:
-            self._open(label, path, params)
-            return
-        self.location = None
-        self.heading.setText(label)
+        label = self.section_labels[name]
+        if name == CHARTS_SECTION and self.is_ready:
+            self._show_pages(label, chart_pages())
+        elif name in self.sections and self.authorized:
+            _label, path, params = self.sections[name]
+            params, options = self.sort_box.options(name, params)
+            self._show_pages(label, [Page(path, params, options=options)])
+        else:
+            self._show_unavailable(label)
+
+    def _show_unavailable(self, title):
+        """Tell why a list cannot be shown yet."""
+        self.heading.set_full_text(title)
+        self.sort_box.hide()
         self.model.set_items([])
         self._show_message(
             i18nc("@info", "Sign in to see your library.") if self.is_ready
             else i18nc("@info", "Connecting to Apple Music…"))
 
     def _show_queue(self):
-        self.location = None
-        self.heading.setText(self.section_labels[QUEUE_SECTION])
-        self.model.set_items(
-            self.queue["items"],
-            i18nc("@info", "Loading the queue…") if self.session.restoring
-            else i18nc("@info", "The queue is empty."),
-            movable=True,
-        )
+        self.heading.set_full_text(self.section_labels[QUEUE_SECTION])
+        if self.session.needs_account:
+            text = i18nc("@info", "Sign in to get your queue back.")
+        elif self.session.restoring:
+            text = i18nc("@info", "Loading the queue…")
+        else:
+            text = i18nc("@info", "The queue is empty.")
+        self.model.set_items(self.queue["items"], text, movable=True)
 
     def _show_history(self):
-        self.location = None
-        self.heading.setText(self.section_labels[HISTORY_SECTION])
+        self.heading.set_full_text(self.section_labels[HISTORY_SECTION])
         self.model.set_items(
             list(self.played.items),
             i18nc("@info", "You have not played any song yet."),
@@ -727,8 +986,7 @@ class MainWindow(QMainWindow):
         self.list.setVisible(not visible)
 
     def _show_saved_queues(self):
-        self.location = None
-        self.heading.setText(self.section_labels[SAVED_SECTION])
+        self.heading.set_full_text(self.section_labels[SAVED_SECTION])
         self.model.set_items([])
         self._show_tree(True)
         self._show_saved_message()
@@ -741,140 +999,149 @@ class MainWindow(QMainWindow):
                 else i18nc("@info", "You have not saved any queue yet."))
 
     def _show_saved_songs(self, name, songs):
-        self._push_back(self._show_saved_queues)
-        self.heading.setText(name)
-        self._show_tree(False)
-        self.model.set_items(songs)
+        self._leave()
+        self._show_pages(name, [Page(items=songs)])
         self.list.setFocus()
 
-    def _add_saved_songs(self, songs):
-        self._send_songs("enqueue", songs, False)
-        self.statusBar().showMessage(self._added_text(len(songs)), 5000)
-
-    def _send_songs(self, command, songs, *args):
-        self.backend.command(
-            command, [song["id"] for song in songs],
-            [song["catalogId"] or song["id"] for song in songs], *args)
-
-    @staticmethod
-    def _added_text(count):
-        return i18ncp(
-            "@info:status",
-            "%1 song added to the queue",
-            "%1 songs added to the queue",
-            count,
-        )
-
-    def _open(self, title, path, params, accept=None, arrange=None):
-        self.location = (title, path, params, accept, arrange)
-        self.heading.setText(title)
-        self.model.load(path, params, accept, arrange)
-
     def _search(self):
+        self.suggestions.dismiss()
         term = self.search.text().strip()
-        if not term or not self.is_ready:
-            return
-        self.searches.add(term)
-        kind = self.search_type.currentData()
-        matches = SEARCH_FILTERS.get(kind)
-        accept = matches and (lambda item: matches(term, item))
-        if kind == ALBUM_ARTIST:
-            kind = "albums"
-        section = kind
-        if self.search_scope.currentData() == "library":
-            path, kind = "/v1/me/library/search", f"library-{kind}"
-        else:
-            path = "/v1/catalog/{storefront}/search"
+        if term:
+            self.searches.add(term)
+            self._find(term, self.search_type.currentData(),
+                       self.search_scope.currentData() == "library")
+
+    def _find(self, term, kind, in_library):
+        """Show the results of a search, when it can be done."""
         self._set_section(SEARCH_SECTION)
-        self._select_section(section)
+        self.sidebar.select(
+            {EVERYTHING: "", ALBUM_ARTIST: "albums"}.get(kind, kind))
         self.back_stack.clear()
         self._update_back()
-        self._open(i18nc("@title", "Results for “%1”", term), path,
-                   {"term": term, "types": kind, "limit": SEARCH_LIMIT},
-                   accept)
+        title = i18nc("@title", "Results for “%1”", term)
+        if not self.is_ready or (in_library and not self.authorized):
+            self._show_unavailable(title)
+            self.waiting_search = partial(self._find, term, kind, in_library)
+            return
+        self._show_pages(title, [self._search_page(term, kind, in_library)])
+
+    def _search_page(self, term, kind, in_library):
+        """Return the list with the results of a search."""
+        types = {EVERYTHING: TYPES, ALBUM_ARTIST: ("albums",)}.get(
+            kind, (kind,))
+        params = {"term": term, "limit": SEARCH_LIMIT}
+        options = {}
+        if kind == EVERYTHING:
+            # Apple only has more pages if there is a single type.
+            options.update(
+                arrange=partial(in_groups, term), limit=SEARCH_LIMIT)
+        elif kind in FILTERED_TYPES:
+            options["accept"] = SearchFilter(kind, term)
+        if in_library:
+            params["types"] = ",".join(f"library-{name}" for name in types)
+            if "artists" in types:
+                params["include[library-artists]"] = "catalog"
+            return Page(LIBRARY_SEARCH, params, options=options)
+        params["types"] = ",".join(types)
+        options["patience"] = CATALOG_PATIENCE
+        if kind == ALBUM_ARTIST:
+            # The search of albums does not give all those of an artist.
+            options["find_first"] = partial(
+                find_artist_albums, self.backend, term)
+        return Page(CATALOG_SEARCH, params, options=options)
+
+    def _open_group(self, row):
+        """Show all the results of the type that a row names."""
+        header = self.model.items[row]
+        if not header["hasMore"]:
+            return
+        search = self.pages[0]
+        term, kind = search.params["term"], header["id"]
+        page = self._search_page(term, kind, search.path == LIBRARY_SEARCH)
+        if "accept" in page.options:
+            # Those of the group are also among them.
+            page.options["accept"] = SearchFilter(EVERYTHING, term)
+        title = self.heading.full_text
+        self._leave(row)
+        self._show_pages(f"{title} · {header['title']}", [page])
+        self.list.setFocus()
+
+    def _repeat_search(self):
+        """Do the search that is open, if it could not be done before."""
+        if self.waiting_search:
+            self.waiting_search()
+
+    def _chosen_items(self, index):
+        """Return the selected items, or only that of a row without them."""
+        rows = self.list.selected_rows()
+        if index.row() not in rows:
+            rows = [index.row()]
+        return [self.model.items[row] for row in rows]
 
     def _activate(self, index):
+        if QApplication.keyboardModifiers() & SELECTION_KEYS:
+            # It is being selected, and the desktop opens with one click.
+            return
         if self.section == QUEUE_SECTION:
             self.backend.command("jump", index.row())
             return
+        items = self._chosen_items(index)
         item = self.model.items[index.row()]
-        if item["type"] in SONG_TYPES:
-            self.enqueue(item)
+        if item["type"] == HEADER_TYPE:
+            self._open_group(index.row())
+        elif all(item["type"] in SONG_TYPES for item in items):
+            self.adder.add(items)
         elif item["href"]:
-            if self.location:
-                self._push_back(partial(self._open, *self.location))
-            self.filter_bar.field.clear()
-            self._open(item["title"], content_path(item),
-                       {"limit": PAGE_LIMIT}, arrange=content_order(item))
+            self.open_item(item, index.row())
+
+    def _on_clicked(self, index):
+        """Open a group of results, whose row cannot be selected."""
+        # With some desktops, a click already activates the rows.
+        if (self.model.items[index.row()]["type"] == HEADER_TYPE
+                and not self.list.style().styleHint(
+                    QStyle.StyleHint.SH_ItemView_ActivateItemOnSingleClick,
+                    None, self.list)):
+            self._activate(index)
+
+    def _new_menu(self):
+        menu = QMenu(self)
+        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        return menu
 
     def _show_item_menu(self, point):
         index = self.list.indexAt(point)
-        if not index.isValid():
+        if not index.isValid() or (
+                self.model.items[index.row()]["type"] == HEADER_TYPE):
             return
-        menu = QMenu(self)
-        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        if self.section == QUEUE_SECTION:
-            self.queue_editor.fill_menu(menu)
-            menu.addAction(self.saved_queues.save_action)
-        else:
-            self._fill_item_menu(menu, self.model.items[index.row()])
+        menu = self._new_menu()
+        self.fill_item_menu(menu, self._chosen_items(index))
         menu.popup(self.list.viewport().mapToGlobal(point))
 
-    def _fill_item_menu(self, menu, item):
-        for text, icon, place, newest in enqueue_options(
-                item["type"] in ARTIST_TYPES):
-            menu.addAction(
-                QIcon.fromTheme(icon), text,
-                lambda place=place, newest=newest:
-                self.enqueue(item, place, newest))
-
-    def enqueue(self, item, place=AT_END, newest=False):
-        """Add a song, or all those of another item, to the queue.
-
-        Args:
-            item: What to add.
-            place: AT_END of the queue, FOLLOWING the current song, or
-                REPLACE to play it instead of the queue.
-            newest: Whether the albums of an artist go from the newest to the
-                oldest, instead of from the oldest to the newest.
-        """
-        if item["type"] in SONG_TYPES and not item["playable"]:
-            self.statusBar().showMessage(
-                i18nc(
-                    "@info:status",
-                    "This song is not available in Apple Music.",
-                ),
-                5000,
-            )
+    def fill_item_menu(self, menu, items):
+        """Add to a menu what can be done with some items of the list."""
+        if self.section != QUEUE_SECTION:
+            self.item_menu.fill_additions(menu, items)
+            self.item_menu.fill(menu, items)
             return
-        if item["type"] not in SONG_TYPES:
-            self.statusBar().showMessage(
-                i18nc(
-                    "@info:status", "Adding “%1” to the queue…", item["title"]
-                )
-            )
+        self.queue_editor.fill_menu(menu)
+        menu.addAction(self.saved_queues.save_action)
+        menu.addSeparator()
+        self.item_menu.fill(menu, items)
 
-        def on_songs(songs, errors):
-            if songs and place == REPLACE:
-                self._send_songs("replace", songs)
-            elif songs:
-                self._send_songs("enqueue", songs, place == FOLLOWING)
-            if errors:
-                text = i18nc(
-                    "@info:status",
-                    "Some songs could not be added: %1",
-                    errors[0],
-                )
-            elif not songs:
-                text = i18nc(
-                    "@info:status", "“%1” has no songs to play.", item["title"]
-                )
-            elif item["type"] in SONG_TYPES:
-                text = i18nc(
-                    "@info:status", "Added to the queue: %1", item["title"]
-                )
-            else:
-                text = self._added_text(len(songs))
-            self.statusBar().showMessage(text, 5000)
+    def _show_song_menu(self, point):
+        """Show what can be done with the song that is playing."""
+        menu = self._new_menu()
+        self.item_menu.fill(menu, [self.backend.state["item"]])
+        menu.popup(point)
 
-        collect_songs(self.backend, item, on_songs, newest)
+    def fill_selection_menu(self, menu):
+        """Put in a menu what can be done with the selected items."""
+        menu.clear()
+        items = [] if self.list.isHidden() else [
+            self.model.items[row] for row in self.list.selected_rows()]
+        if items:
+            self.item_menu.fill(menu, items)
+        if menu.isEmpty():
+            menu.addAction(i18nc(
+                "@action:inmenu", "Nothing can be done with the selection"
+            )).setEnabled(False)

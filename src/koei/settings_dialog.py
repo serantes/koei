@@ -10,16 +10,19 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from .constants import CACHE_SETTING, MAX_CACHE_SIZE, MIN_CACHE_SIZE
 from .history import MAX_LIMIT
 from .i18n import i18nc, language
 from .lyrics.translator import LANGUAGES
+from .utils import read_cache_size
 
 
 class SettingsDialog(QDialog):
     """Changes how the program starts and closes, and what it remembers."""
 
     def __init__(
-            self, played, searches, lyrics, tray, session, parent=None):
+            self, played, searches, lyrics, tray, session, settings,
+            parent=None):
         super().__init__(parent)
         self.setWindowTitle(i18nc("@title:window", "Settings"))
         self.limits = {}
@@ -96,6 +99,23 @@ class SettingsDialog(QDialog):
         )
         self.close_to_tray.setChecked(tray.close_to_tray)
         form.addRow(self.close_to_tray)
+        self.settings = settings
+        self.cache_size = QSpinBox()
+        self.cache_size.setRange(MIN_CACHE_SIZE, MAX_CACHE_SIZE)
+        self.cache_size.setSingleStep(MIN_CACHE_SIZE)
+        self.cache_size.setSuffix(i18nc("@item:valuesuffix megabytes", " MB"))
+        self.cache_size.setValue(read_cache_size(settings))
+        self.cache_size.setToolTip(
+            i18nc(
+                "@info:tooltip",
+                "It is mostly for the songs that you play, so that they are "
+                "not downloaded again. A change is applied the next time that "
+                "Koei starts.",
+            )
+        )
+        form.addRow(
+            i18nc("@label:spinbox", "Disk space for the web player:"),
+            self.cache_size)
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok
             | QDialogButtonBox.StandardButton.Cancel)
@@ -114,4 +134,5 @@ class SettingsDialog(QDialog):
         self.session.set_options(
             self.keep_queue.isChecked(), self.resume.isChecked())
         self.tray.set_close_to_tray(self.close_to_tray.isChecked())
+        self.settings.setValue(CACHE_SETTING, self.cache_size.value())
         super().accept()

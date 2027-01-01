@@ -27,30 +27,69 @@ Para cerrar la sesión, pulsa **Web de Apple** y hazlo allí.
 - Arriba están el campo de búsqueda y sus opciones.
 - A la izquierda está la barra lateral, con **Artistas**, **Álbumes**,
   **Canciones** y **Listas** de tu biblioteca, **Historial**, **Añadido
-  recientemente**, **Cola** y **Colas guardadas**.
+  recientemente**, **Listas de éxitos**, **Cola** y **Colas guardadas**.
 - En el centro está la lista de la sección o de la búsqueda. Haz doble clic en un
-  artista para ver sus álbumes y sencillos, primero los más recientes, y en un
-  álbum o lista para ver sus canciones. El botón con una flecha vuelve atrás.
+  artista, un álbum o una lista para ver lo que tiene. El botón con una flecha
+  vuelve a la lista anterior, en el mismo sitio en el que estabas.
 - A la derecha está el panel de la canción.
 
 La canción que suena tiene en las listas la marca ▶ y un color propio, distinto del
 de la selección.
 
+En la barra lateral también puedes usar las flechas del teclado. La sección se abre
+cuando te detienes en ella, o enseguida con Intro.
+
+Arrastra la barra de progreso, o pulsa en ella, para ir a otro momento de la canción.
+Mientras la arrastras, el tiempo indica adónde vas. La rueda del ratón y las flechas
+del teclado también la mueven.
+
+## Explorar
+
+Un artista tiene varias pestañas: **Álbumes**, también con sus sencillos, primero los
+más recientes, **Canciones populares** y **Artistas similares**. Los de tu biblioteca
+tienen además lo que guardas de ellos, en **En mi biblioteca**.
+
+**Listas de éxitos** tiene las canciones, los álbumes y las listas que más suenan en tu
+país. En **Por país** y **Por ciudad** están las listas con lo que más suena en otros
+sitios.
+
+En las secciones de tu biblioteca, la lista que hay junto al título elige el orden, y
+Koei recuerda el de cada sección. La letra E después de un título indica que la canción
+o el álbum tiene contenido explícito.
+
+El botón con la flecha redonda vuelve a cargar la lista, igual que F5, por ejemplo para
+ver lo que has cambiado en otro dispositivo. Si una lista no se puede cargar,
+**Reintentar** la pide otra vez.
+
+Selecciona varias canciones, álbumes, artistas o listas con Ctrl o Mayús, o toda la
+lista con Ctrl+A. El menú del clic derecho sirve entonces para todos ellos, e Intro
+añade a la cola las canciones seleccionadas.
+
 ## Buscar
 
-Una búsqueda encuentra el tipo de elementos de la sección elegida en la barra
-lateral. La lista que hay junto al campo de búsqueda lo cambia, y la otra elige
-entre el catálogo de Apple Music y **Mi biblioteca**.
+Las listas que hay junto al campo de búsqueda eligen dónde buscar, en el catálogo de
+Apple Music o en **Mi biblioteca**, y qué buscar. Al principio es **Todo**, y cambia al
+abrir **Artistas**, **Álbumes**, **Canciones** o **Listas** en la barra lateral.
 
 | Tipo | Qué encuentra |
 |---|---|
-| **Canciones** | Las que tienen todas las palabras en el título o en el artista, como en `radiohead creep` |
+| **Todo** | Los cinco mejores resultados de cada tipo, debajo de su nombre. **Ver todo**, a su lado, muestra los demás. |
+| **Canciones** | Las que tienen todas las palabras en el título, el artista o el compositor, como en `radiohead creep` |
 | **Álbumes** | Los que tienen todas las palabras en el título. Puedes añadir el artista, pero el artista solo no encuentra todos sus álbumes. |
-| **Artista del álbum** | Los álbumes de un artista |
+| **Artista del álbum** | Los álbumes de un artista, primero los más recientes, o los 300 más populares si tiene más. Después, los de otros artistas con las mismas palabras en el nombre. |
 | **Artistas**, **Listas** | Lo que encuentra Apple Music |
 
-No importan las mayúsculas ni los acentos. La flecha del campo de búsqueda
-muestra las búsquedas anteriores, y el botón que hay al lado las borra.
+No importan las mayúsculas, los acentos ni los signos, y tampoco las palabras como
+«y», «and» o «feat.»: `guns and roses` encuentra Guns N’ Roses, y `acdc` encuentra
+AC/DC. Si nada tiene todas las palabras, por ejemplo porque una está mal escrita, la
+lista muestra lo que encuentra Apple Music, y te avisa.
+
+Mientras escribes, Apple Music te sugiere búsquedas, para lo que recibe lo que vas
+escribiendo. Elige una con el ratón, o con las flechas e Intro. Para **Mi biblioteca**
+no hay sugerencias.
+
+Para buscar en **Mi biblioteca** tienes que haber iniciado sesión. La flecha del campo
+de búsqueda muestra las búsquedas anteriores, y el botón que hay al lado las borra.
 
 ## Filtrar
 
@@ -84,6 +123,8 @@ Haz doble clic en una canción para añadirla al final de la cola. Para añadir 
 álbum, una lista o un artista, o para elegir el sitio, haz clic derecho en él o
 usa el menú **Cola**:
 
+- **Reproducir ahora** lo pone justo después de la canción actual y lo reproduce
+  enseguida. Después sigue el resto de la cola.
 - **Reemplazar la cola** lo reproduce en lugar de la cola, cuyas canciones se quitan.
 - **Añadir a la cola** lo pone al final.
 - **Reproducir a continuación** lo pone justo después de la canción actual.
@@ -101,6 +142,9 @@ Abre **Cola** en la barra lateral. Haz doble clic en una canción para que suene
 - Las acciones de los álbumes mueven o quitan todas las canciones del álbum que
   estén seguidas.
 - **Vaciar la cola** lo quita todo.
+- **Deshacer**, en el menú **Cola**, recupera la cola como estaba antes del último
+  cambio, también si la has vaciado o reemplazado, y **Rehacer** vuelve a hacer el
+  cambio. Koei recuerda los 50 últimos cambios hasta que lo cierras.
 
 Cada canción muestra su artista, su álbum con el año, su pista y, si el álbum
 tiene varios, su disco. Encima de la lista están el número de canciones y su
@@ -133,6 +177,29 @@ mismo punto. Si
 la música estaba en pausa, espera a que pulses reproducir. Puedes cambiarlo en
 las preferencias.
 
+Si tu sesión de Apple Music ha caducado, **Cola** te pide que la inicies, y entonces
+vuelven tus canciones. Si no se pueden cargar algunas, te dice cuántas son. No se
+pierden: Koei guarda su sitio y vuelve a intentarlo la próxima vez.
+
+## Favoritos, biblioteca y listas
+
+Haz clic derecho en una canción, un álbum o un artista, o en la carátula o el título de
+la canción que suena. Lo que puedes hacer está también en el menú **Selección**, para lo
+que esté seleccionado en la lista:
+
+- **Ir al álbum** e **Ir al artista** los abren. **Volver** regresa a donde estabas.
+- **Añadir a favoritos** y **Quitar de favoritos** hacen lo mismo que la estrella de la
+  canción actual. Apple Music pone tus canciones favoritas en una lista de tu
+  biblioteca.
+- **Añadir a la biblioteca** guarda en ella algo del catálogo de Apple Music. Puede
+  tardar un poco en aparecer en su sección; pulsa F5 para volver a cargarla.
+- **Añadir a una lista…** pone las canciones al final de una de tus listas, o de una
+  nueva. Un álbum, un artista u otra lista añaden todas sus canciones.
+
+Para las tres últimas tienes que haber iniciado sesión. Cambian tu cuenta de Apple
+Music, así que lo verás también en tus otros dispositivos. Koei no quita nada de tu
+biblioteca ni de tus listas: para eso, pulsa **Web de Apple**.
+
 ## Panel de la canción
 
 El panel tiene dos pestañas:
@@ -145,6 +212,16 @@ El panel tiene dos pestañas:
 Ocúltalo o muéstralo con F9 o con el botón que hay junto a las pestañas. Cuando
 sus controles no están a la vista, aparece una barra con ellos en la parte de
 abajo.
+
+Pulsa en el altavoz para silenciar la música, y otra vez para recuperar el volumen. La
+próxima vez que abras Koei habrá sonido.
+
+## Temporizador de apagado
+
+**Reproducción > Temporizador de apagado** pausa la música después de los minutos que
+elijas, o **Al final de la canción**. El tiempo que queda está en la parte de abajo de
+la ventana; púlsalo para elegir otro, o **Desactivado**. Solo se para la música: no se
+apagan ni Koei ni el ordenador.
 
 ## Letras
 
@@ -176,13 +253,14 @@ momento. Si las desplazas, dejan de seguir la canción durante 5 segundos.
   reemplazó. Si la eliges otra vez, vuelve la nueva.
 - **Editar**, en la lista de ese botón, cambia la letra y la guarda para ese
   título, artista y álbum. Las líneas pueden empezar con su tiempo, como
-  `[01:23.45]`. Borra todo el texto para volver a la letra de los servicios. Sin
-  la búsqueda de letras en Internet, el botón es este.
+  `[01:23.45]`. Borra todo el texto para volver a la letra de los servicios.
+  **Cancelar** te pregunta antes de descartar lo que has cambiado. Sin la búsqueda
+  de letras en Internet, el botón es este.
 
 ## Historial
 
 **Historial**, en la barra lateral, tiene las últimas canciones que has tocado.
-El menú **Historial** borra las canciones y las búsquedas.
+El menú **Historial** borra las canciones y las búsquedas, después de preguntarte.
 
 ## Bandeja del sistema
 
@@ -209,6 +287,7 @@ bandeja del sistema, la ventana se minimiza y se cierra como siempre.
 | **Guardar la cola al cerrar** | Si está desactivada, Koei empieza con la cola vacía |
 | **Continuar donde lo dejaste** | Si está desactivada, la cola vuelve, pero la música no empieza sola |
 | **Seguir en la bandeja del sistema al cerrar la ventana** | Cerrar la ventana la oculta en vez de salir |
+| **Espacio en disco del reproductor web:** | Máximo que ocupa lo que descarga, sobre todo canciones, de unos 8 MB cada una. Cuando se llena, se borra lo más antiguo. Se aplica la próxima vez que abras Koei. |
 
 ## Idioma
 
@@ -221,15 +300,23 @@ usar otro, ábrelo con la variable `LANGUAGE`, por ejemplo `LANGUAGE=gl koei`.
 |---|---|
 | Ctrl+Espacio | Reproducir o pausar |
 | Ctrl+Izquierda, Ctrl+Derecha | Canción anterior o siguiente |
+| Ctrl+Mayús+Izquierda, Ctrl+Mayús+Derecha | Retroceder o avanzar 5 segundos en la canción |
+| Izquierda, Derecha | Lo mismo, en la barra de progreso |
+| Av Pág, Re Pág | En la barra de progreso, retroceder o avanzar 30 segundos |
+| Ctrl+Arriba, Ctrl+Abajo | Subir o bajar el volumen |
+| Ctrl+M | Silenciar, o recuperar el sonido |
 | Ctrl+F | Buscar |
 | Alt+Izquierda | Volver atrás |
+| F5 | Volver a cargar la lista |
+| Ctrl+A | Seleccionar toda la lista |
 | F9 | Mostrar u ocultar el panel de la canción |
 | Alt+Arriba, Alt+Abajo | Mover las canciones seleccionadas de la cola |
 | Alt+Mayús+Arriba, Alt+Mayús+Abajo | Mover el álbum en la cola |
-| Ctrl+S | Guardar la cola |
+| Ctrl+S | Guardar la cola, o la letra que estás editando |
 | F2, Supr | Cambiar el nombre de la cola guardada o carpeta seleccionada, o borrarla |
 | Ctrl+Mayús+A | Seleccionar el álbum en la cola |
 | Supr, Mayús+Supr | Quitar de la cola las canciones seleccionadas, o el álbum |
+| Ctrl+Z, Ctrl+Mayús+Z | Deshacer o rehacer el último cambio de la cola |
 | F1 | Abrir este manual |
 | Ctrl+Q | Salir |
 
@@ -256,6 +343,11 @@ el panel está visible.
   usando el PySide6 de PyPI.
 - *Solo suenan 30 segundos de cada canción*: no has iniciado sesión o la cuenta
   no tiene suscripción.
+- *Dice que no se puede conectar con Apple Music*: comprueba tu conexión. No hace falta
+  que cierres Koei, porque lo sigue intentando.
+- *Dice que Apple Music ha recibido demasiadas peticiones*: tiene un límite, al que
+  puedes llegar si añades artistas con muchos álbumes. Vuelve a funcionar a los pocos
+  minutos.
 - *Dice que Google ha recibido demasiadas peticiones*: su servicio tiene un límite,
   en el que cuentan también las de otros programas y dispositivos de tu red. Koei
   espera antes de volver a preguntar, y las letras ya traducidas siguen funcionando.
@@ -268,6 +360,7 @@ el panel está visible.
   colas guardadas, en `saved_queues.json`, y las letras y canciones que has guardado. Trátala como privada, porque mantiene tu
   sesión iniciada.
 - `~/.config/iserantes/koei`: las preferencias y el historial de canciones y búsquedas.
-- `~/.cache/iserantes/koei`: las carátulas.
+- `~/.cache/iserantes/koei`: las carátulas, que ocupan hasta 200 MB, y lo que descarga
+  el reproductor web, con el límite que elijas en las preferencias.
 
 Borra estas carpetas para empezar de cero.

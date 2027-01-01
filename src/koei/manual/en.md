@@ -24,31 +24,70 @@ To sign out, press **Apple website** and do it there.
 
 - At the top are the search field and its options.
 - On the left is the sidebar, with **Artists**, **Albums**, **Songs** and
-  **Playlists** of your library, **History**, **Recently added**, **Queue** and
-  **Saved queues**.
+  **Playlists** of your library, **History**, **Recently added**, **Charts**,
+  **Queue** and **Saved queues**.
 - In the center is the list of the section or of the search. Double-click an
-  artist to see its albums and singles, the newest first, and an album or
-  playlist to see its songs. The button with an arrow goes back.
+  artist, an album or a playlist to see what it has. The button with an arrow
+  goes back to the previous list, in the same place where you were.
 - On the right is the song panel.
 
 The song that is playing has the mark ▶ and a colour of its own in the lists,
 different from that of the selection.
 
+In the sidebar you can also use the arrow keys. A section is opened when you stop at
+it, or at once with Enter.
+
+Drag the progress bar, or click on it, to go to another moment of the song. While you
+drag it, the time tells where you are going. The wheel of the mouse and the arrow keys
+move it too.
+
+## Browsing
+
+An artist has several tabs: **Albums**, with its singles too, the newest first,
+**Popular songs** and **Similar artists**. Those of your library also have what you
+keep of them, in **In my library**.
+
+**Charts** has the songs, albums and playlists that are most played in your country.
+In **By country** and **By city** are the playlists with what is most played in other
+places.
+
+In the sections of your library, the list next to the title chooses the order, and
+Koei remembers that of each section. The letter E after a title marks the songs and
+albums with explicit content.
+
+The button with the round arrow loads the list again, and so does F5, for example to
+see what you have changed in another device. If a list cannot be loaded, **Retry** asks
+for it again.
+
+Select several songs, albums, artists or playlists with Ctrl or Shift, or the whole
+list with Ctrl+A. The right-click menu is then for all of them, and Enter adds the
+selected songs to the queue.
+
 ## Searching
 
-A search looks for the kind of items of the section that is selected in the
-sidebar. The list next to the search field changes it, and the other one chooses
-between the Apple Music catalog and **My library**.
+The lists next to the search field choose where to look, in the Apple Music catalog or
+in **My library**, and what to look for. At first that is **Everything**, and opening
+**Artists**, **Albums**, **Songs** or **Playlists** in the sidebar changes it.
 
 | Type | What it finds |
 |---|---|
-| **Songs** | Those with all the words in the title or in the artist, as in `radiohead creep` |
+| **Everything** | The five best results of each type, under its name. **See all**, next to it, shows the others. |
+| **Songs** | Those with all the words in the title, the artist or the composer, as in `radiohead creep` |
 | **Albums** | Those with all the words in the title. You can add the artist, but the artist alone does not find all their albums. |
-| **Album artist** | The albums of an artist |
+| **Album artist** | The albums of an artist, the newest first, or the 300 most popular ones if there are more. Then, those of other artists with the same words in their name. |
 | **Artists**, **Playlists** | What Apple Music finds |
 
-Case and accents do not matter. The arrow of the search field shows the previous
-searches, and the button next to it clears them.
+Case, accents and signs do not matter, and neither do words such as “and” or
+“feat.”: `guns and roses` finds Guns N’ Roses, and `acdc` finds AC/DC. If nothing has
+all the words, for example because one is misspelled, the list shows what Apple Music
+finds, and says so.
+
+While you write, Apple Music suggests searches, for which it receives what you are
+writing. Choose one with the mouse, or with the arrow keys and Enter. There are none
+for **My library**.
+
+To search in **My library** you have to be signed in. The arrow of the search field
+shows the previous searches, and the button next to it clears them.
 
 ## Filtering
 
@@ -82,6 +121,8 @@ Double-click a song to add it to the end of the queue. To add an album, a
 playlist or an artist, or to choose the place, right-click it or use the
 **Queue** menu:
 
+- **Play now** puts it right after the current song and plays it at once. Then the
+  queue goes on.
 - **Replace queue** plays it instead of the queue, whose songs are removed.
 - **Add to queue** puts it at the end.
 - **Play next** puts it right after the current song.
@@ -98,6 +139,9 @@ Open **Queue** in the sidebar. Double-click a song to play it.
 - The actions for albums move or remove all the songs of the album that are
   together.
 - **Clear queue** removes everything.
+- **Undo**, in the **Queue** menu, recovers the queue as it was before the last
+  change, also if you have cleared or replaced it, and **Redo** makes the change
+  again. Koei remembers the last 50 changes until you close it.
 
 Each song shows its artist, its album with the year, its track and, if the album
 has several, its disc. Above the list are the number of songs and their total
@@ -128,6 +172,28 @@ When Koei is closed it saves the queue, and the next time it opens **Queue** and
 goes on from the same point. If the music was paused, it waits for you to press play. This can be
 changed in the settings.
 
+If your Apple Music session has expired, **Queue** asks you to sign in, and then your
+songs come back. If some of them cannot be loaded, it says how many they are. They are
+not lost: Koei keeps their places and tries again the next time.
+
+## Favorites, library and playlists
+
+Right-click a song, an album or an artist, or the cover or the title of the song that
+is playing. What you can do is also in the **Selection** menu, for what is selected in
+the list:
+
+- **Go to album** and **Go to artist** open them. **Back** returns to where you were.
+- **Add to favorites** and **Remove from favorites** do the same as the star of the
+  current song. Apple Music puts your favorite songs in a playlist of your library.
+- **Add to library** keeps there something of the Apple Music catalog. It may take a
+  while to appear in its section; press F5 to load it again.
+- **Add to playlist…** puts the songs at the end of one of your playlists, or of a new
+  one. An album, an artist or another playlist adds all its songs.
+
+For the last three you have to be signed in. They change your Apple Music account, so
+you will see it in your other devices too. Koei does not remove anything from your
+library or from your playlists: to do it, press **Apple website**.
+
 ## Song panel
 
 The panel has two tabs:
@@ -139,6 +205,16 @@ The panel has two tabs:
 
 Hide it or show it with F9 or with the button next to the tabs. When its controls
 are not visible, there is a bar with them at the bottom.
+
+Click on the speaker to mute the music, and again to recover the volume. The next time
+that you open Koei there will be sound.
+
+## Sleep timer
+
+**Playback > Sleep timer** pauses the music after the minutes that you choose, or **At
+the end of the song**. The time that is left is at the bottom of the window; press it
+to choose another one, or **Off**. Only the music stops: neither Koei nor the computer
+are turned off.
 
 ## Lyrics
 
@@ -170,13 +246,14 @@ scroll them, they stop following the song for 5 seconds.
   that were replaced. Choosing it again returns to the new ones.
 - **Edit**, in the list of that button, changes the lyrics and saves them for that
   title, artist and album. Lines can start with their time, such as `[01:23.45]`.
-  Delete all the text to go back to the lyrics of the services. Without the search
-  for lyrics on the Internet, the button is this one.
+  Delete all the text to go back to the lyrics of the services. **Cancel** asks you
+  before discarding what you have changed. Without the search for lyrics on the
+  Internet, the button is this one.
 
 ## History
 
 **History**, in the sidebar, has the last songs that you have played. The
-**History** menu clears the songs and the searches.
+**History** menu clears the songs and the searches, after asking you.
 
 ## System tray
 
@@ -202,6 +279,7 @@ Open them with **Settings > Configure Koei…**
 | **Save the queue when closing** | If it is off, Koei starts with an empty queue |
 | **Continue where you left off** | If it is off, the queue comes back but the music does not start by itself |
 | **Stay in the system tray when the window is closed** | Closing the window hides it instead of quitting |
+| **Disk space for the web player:** | The most that its downloads take, which are mostly songs, of some 8 MB each. When it is full, the oldest ones are deleted. It is applied the next time that you start Koei. |
 
 ## Language
 
@@ -215,15 +293,23 @@ To use another one, start it with the variable `LANGUAGE`, for example
 |---|---|
 | Ctrl+Space | Play or pause |
 | Ctrl+Left, Ctrl+Right | Previous or next song |
+| Ctrl+Shift+Left, Ctrl+Shift+Right | Go 5 seconds back or forward in the song |
+| Left, Right | The same, in the progress bar |
+| Page Down, Page Up | In the progress bar, go 30 seconds back or forward |
+| Ctrl+Up, Ctrl+Down | Increase or decrease the volume |
+| Ctrl+M | Mute, or recover the sound |
 | Ctrl+F | Search |
 | Alt+Left | Go back |
+| F5 | Load the list again |
+| Ctrl+A | Select the whole list |
 | F9 | Show or hide the song panel |
 | Alt+Up, Alt+Down | Move the selected songs of the queue |
 | Alt+Shift+Up, Alt+Shift+Down | Move the album in the queue |
-| Ctrl+S | Save the queue |
+| Ctrl+S | Save the queue, or the lyrics that you are editing |
 | F2, Del | Rename or delete the selected saved queue or folder |
 | Ctrl+Shift+A | Select the album in the queue |
 | Del, Shift+Del | Remove the selected songs, or the album, from the queue |
+| Ctrl+Z, Ctrl+Shift+Z | Undo or redo the last change of the queue |
 | F1 | Open this manual |
 | Ctrl+Q | Quit |
 
@@ -249,6 +335,10 @@ times if they have them; new ones are only searched for while the panel is visib
   that you are not using the PySide6 of PyPI.
 - *Only 30 seconds of each song are played*: you are not signed in, or the
   account has no subscription.
+- *It says that Apple Music cannot be reached*: check your connection. You do not have
+  to close Koei, because it keeps trying.
+- *It says that Apple Music has received too many requests*: it has a limit, which you
+  can reach if you add artists with many albums. It works again after a few minutes.
 - *It says that Google has received too many requests*: its service has a limit,
   which also counts those of other programs and devices of your network. Koei waits
   before asking again, and the lyrics that were already translated still work.
@@ -261,6 +351,7 @@ times if they have them; new ones are only searched for while the panel is visib
   the saved queues, in `saved_queues.json`, and the lyrics and songs that you have saved. Treat it as private, since it
   keeps you signed in.
 - `~/.config/iserantes/koei`: the settings and the history of songs and searches.
-- `~/.cache/iserantes/koei`: the artwork.
+- `~/.cache/iserantes/koei`: the artwork, which takes up to 200 MB, and what the web
+  player downloads, with the limit that you choose in the settings.
 
 Delete these directories to start again from scratch.

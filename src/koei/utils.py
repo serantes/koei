@@ -1,11 +1,17 @@
-"""Helpers to format the data of the songs."""
+"""Helpers for the files, the settings and the data of the songs."""
 
 import re
 import unicodedata
 
 from PySide6.QtCore import QIODevice, QSaveFile
 
-from .constants import ALBUM_TYPES
+from .constants import (
+    ALBUM_TYPES,
+    CACHE_SETTING,
+    DEFAULT_CACHE_SIZE,
+    MAX_CACHE_SIZE,
+    MIN_CACHE_SIZE,
+)
 from .discs import shown_disc
 from .i18n import i18nc
 
@@ -25,6 +31,12 @@ def write_file(path, text):
             and file.write(text.encode()) >= 0 and file.commit()):
         return ""
     return file.errorString()
+
+
+def read_cache_size(settings):
+    """Return the MB of disk that the user gives to the web player."""
+    size = settings.value(CACHE_SETTING, DEFAULT_CACHE_SIZE, int)
+    return min(max(size, MIN_CACHE_SIZE), MAX_CACHE_SIZE)
 
 
 def format_time(seconds):
@@ -66,37 +78,3 @@ def remove_accents(text):
     """Return a text without accents, with its characters decomposed."""
     return "".join(char for char in unicodedata.normalize("NFKD", text)
                    if not unicodedata.combining(char))
-
-
-def matches(term, text):
-    """Return whether a text has every word, ignoring case and accents.
-
-    The signs between words, such as "&", are ignored too, because the names
-    of several artists can be joined in other ways.
-    """
-    term, text = (remove_accents(value).casefold() for value in (term, text))
-    names = [word.strip(",;") for word in term.split()
-             if any(map(str.isalnum, word))]
-    return all(word in text for word in names or term.split())
-
-
-def matches_title(term, item):
-    """Return whether a search is for this album.
-
-    The words are in the title, or shared between the title and the artist.
-    Those that only name the artist do not find all of their albums, which
-    have their own type of search.
-    """
-    title, artist = item["title"], item["artist"]
-    return matches(term, title) or (
-        matches(term, f"{title} {artist}") and not matches(term, artist))
-
-
-def matches_song(term, item):
-    """Return whether the title and the artist of a song have every word."""
-    return matches(term, f"{item['title']} {item['artist']}")
-
-
-def matches_artist(term, item):
-    """Return whether the artist of an item has every word."""
-    return matches(term, item["artist"])

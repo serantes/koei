@@ -48,6 +48,12 @@ def messages(catalog):
     return pairs
 
 
+def plurals(catalog):
+    """Return the messages of a catalog that depend on a number."""
+    return {key[0].split("\x04")[-1] for key in catalog._catalog
+            if isinstance(key, tuple)}
+
+
 def headings(path):
     """Return the levels of the headings of a manual, in order."""
     return re.findall(r"^#+ ", path.read_text("utf-8"), re.MULTILINE)
@@ -72,9 +78,12 @@ def test_languages():
 @pytest.mark.parametrize("catalog", LANGUAGES, indirect=True)
 def test_catalog(catalog):
     """Every message is translated, with the same placeholders."""
+    numbered = plurals(catalog)
     for text, translation in messages(catalog):
-        assert (sorted(re.findall(r"%\d", text))
-                == sorted(re.findall(r"%\d", translation))), text
+        # The singular can leave out the number, as in "the first song".
+        optional = {"%1"} if text in numbered else set()
+        assert ({*re.findall(r"%\d", text)} - optional
+                == {*re.findall(r"%\d", translation)} - optional), text
         assert text.count("&") == translation.count("&"), text
 
 

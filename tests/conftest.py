@@ -1,5 +1,6 @@
 """Fixtures shared by the tests."""
 
+import gc
 import os
 import tempfile
 
@@ -11,7 +12,10 @@ os.environ["LANGUAGE"] = "en"
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest  # noqa: E402
-from PySide6.QtCore import QObject, QSettings, Signal  # noqa: E402
+from PySide6.QtCore import QObject, QSettings, Qt, Signal  # noqa: E402
+from PySide6.QtGui import QWindow  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
+from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
 
 from koei import saved_queues, session  # noqa: E402
 from koei.constants import (  # noqa: E402
@@ -20,6 +24,23 @@ from koei.constants import (  # noqa: E402
     STATES_PLAYING,
 )
 from koei.discs import forget_discs  # noqa: E402
+from koei.lyrics import store  # noqa: E402
+
+# Some tests remove these folders, so they must never be those of the user.
+# They are if something has imported the program before this file.
+assert store.DATA_DIR.startswith(_home.name), store.DATA_DIR
+
+
+def pytest_runtest_setup():
+    """Destroy what the previous tests have left.
+
+    Python could do it later in the thread of a server or of a task, where Qt
+    cannot stop the timers of the objects, and the tests would crash.
+    """
+    gc.collect()
+    if QApplication.instance():
+        # Otherwise, Ctrl stays pressed after a shortcut.
+        QTest.keyClick(QWindow(), Qt.Key.Key_Space)
 
 
 def make_item(number, **changes):
@@ -37,23 +58,30 @@ def make_state(**changes):
     return {
         "authorized": True, "previewOnly": False, "playback": 0,
         "position": 0, "duration": 0, "volume": 0.8, "shuffle": False,
-        "repeat": 0, "item": None, **changes}
+        "repeat": 0, "canUndo": False, "canRedo": False,
+        "stopsAfterSong": False, "item": None, **changes}
 
 
 class FakeBackend(QObject):
     """Backend without a web page that records what it is asked for."""
 
     ready = Signal(bool)
+    page_lost = Signal()
+    trouble = Signal(str)
     state_changed = Signal(dict)
     queue_changed = Signal(dict)
+    restored = Signal(dict)
     support_checked = Signal(dict)
     failed = Signal(str)
 
     def __init__(self):
         super().__init__()
+        self.has_player = True
         self.state = {}
         self.commands = []
         self.requests = []
+        self.suggestion_requests = []
+        self.writes = []
         # Lyrics of Apple Music, and the songs for which they are requested.
         self.ttml = ""
         self.lyrics_requests = []
@@ -73,6 +101,14 @@ class FakeBackend(QObject):
     def request(self, path, params, callback):
         """Record a request, whose callback the test calls."""
         self.requests.append((path, params, callback))
+
+    def request_suggestions(self, term, callback):
+        """Record a request, whose callback the test calls."""
+        self.suggestion_requests.append((term, callback))
+
+    def write(self, method, path, params, content, callback):
+        """Record a change of the account, whose callback the test calls."""
+        self.writes.append((method, path, params, content, callback))
 
     def request_lyrics(self, song_id, callback):
         """Answer with the lyrics, or with an error if there are none."""
@@ -120,6 +156,19 @@ def saved_queues_path(monkeypatch, tmp_path):
     path = tmp_path / "saved_queues.json"
     monkeypatch.setattr(saved_queues, "saved_queues_path", lambda: path)
     return path
+
+
+@pytest.fixture
+def confirm(monkeypatch):
+    """Return the answer to the questions, and how many there have been."""
+    confirm = {"answer": QMessageBox.StandardButton.Yes, "asked": 0}
+
+    def question(*_args):
+        confirm["asked"] += 1
+        return confirm["answer"]
+
+    monkeypatch.setattr(QMessageBox, "question", question)
+    return confirm
 
 
 @pytest.fixture

@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .constants import HEADER_TYPE
 from .i18n import i18nc
 from .utils import remove_accents
 
@@ -55,7 +56,8 @@ def text_filter(text, mode, match_case):
 
 def matches_item(find, item):
     """Return whether any of the names of an item passes a text filter."""
-    return any(find(item[field]) for field in FIELDS)
+    return item["type"] != HEADER_TYPE and any(
+        find(item[field]) for field in FIELDS)
 
 
 class FilterField(QLineEdit):

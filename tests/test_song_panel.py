@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QMessageBox
 from koei import song_lyrics
 from koei.lyrics import online, store, translator
 from koei.main_window import MainWindow
+from koei.saved_queues_page import SaveQueueDialog
 from koei.song_panel import DETAILS_TAB, LYRICS_TAB
 from koei.utils import song_numbers
 from koei.widgets import ItemDelegate
@@ -225,6 +226,49 @@ def test_edit(qtbot, window, backend, lyrics_found):
     assert panel.view.lines[-1:] == ["End"]
 
 
+def test_cancel_edition(window, backend, confirm):
+    """What the user has written is not lost without asking."""
+    panel, editor = window.panel, window.panel.editor
+    panel.edit_action.trigger()
+    editor.edit.setPlainText("Mine")
+    editor.edit.setPlainText(LRC)
+    editor.cancel()
+    assert panel.pages.currentWidget() is panel.lyrics_page
+    assert not confirm["asked"]
+    panel.edit_action.trigger()
+    editor.edit.setPlainText("Mine")
+    confirm["answer"] = QMessageBox.StandardButton.No
+    editor.cancel()
+    assert panel.pages.currentWidget() is editor
+    assert editor.edit.toPlainText() == "Mine"
+    confirm["answer"] = QMessageBox.StandardButton.Yes
+    editor.cancel()
+    assert panel.pages.currentWidget() is panel.lyrics_page
+    assert panel.view.lines[-1:] == ["End"] and confirm["asked"] == 2
+
+
+@pytest.mark.parametrize("songs", [[], [make_item(1)]])
+def test_save_key(qtbot, window, backend, monkeypatch, songs):
+    """It saves the lyrics in their editor, and the queue out of it."""
+    dialogs = []
+    monkeypatch.setattr(
+        SaveQueueDialog, "exec", lambda dialog: dialogs.append(dialog) or 0)
+    backend.queue_changed.emit({"position": 0, "items": songs})
+    panel = window.panel
+    window.activateWindow()
+    panel.edit_action.trigger()
+    edit = panel.editor.edit
+    qtbot.waitUntil(edit.hasFocus)
+    edit.setPlainText("Mine")
+    control = Qt.KeyboardModifier.ControlModifier
+    qtbot.keyClick(edit, Qt.Key.Key_S, control)
+    assert panel.view.lines == ["Mine"] and not dialogs
+    assert panel.pages.currentWidget() is panel.lyrics_page
+    window.list.setFocus()
+    qtbot.keyClick(window.list, Qt.Key.Key_S, control)
+    assert len(dialogs) == len(songs)
+
+
 def test_search_button(window):
     """It searches, but without the online services it edits."""
     panel = window.panel
@@ -241,7 +285,7 @@ def test_search_button(window):
     assert not panel.search_action.isVisible()
     button.click()
     assert panel.pages.currentWidget() is panel.editor
-    panel.editor.closed.emit()
+    panel.editor.cancel()
     window.lyrics.set_online(True)
     assert button.text() == "Search…"
 
@@ -249,19 +293,6 @@ def test_search_button(window):
 FOUND = {"source": "netease", "source_name": "NetEase", "id": 9,
          "title": "Other name", "artist": "Someone", "album": "",
          "length": 200, "synced": None}
-
-
-@pytest.fixture
-def confirm(monkeypatch):
-    """Return the answer to the question about the lyrics, and its uses."""
-    confirm = {"answer": QMessageBox.StandardButton.Yes, "asked": 0}
-
-    def question(*_args):
-        confirm["asked"] += 1
-        return confirm["answer"]
-
-    monkeypatch.setattr(QMessageBox, "question", question)
-    return confirm
 
 
 def choose(window, song=FOUND):

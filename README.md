@@ -15,12 +15,14 @@ sign in on Apple's website, and Koei never sees or stores your password.
 ## Features
 
 - Search in the Apple Music catalog and in your library, by song, album,
-  artist, album artist or playlist.
+  artist, album artist or playlist, or for everything at once.
 - Artists, albums, songs, playlists and recently added music of your library.
-- Queue that you can edit: add songs, albums, playlists or whole artists, and
-  move or remove songs and albums.
+- Charts, and the popular songs and similar artists of each artist.
+- Favorites, and adding music to your library and your playlists.
+- Queue that you can edit: add songs, albums, playlists or whole artists, move
+  or remove songs and albums, and undo the changes.
 - Saved queues, organized in folders.
-- Shuffle, repeat, seek and volume.
+- Shuffle, repeat, seek, volume and sleep timer.
 - Panel with the current song, its details and its lyrics, which follow the
   song and can be edited, searched for, translated and romanized.
 - History of the songs played and of the searches.

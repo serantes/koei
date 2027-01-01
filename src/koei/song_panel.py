@@ -62,6 +62,9 @@ def song_details(item):
         (i18nc("@label", "Composer"), item.get("composer")),
         (i18nc("@label", "Length"),
          format_time(item["duration"]) if item["duration"] else ""),
+        (i18nc("@label", "Content"),
+         i18nc("@item content of a song", "Explicit")
+         if item.get("explicit") else ""),
         ("ISRC", item.get("isrc")))
     return [(label, str(value)) for label, value in rows if value]
 
@@ -71,23 +74,29 @@ class SongControls(PlayerControls):
 
     cover_pixels = 600
 
-    def __init__(self, backend, artwork, volume, parent=None):
-        super().__init__(backend, artwork, volume, parent)
+    def __init__(self, backend, artwork, account, volume, parent=None):
+        super().__init__(backend, artwork, account, volume, parent)
         for label in (self.title, self.subtitle):
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.panel_button.setToolTip(
             i18nc("@info:tooltip", "Hide the song panel")
         )
+        song = QGridLayout()
+        song.addWidget(self.title, 0, 1)
+        song.addWidget(self.subtitle, 1, 1)
+        song.addWidget(self.favorite_button, 0, 2, 2, 1)
+        song.setColumnStretch(1, 1)
         times = QHBoxLayout()
         times.addWidget(self.elapsed)
         times.addStretch()
         times.addWidget(self.total)
         sliders = QGridLayout()
         sliders.addWidget(self.position, 0, 0)
-        sliders.addWidget(self.volume, 0, 1)
+        sliders.addWidget(self.mute_button, 0, 1)
+        sliders.addWidget(self.volume, 0, 2)
         sliders.addLayout(times, 1, 0)
         sliders.setColumnStretch(0, PROGRESS_STRETCH)
-        sliders.setColumnStretch(1, VOLUME_STRETCH)
+        sliders.setColumnStretch(2, VOLUME_STRETCH)
         buttons = QHBoxLayout()
         for button in (self.shuffle_button, self.previous_button,
                        self.play_button, self.next_button,
@@ -99,27 +108,28 @@ class SongControls(PlayerControls):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.cover)
-        layout.addWidget(self.title)
-        layout.addWidget(self.subtitle)
+        layout.addLayout(song)
         layout.addLayout(sliders)
         layout.addLayout(buttons)
 
-    def _show_total(self, state):
-        """Show the time that is left."""
-        left = max(int(state["duration"]) - int(state["position"]), 0)
+    def _show_times(self, second):
+        """Show a position of the song, and the time that is left."""
+        super()._show_times(second)
+        left = max(self.position.maximum() - int(second), 0)
         self.total.setText(f"-{format_time(left)}")
 
 
 class SongPanel(QWidget):
     """Panel with two tabs: the current song with its controls, and lyrics."""
 
-    def __init__(self, backend, artwork, volume, lyrics, parent=None):
+    def __init__(self, backend, artwork, account, volume, lyrics,
+                 parent=None):
         super().__init__(parent)
         self.backend = backend
         self.lyrics = lyrics
         self.details = []
         self.setMinimumWidth(MIN_WIDTH)
-        self.controls = SongControls(backend, artwork, volume)
+        self.controls = SongControls(backend, artwork, account, volume)
 
         self.tabs = QTabBar()
         self.tabs.setExpanding(True)
