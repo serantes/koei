@@ -69,7 +69,7 @@ class FakeBackend(QObject):
     page_lost = Signal()
     trouble = Signal(str)
     state_changed = Signal(dict)
-    queue_changed = Signal(dict)
+    queue_changed = Signal(object)
     restored = Signal(dict)
     support_checked = Signal(dict)
     failed = Signal(str)

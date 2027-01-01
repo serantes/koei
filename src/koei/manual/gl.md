@@ -46,8 +46,9 @@ tamén a moven.
 ## Explorar
 
 Un artista ten varias lapelas: **Álbums**, tamén cos seus sinxelos, primeiro os máis
-recentes, **Cancións populares** e **Artistas similares**. Os da túa biblioteca teñen
-ademais o que gardas deles, en **Na miña biblioteca**.
+recentes, **Cancións populares** e **Artistas similares**. Se ten máis de 300 álbums,
+primeiro van os máis populares, e os demais cárganse ao baixar pola lista. Os artistas
+da túa biblioteca teñen ademais o que gardas deles, en **Na miña biblioteca**.
 
 **Listas de éxitos** ten as cancións, os álbums e as listas que máis soan no teu país.
 En **Por país** e **Por cidade** están as listas co que máis soa noutros sitios.
@@ -128,8 +129,9 @@ ou usa o menú **Cola**:
 - **Engadir á cola** pono ao final.
 - **Reproducir a continuación** pono xusto despois da canción actual.
 
-Un artista engade todos os seus álbums e sinxelos, e todas as opcións déixanche
-escoller se vai primeiro o máis antigo ou o máis recente.
+Un artista engade todos os seus álbums e sinxelos, ou os 300 máis populares se ten
+máis, e todas as opcións déixanche escoller se vai primeiro o máis antigo ou o máis
+recente.
 
 ### Cambiar a cola
 
@@ -193,7 +195,7 @@ seleccionado na lista:
 - **Engadir á biblioteca** garda nela algo do catálogo de Apple Music. Pode tardar un
   pouco en aparecer na súa sección; preme F5 para volver cargala.
 - **Engadir a unha lista…** pon as cancións ao final dunha das túas listas, ou dunha
-  nova. Un álbum, un artista ou outra lista engaden todas as súas cancións.
+  nova. Un álbum, un artista ou outra lista engaden as mesmas que á cola.
 
 Para as tres últimas tes que ter iniciado sesión. Cambian a túa conta de Apple Music,
 así que o verás tamén nos teus outros dispositivos. Koei non quita nada da túa
@@ -342,7 +344,7 @@ canción, cos seus tempos se os ten; as novas só se buscan mentres o panel est�
 - *Di que non se pode conectar con Apple Music*: comproba a túa conexión. Non fai falta
   que peches Koei, porque o segue tentando.
 - *Di que Apple Music recibiu demasiadas peticións*: ten un límite, ao que podes chegar
-  se engades artistas con moitos álbums. Volve funcionar aos poucos minutos.
+  se engades moitos álbums á vez. Volve funcionar aos poucos minutos.
 - *Di que Google recibiu demasiadas peticións*: o seu servizo ten un límite, no que
   contan tamén as doutros programas e dispositivos da túa rede. Koei agarda antes de
   volver preguntar, e as letras xa traducidas seguen funcionando.

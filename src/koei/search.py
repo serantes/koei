@@ -8,7 +8,13 @@ import re
 from difflib import get_close_matches
 
 from .constants import ALBUM_TYPES, HEADER_TYPE
-from .fetch import PAGE_LIMIT, content_path, fetch_all, newest_first
+from .fetch import (
+    MAX_ALBUMS,
+    PAGE_LIMIT,
+    content_path,
+    fetch_all,
+    newest_first,
+)
 from .i18n import i18nc
 from .utils import remove_accents
 
@@ -24,8 +30,6 @@ FILTERED_TYPES = ("songs", "albums", ALBUM_ARTIST)
 SEARCH_LIMIT = 25
 # Results of each type that are shown when they are all searched for.
 GROUP_SIZE = 5
-# Albums of an artist that are sorted. Some composers have thousands of them.
-MAX_ALBUMS = 300
 
 # Letters that Unicode does not take apart, and a sign that is used as one.
 _LETTERS = str.maketrans({
@@ -224,14 +228,14 @@ def find_artist_albums(backend, term, callback):
         else:
             callback([])
 
-    def on_albums(items, error):
+    def on_albums(items, error, rest):
         albums = [item for item in items if item["type"] in ALBUM_TYPES]
         if error:
             callback([])
-        elif len(items) < MAX_ALBUMS:
-            callback(newest_first(albums))
-        else:
+        elif rest:
             callback(albums)  # The most popular ones, as Apple sorts them.
+        else:
+            callback(newest_first(albums))
 
     backend.request(
         CATALOG_SEARCH, {"term": term, "types": "artists", "limit": 1},

@@ -221,6 +221,28 @@ def test_pictures_of_the_artists(qtbot, web):
                                                  ("Two", "", "")]
 
 
+def test_albums_with_their_songs(qtbot, web):
+    """They only have them if all of them are there."""
+    replies = []
+    web.request("/v1/catalog/{storefront}/artists/1/albums",
+                {"include": "tracks"}, replies.append)
+    qtbot.waitUntil(lambda: bool(replies), timeout=TIMEOUT)
+    full, long, plain = replies[0]["items"]
+    assert [(song["id"], song["type"], song["track"], song["playable"])
+            for song in full["tracks"]] == [
+        ("1", "songs", 7, True), ("2", "songs", 8, False)]
+    assert "tracks" not in long and "tracks" not in plain
+
+
+def test_queue_is_not_copied(qtbot, web, queue):
+    """All the receivers have the same one, since it may be very long."""
+    received = []
+    for _receiver in range(2):
+        web.queue_changed.connect(lambda data: received.append(data))
+    fill(qtbot, web, queue, ["1", "2"])
+    assert received[-1] is received[-2]
+
+
 def test_request_lyrics(qtbot, web):
     """The lyrics of a song arrive, and are empty if it has none."""
     replies = []

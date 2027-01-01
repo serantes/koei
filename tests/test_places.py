@@ -312,6 +312,48 @@ def test_tabs_of_an_artist(window, backend):
     assert paths(backend) == ["/v1/catalog/es/artists/77/albums"]
 
 
+@pytest.mark.parametrize("item", [0, 1])
+def test_artist_with_thousands_of_albums(window, backend, item):
+    """The list does not wait for them all to show the most popular ones."""
+    window.model.set_items([ARTIST, OWN_ARTIST])
+    window._activate(window.model.index(item))
+    window.tabs.setCurrentIndex(item)
+    albums = [make_item(number, id=str(number), type="albums",
+                        released=f"{1900 + number % 100}")
+              for number in range(350)]
+    following = "/v1/catalog/es/artists/77/albums?offset="
+    for start in (0, 100, 200):
+        assert not shown(window) and window.message.text() == "Loading…"
+        backend.reply(albums[start:start + 100], f"{following}{start + 100}")
+    notice = ("There are more than 300 albums, so the most popular ones go "
+              "first.")
+    assert window.message.text() == notice
+    assert shown(window) == [album["id"] for album in albums[:300]]
+    # The others are asked for when the user gets to the end.
+    count = len(backend.requests)
+    window.tabs.setCurrentIndex(item + 1)
+    window.tabs.setCurrentIndex(item)
+    assert len(backend.requests) == count + 1
+    assert window.message.text() == notice and window.model.canFetchMore()
+    window.model.fetchMore()
+    assert backend.requests[-1][1] == {"limit": 100, "offset": "300"}
+    backend.reply(albums[300:])
+    assert shown(window) == [album["id"] for album in albums]
+    assert window.message.text() == notice
+    assert not window.model.canFetchMore()
+
+
+def test_artist_with_just_enough_albums(window, backend):
+    """They can be sorted, because there are no more."""
+    window.model.set_items([ARTIST])
+    window._activate(window.model.index(0))
+    albums = [make_item(number, id=str(number), type="albums",
+                        released=f"{1900 + number}") for number in range(300)]
+    backend.reply(albums)
+    assert shown(window) == [str(number) for number in reversed(range(300))]
+    assert window.message.isHidden() and not window.model.canFetchMore()
+
+
 def test_back_to_a_tab(window, backend):
     """Another artist can be opened from one, and its tabs come back."""
     window.model.set_items([ARTIST])

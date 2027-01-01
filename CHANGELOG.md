@@ -26,6 +26,11 @@
   `guns and roses` find their artists, and look at the composers of the songs.
   If nothing has all the words, they show what Apple Music finds.
 - The search by album artist finds all the albums of the artist.
+- The artists with more than 300 albums, such as many composers, open without
+  waiting for all of them, with the most popular ones first. Only the songs of
+  those 300 are added to the queue.
+- Adding an artist to the queue takes a few requests, instead of one for each
+  album.
 - The first click on the results of a search does not repeat it.
 - A search in the library without a session asks to sign in.
 - The artists of the library have pictures, the covers of the uploaded songs do

@@ -215,6 +215,19 @@ def test_add_to_playlist(backend, account):
     assert account.last_playlist_id == "p.1"
 
 
+def test_add_an_artist_with_thousands_of_albums(backend, account):
+    """The user knows that there are more songs."""
+    account.add_to_playlist([ARTIST], PLAYLISTS[0])
+    backend.reply([
+        make_item(number, type="albums", tracks=[make_item(number)])
+        for number in range(300)], f"{ARTIST['href']}/albums?offset=300")
+    for _answer in range(3):
+        accept(backend)
+    assert account.messages[-1] == (
+        "300 songs added to “Rock”, only from the 300 most popular albums of "
+        "each artist")
+
+
 def test_playlist_that_gets_more_songs(backend, account):
     """Those of the second time go after all the previous ones."""
     songs = [make_item(number, id=str(number), type="songs")

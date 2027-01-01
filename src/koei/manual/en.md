@@ -44,8 +44,9 @@ move it too.
 ## Browsing
 
 An artist has several tabs: **Albums**, with its singles too, the newest first,
-**Popular songs** and **Similar artists**. Those of your library also have what you
-keep of them, in **In my library**.
+**Popular songs** and **Similar artists**. If there are more than 300 albums, the most
+popular ones go first, and the others are loaded as you scroll. The artists of your
+library also have what you keep of them, in **In my library**.
 
 **Charts** has the songs, albums and playlists that are most played in your country.
 In **By country** and **By city** are the playlists with what is most played in other
@@ -127,8 +128,9 @@ playlist or an artist, or to choose the place, right-click it or use the
 - **Add to queue** puts it at the end.
 - **Play next** puts it right after the current song.
 
-An artist adds all its albums and singles, and all the options let you
-choose whether the oldest or the newest go first.
+An artist adds all its albums and singles, or the 300 most popular ones if there
+are more, and all the options let you choose whether the oldest or the newest go
+first.
 
 ### Changing the queue
 
@@ -188,7 +190,7 @@ the list:
 - **Add to library** keeps there something of the Apple Music catalog. It may take a
   while to appear in its section; press F5 to load it again.
 - **Add to playlist…** puts the songs at the end of one of your playlists, or of a new
-  one. An album, an artist or another playlist adds all its songs.
+  one. An album, an artist or another playlist adds the same ones as to the queue.
 
 For the last three you have to be signed in. They change your Apple Music account, so
 you will see it in your other devices too. Koei does not remove anything from your
@@ -338,7 +340,7 @@ times if they have them; new ones are only searched for while the panel is visib
 - *It says that Apple Music cannot be reached*: check your connection. You do not have
   to close Koei, because it keeps trying.
 - *It says that Apple Music has received too many requests*: it has a limit, which you
-  can reach if you add artists with many albums. It works again after a few minutes.
+  can reach if you add many albums at once. It works again after a few minutes.
 - *It says that Google has received too many requests*: its service has a limit,
   which also counts those of other programs and devices of your network. Koei waits
   before asking again, and the lyrics that were already translated still work.

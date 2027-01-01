@@ -46,8 +46,10 @@ del teclado también la mueven.
 ## Explorar
 
 Un artista tiene varias pestañas: **Álbumes**, también con sus sencillos, primero los
-más recientes, **Canciones populares** y **Artistas similares**. Los de tu biblioteca
-tienen además lo que guardas de ellos, en **En mi biblioteca**.
+más recientes, **Canciones populares** y **Artistas similares**. Si tiene más de 300
+álbumes, primero van los más populares, y los demás se cargan al bajar por la lista. Los
+artistas de tu biblioteca tienen además lo que guardas de ellos, en
+**En mi biblioteca**.
 
 **Listas de éxitos** tiene las canciones, los álbumes y las listas que más suenan en tu
 país. En **Por país** y **Por ciudad** están las listas con lo que más suena en otros
@@ -129,8 +131,9 @@ usa el menú **Cola**:
 - **Añadir a la cola** lo pone al final.
 - **Reproducir a continuación** lo pone justo después de la canción actual.
 
-Un artista añade todos sus álbumes y sencillos, y todas las opciones te dejan
-elegir si va primero lo más antiguo o lo más reciente.
+Un artista añade todos sus álbumes y sencillos, o los 300 más populares si tiene
+más, y todas las opciones te dejan elegir si va primero lo más antiguo o lo más
+reciente.
 
 ### Cambiar la cola
 
@@ -194,7 +197,7 @@ que esté seleccionado en la lista:
 - **Añadir a la biblioteca** guarda en ella algo del catálogo de Apple Music. Puede
   tardar un poco en aparecer en su sección; pulsa F5 para volver a cargarla.
 - **Añadir a una lista…** pone las canciones al final de una de tus listas, o de una
-  nueva. Un álbum, un artista u otra lista añaden todas sus canciones.
+  nueva. Un álbum, un artista u otra lista añaden las mismas que a la cola.
 
 Para las tres últimas tienes que haber iniciado sesión. Cambian tu cuenta de Apple
 Music, así que lo verás también en tus otros dispositivos. Koei no quita nada de tu
@@ -346,7 +349,7 @@ el panel está visible.
 - *Dice que no se puede conectar con Apple Music*: comprueba tu conexión. No hace falta
   que cierres Koei, porque lo sigue intentando.
 - *Dice que Apple Music ha recibido demasiadas peticiones*: tiene un límite, al que
-  puedes llegar si añades artistas con muchos álbumes. Vuelve a funcionar a los pocos
+  puedes llegar si añades muchos álbumes a la vez. Vuelve a funcionar a los pocos
   minutos.
 - *Dice que Google ha recibido demasiadas peticiones*: su servicio tiene un límite,
   en el que cuentan también las de otros programas y dispositivos de tu red. Koei

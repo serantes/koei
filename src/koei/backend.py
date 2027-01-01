@@ -141,7 +141,8 @@ class Backend(QObject):
     page_lost = Signal()
     trouble = Signal(str)
     state_changed = Signal(dict)
-    queue_changed = Signal(dict)
+    # Not a dict, because Qt would copy all the songs for each receiver.
+    queue_changed = Signal(object)
     restored = Signal(dict)
     support_checked = Signal(dict)
     failed = Signal(str)

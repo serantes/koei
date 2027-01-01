@@ -5,7 +5,13 @@ from dataclasses import dataclass, field
 from functools import partial
 
 from .constants import ALBUM_TYPES, ARTIST_TYPES, LIBRARY_PREFIX
-from .fetch import PAGE_LIMIT, content_order, content_path
+from .fetch import (
+    MAX_ALBUMS,
+    PAGE_LIMIT,
+    content_order,
+    content_path,
+    newest_first,
+)
 from .i18n import i18nc
 
 ARTIST_PATH = "/v1/catalog/{storefront}/artists"
@@ -74,24 +80,29 @@ def item_pages(item):
         content_path(item), page, options={"arrange": content_order(item)})
     if item["type"] not in ARTIST_TYPES:
         return [contents]
-    in_library = is_in_library(item)
-    artist_id = catalog_id(item)
-    contents.label = (i18nc("@title:tab", "In my library") if in_library
-                      else i18nc("@title:tab", "Albums"))
-    if not artist_id:
-        return [contents]
-    path = f"{ARTIST_PATH}/{artist_id}"
-    pages = [contents]
-    if in_library:
-        pages.append(Page(
-            f"{path}/albums", page, i18nc("@title:tab", "Albums"),
-            {"arrange": content_order(item)}))
+    path = f"{ARTIST_PATH}/{catalog_id(item)}"
+    pages = [_albums_page(contents.path)]
+    if is_in_library(item):
+        contents.label = i18nc("@title:tab", "In my library")
+        if not catalog_id(item):
+            return [contents]
+        pages = [contents, _albums_page(f"{path}/albums")]
     return [
         *pages,
         Page(f"{path}/view/top-songs", page,
              i18nc("@title:tab", "Popular songs")),
         Page(f"{path}/view/similar-artists", {},
              i18nc("@title:tab", "Similar artists"))]
+
+
+def _albums_page(path):
+    """Return the albums that an artist has in the catalog."""
+    return Page(
+        path, {"limit": PAGE_LIMIT}, i18nc("@title:tab", "Albums"),
+        {"arrange": newest_first, "limit": MAX_ALBUMS,
+         "long_notice": i18nc(
+             "@info", "There are more than %1 albums, so the most popular "
+             "ones go first.", MAX_ALBUMS)})
 
 
 def chart_pages():

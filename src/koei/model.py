@@ -136,7 +136,8 @@ class ItemModel(QAbstractListModel):
         self._tell("" if items else empty_text)
 
     def load(self, path, params, accept=None, arrange=None, limit=None,
-             find_first=None, patience=MAX_EMPTY_PAGES, fallback=None):
+             long_notice="", find_first=None, patience=MAX_EMPTY_PAGES,
+             fallback=None):
         """Show the items returned by an API request.
 
         Args:
@@ -149,6 +150,9 @@ class ItemModel(QAbstractListModel):
                 before showing any.
             limit: Number of items that are enough for that function, or None
                 if it needs them all.
+            long_notice: What the user has to know if there are more items
+                than the limit. Then they are shown as Apple gives them, and
+                the others are requested as the list is scrolled.
             find_first: Function that looks for items to show before the
                 others. It receives the function to which it gives them.
             patience: Pages without any accepted item after which they are all
@@ -159,10 +163,10 @@ class ItemModel(QAbstractListModel):
         self._reset([])
         self.source = path, params, {
             "accept": accept, "arrange": arrange, "limit": limit,
-            "find_first": find_first, "patience": patience,
-            "fallback": fallback}
+            "long_notice": long_notice, "find_first": find_first,
+            "patience": patience, "fallback": fallback}
         if arrange:
-            self._load_all(path, params, arrange, limit)
+            self._load_all(path, params, arrange, limit, long_notice)
             return
         self.next_request = path, params
         self.accept = accept
@@ -224,20 +228,27 @@ class ItemModel(QAbstractListModel):
             path, params,
             lambda reply: self._on_reply(generation, params, reply))
 
-    def _load_all(self, path, params, arrange, limit):
+    def _load_all(self, path, params, arrange, limit, long_notice):
         self.loading = True
         self._tell(i18nc("@info:status", "Loading…"))
         generation, source = self.generation, self.source
 
-        def on_reply(items, error):
+        def on_reply(items, error, rest):
             if generation != self.generation:
                 return
             self.loading = False
             if error:
                 self._fail(error)
-                return
-            self.set_items(
-                arrange(items), i18nc("@info", "No results."), source=source)
+            elif rest and long_notice:
+                self._reset(items)
+                self.source = source
+                self.next_request = rest
+                self.notice = long_notice
+                self._tell("")
+            else:
+                self.set_items(
+                    arrange(items), i18nc("@info", "No results."),
+                    source=source)
 
         fetch_all(self.backend, path, params, on_reply, limit)
 

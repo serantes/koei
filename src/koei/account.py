@@ -8,6 +8,7 @@ from itertools import batched
 
 from PySide6.QtCore import QObject, Signal
 
+from .additions import cut_text
 from .constants import PLAYING_SONG_TYPE
 from .fetch import PAGE_LIMIT, collect_songs, fetch_all
 from .i18n import i18nc, i18ncp
@@ -174,7 +175,7 @@ class Account(QObject):
 
     def find_playlists(self):
         """Ask for the playlists that the user can change."""
-        def on_reply(items, error):
+        def on_reply(items, error, _rest):
             self.playlists_found.emit(
                 [] if error else sorted(
                     (item for item in items if item["canEdit"]),
@@ -195,7 +196,7 @@ class Account(QObject):
         self.message.emit(
             i18nc("@info:status", "Adding songs to “%1”…", title), 0)
 
-        def on_songs(songs, errors):
+        def on_songs(songs, errors, is_cut):
             if errors:
                 # It would be hard to know which ones are missing.
                 self._tell_failure(title, errors[0])
@@ -204,15 +205,22 @@ class Account(QObject):
                     i18nc("@info:status", "There are no songs to add."),
                     MESSAGE_MS)
             else:
-                self._add_songs(playlist, songs)
+                self._add_songs(playlist, songs, is_cut)
 
         # The song that is playing has a type of its own.
         collect_songs(
             self.backend, [{**item, "type": resource(item)[0]}
                            for item in items], on_songs)
 
-    def _add_songs(self, playlist, songs, added=0):
-        """Add some songs to a playlist, and the others when it answers."""
+    def _add_songs(self, playlist, songs, is_cut, added=0):
+        """Add some songs to a playlist, and the others when it answers.
+
+        Args:
+            playlist: Where they are added.
+            songs: All the songs.
+            is_cut: Whether some artist has more songs than those.
+            added: How many of them are already in the playlist.
+        """
         title = playlist["title"]
         group = songs[added:added + GROUP_SIZE]
         content = {"data": [
@@ -231,11 +239,14 @@ class Account(QObject):
                 (item["id"] for item in reply.get("items", [])), "")
             if not error and count == len(songs):
                 self.last_playlist_id = created
-                self.message.emit(i18ncp(
+                text = i18ncp(
                     "@info:status", "%1 song added to “%2”",
-                    "%1 songs added to “%2”", count, title), MESSAGE_MS)
+                    "%1 songs added to “%2”", count, title)
+                self.message.emit(
+                    cut_text(text) if is_cut else text, MESSAGE_MS)
             elif not error and created:
-                self._add_songs({**playlist, "id": created}, songs, count)
+                self._add_songs(
+                    {**playlist, "id": created}, songs, is_cut, count)
             else:
                 self._tell_failure(
                     title, error or "?", added if error else count)

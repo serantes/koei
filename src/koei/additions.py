@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from PySide6.QtCore import QObject, Signal
 
 from .constants import SONG_TYPES
-from .fetch import collect_songs
+from .fetch import MAX_ALBUMS, collect_songs
 from .i18n import i18nc, i18ncp
 
 # Where the songs go: instead of the queue, at its end, after the current
@@ -18,6 +18,14 @@ _FOLLOWERS = {
     REPLACE: {REPLACE, AT_END, FOLLOWING, NOW}, AT_END: {AT_END},
     FOLLOWING: {FOLLOWING}, NOW: {FOLLOWING, NOW}}
 MESSAGE_MS = 5000
+
+
+def cut_text(text):
+    """Return a message with the limit of the albums of each artist."""
+    return i18nc(
+        "@info:status %1 is a message, such as “20 songs added to the queue”",
+        "%1, only from the %2 most popular albums of each artist", text,
+        MAX_ALBUMS)
 
 
 @dataclass(eq=False)
@@ -124,8 +132,8 @@ class QueueAdder(QObject):
         self.changed.emit()
         collect_songs(
             self.backend, available,
-            lambda songs, errors: self._finish(
-                addition, songs, self._describe(available, songs, errors)),
+            lambda songs, *result: self._finish(
+                addition, songs, self._describe(available, songs, *result)),
             newest)
 
     def cancel_last(self):
@@ -159,7 +167,7 @@ class QueueAdder(QObject):
         self.changed.emit()
 
     @staticmethod
-    def _describe(items, songs, errors):
+    def _describe(items, songs, errors, is_cut):
         """Return how an addition has ended."""
         title = items[0]["title"]
         if errors:
@@ -171,6 +179,7 @@ class QueueAdder(QObject):
                     i18nc("@info:status", "There are no songs to play."))
         if len(items) == 1 and items[0]["type"] in SONG_TYPES:
             return i18nc("@info:status", "Added to the queue: %1", title)
-        return i18ncp(
+        text = i18ncp(
             "@info:status", "%1 song added to the queue",
             "%1 songs added to the queue", len(songs))
+        return cut_text(text) if is_cut else text

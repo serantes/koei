@@ -153,6 +153,16 @@
             results: {albums: group('albums'), songs: group('songs')},
             meta: {results: {order: ['songs', 'artists', 'albums']}}}};
         }
+        if (params.include === 'tracks') {
+          const song = (id, trackNumber, playParams) => ({id, type: 'songs',
+            attributes: {name: 'Song ' + id, trackNumber, playParams}});
+          const data = [song('1', 7, {id: '1'}), song('2', 8)];
+          return {data: {data: [
+            {id: '1', type: 'albums', relationships: {tracks: {data}}},
+            {id: '2', type: 'albums',
+              relationships: {tracks: {data, next: '/more'}}},
+            {id: '3', type: 'albums'}]}};
+        }
         if (params.meta === 'sorts') {
           return {data: {
             data: [{id: 'l.1', type: 'library-albums', attributes: {

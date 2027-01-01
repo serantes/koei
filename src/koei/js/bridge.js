@@ -51,6 +51,14 @@
     composer: item.attributes?.composerName || ''
   });
 
+  // The songs of an album are in the requests that ask for them too. If some
+  // are missing, they are asked for apart.
+  const tracksOf = (item) => {
+    const tracks = item.relationships?.tracks;
+    return tracks?.data && !tracks.next ?
+      {tracks: tracks.data.map(compact)} : {};
+  };
+
   // What an item is for the user. It is only known if it has been asked for.
   const status = (item) => ({
     added: item.attributes?.dateAdded || '',
@@ -169,7 +177,7 @@
       items: groups.flatMap(([name, group]) => (group.data || []).map(
         item => ({
           ...compact(item), ...credits(item), ...status(item), group: name,
-          albumReleased: albumReleased(item)})))
+          albumReleased: albumReleased(item), ...tracksOf(item)})))
     };
   };
 

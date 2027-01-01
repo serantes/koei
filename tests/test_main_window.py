@@ -803,6 +803,19 @@ def test_several_items(window, backend):
         window.model.items[4]]
 
 
+def test_add_an_artist_with_thousands_of_albums(window, backend):
+    """The user knows that there are more songs."""
+    artist = make_item(1, type="artists", href="/v1/catalog/es/artists/1")
+    window.adder.add([artist])
+    backend.reply([
+        make_item(number, type="albums", tracks=[make_item(number)])
+        for number in range(300)], f"{artist['href']}/albums?offset=300")
+    assert len(backend.commands[-1][1]) == 300
+    assert window.statusBar().currentMessage() == (
+        "300 songs added to the queue, only from the 300 most popular albums "
+        "of each artist")
+
+
 def test_enter_with_several_songs(qtbot, window, backend):
     """All of them are added, but selecting them does not do anything."""
     backend.reply([make_item(number) for number in range(4)])

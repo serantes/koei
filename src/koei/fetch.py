@@ -7,6 +7,12 @@ from .constants import ALBUM_TYPES, ARTIST_TYPES, SONG_TYPES
 PAGE_LIMIT = 100
 # Albums whose songs are requested at the same time.
 MAX_REQUESTS = 8
+# Albums of an artist that are sorted, and whose songs are added to the queue.
+# Some composers have thousands of them.
+MAX_ALBUMS = 300
+# Albums that are requested with their songs at once. Apple needs some seconds
+# to put a hundred of them together.
+FULL_ALBUMS = 50
 
 
 def following_request(reply, params):
@@ -18,22 +24,30 @@ def following_request(reply, params):
 
 
 def fetch_all(backend, path, params, callback, limit=None):
-    """Request every page; callback receives the items and an error or ''.
+    """Request every page of a list.
 
-    With a limit, no more pages are requested once there are that many items.
+    Args:
+        backend: Where the requests are made.
+        path: Path of the first page.
+        params: Parameters of the requests.
+        callback: Function that receives the items, an error or "", and the
+            path and parameters of the page that follows, or None if there
+            are no more.
+        limit: Number of items with which no more pages are requested, or
+            None.
     """
     items = []
 
     def on_reply(params, reply):
         if "error" in reply:
-            callback(items, reply["error"] or "?")
+            callback(items, reply["error"] or "?", None)
             return
         items.extend(reply["items"])
         request = following_request(reply, params)
         if request and (limit is None or len(items) < limit):
             ask(*request)
         else:
-            callback(items, "")
+            callback(items, "", request)
 
     def ask(path, params):
         backend.request(path, params, lambda reply: on_reply(params, reply))
@@ -80,77 +94,92 @@ def collect_songs(backend, items, callback, newest=False):
     Args:
         backend: Where the requests are made.
         items: Songs, albums, artists and playlists.
-        callback: Function that receives the songs that can be played and the
-            list of errors.
+        callback: Function that receives the songs that can be played, the
+            list of errors, and whether some artist has more albums than
+            those from which the songs are, which are the most popular ones.
         newest: Whether the albums of an artist go from the newest to the
             oldest, instead of from the oldest to the newest.
     """
-    params = {"limit": PAGE_LIMIT}
     arrange = newest_first if newest else oldest_first
     errors = []
 
-    def on_albums(albums):
+    def on_albums(albums, is_cut):
         sources = []
         for item in items:
             sources += (arrange(albums[item["id"]])
                         if item["type"] in ARTIST_TYPES else [item])
         _fetch_each(
             backend, [source for source in sources
-                      if source["type"] not in SONG_TYPES],
-            params, errors, lambda songs: on_songs(sources, songs))
+                      if source["type"] not in SONG_TYPES
+                      and "tracks" not in source],
+            errors, lambda songs, _is_cut: on_songs(sources, songs, is_cut))
 
-    def on_songs(sources, contents):
+    def on_songs(sources, contents, is_cut):
         songs = []
         for source in sources:
             if source["type"] in SONG_TYPES:
                 songs.append(source)
                 continue
             order = content_order(source)
-            found = contents[source["id"]]
+            found = source.get("tracks") or contents.get(source["id"], [])
             songs += order(found) if order else found
         callback([song for song in songs
-                  if song["type"] in SONG_TYPES and song["playable"]], errors)
+                  if song["type"] in SONG_TYPES and song["playable"]],
+                 errors, is_cut)
 
     _fetch_each(
         backend, [item for item in items if item["type"] in ARTIST_TYPES],
-        params, errors, on_albums)
+        errors, on_albums)
 
 
-def _fetch_each(backend, items, params, errors, callback):
+def _content_options(item):
+    """Return the parameters to ask for the contents of an item, and a limit.
+
+    The albums of the catalog can come with their songs. Otherwise, each one
+    needs another request, and Apple refuses them when there are too many.
+    """
+    if item["type"] == "artists":
+        return {"limit": FULL_ALBUMS, "include": "tracks"}, MAX_ALBUMS
+    return {"limit": PAGE_LIMIT}, None
+
+
+def _fetch_each(backend, items, errors, callback):
     """Request the contents of several items, some of them at the same time.
 
     Args:
         backend: Where the requests are made.
         items: Items whose contents are requested.
-        params: Parameters of the requests.
         errors: List to which those of the requests are added.
         callback: Function that receives the contents of each item, by its
-            identifier.
+            identifier, and whether some of them have more.
     """
     found = {item["id"]: [] for item in items}
-    paths = {item["id"]: content_path(item) for item in items if item["href"]}
-    if not paths:
-        callback(found)
+    asked = {item["id"]: item for item in items if item["href"]}
+    if not asked:
+        callback(found, False)
         return
-    waiting = iter(list(paths.items()))
-    missing = set(paths)
+    waiting = iter(list(asked.values()))
+    missing = set(asked)
+    cut = set()
 
     def ask():
-        item_id, path = next(waiting, (None, None))
-        if path:
-            fetch_all(backend, path, params,
-                      lambda contents, error: on_contents(
-                          item_id, contents, error))
+        item = next(waiting, None)
+        if item:
+            params, limit = _content_options(item)
+            fetch_all(backend, content_path(item), params,
+                      lambda *result: on_contents(item["id"], *result), limit)
 
-    def on_contents(item_id, contents, error):
+    def on_contents(item_id, contents, error, rest):
         if error:
             errors.append(error)
+        if rest:
+            cut.add(item_id)
         found[item_id] = contents
         missing.discard(item_id)
         if missing:
             ask()
         else:
-            callback(found)
+            callback(found, bool(cut))
 
     for _request in range(MAX_REQUESTS):
         ask()
