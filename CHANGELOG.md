@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 - Unreleased
+## 0.3.0 - Unreleased
 
 - Search for everything at once, with the best results of each type, and get
   suggestions while you write.
@@ -18,10 +18,6 @@
 - Shortcuts for the volume, to mute and to move in the song, and a button to
   mute.
 - Sleep timer, for some minutes or until the end of the song.
-- Search on the Internet for the text selected in the details of the song, with
-  DuckDuckGo and other search engines.
-- The lyrics of the song are given through MPRIS, with their times if they have
-  them.
 - The searches ignore signs and the words that join names, so that `acdc` and
   `guns and roses` find their artists, and look at the composers of the songs.
   If nothing has all the words, they show what Apple Music finds.
@@ -64,6 +60,13 @@
   not loaded until its window is opened. The covers of the lists take much
   less, and have a limit.
 - Selecting many songs of the queue does not freeze the window.
+
+## 0.2.0 - Unreleased
+
+- Search on the Internet for the text selected in the details of the song, with
+  DuckDuckGo and other search engines.
+- The lyrics of the song are given through MPRIS, with their times if they have
+  them.
 
 ## 0.1.0 - Unreleased
 

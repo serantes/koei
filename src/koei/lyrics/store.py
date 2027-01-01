@@ -1,10 +1,11 @@
 """What the user has decided about each song, which is kept in LMDB databases.
 
 There are two databases: the lyrics, and the songs of the online services that
-the user has chosen because they have another name there. That of the lyrics has
-those that the user has written and those found online for each song, with the
-ones that they replaced. A third one has the translations, so each one is only
-requested once; its keys are digests of the language and the original lines.
+the user has chosen because they have another name there. That of the lyrics
+has those that the user has written and those found online for each song, with
+the ones that they replaced. A third one has the translations, so each one is
+only requested once; its keys are digests of the language and the original
+lines.
 
 Each key of the others is the SHA-256 digest of the title, the artists and the
 album of a song, because LMDB does not accept long keys. Each value is a JSON
